@@ -8,4 +8,4 @@ export const firebaseConfig = {
   measurementId: "G-VPH3T8JP70"
 };
 
-export const allowDemo = true;
+export const allowDemo = false;
