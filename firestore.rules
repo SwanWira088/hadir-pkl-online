@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed(){return request.auth != null;}
+  function me(){return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;}
+  function active(){return signed() && me().aktif == true;}
+  function staff(){return active() && me().role in ['admin','pembimbing'];}
+  function admin(){return active() && me().role == 'admin';}
+  function student(){return active() && me().role == 'siswa';}
+  function ownId(id){return signed() && id.matches('^'+request.auth.uid+'_[0-9]{4}-[0-9]{2}-[0-9]{2}$');}
+  function cfg(){return get(/databases/$(database)/documents/settings/config).data;}
+  function localTime(){return request.time + duration.value(7,'h');}
+  function pad(n){return n < 10 ? '0'+string(n) : string(n);}
+  function today(){let t=localTime();return string(t.year())+'-'+pad(t.month())+'-'+pad(t.day());}
+  function dateNum(d){return int(d.split('-').join(''));}
+  function mins(s){return int(s.split(':')[0])*60+int(s.split(':')[1]);}
+  function validDate(d){return d is string && d.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') && timestamp.date(int(d.split('-')[0]),int(d.split('-')[1]),int(d.split('-')[2])).day()==int(d.split('-')[2]);}
+  function workDate(d){return validDate(d) && dateNum(d)>=dateNum(cfg().mulai) && dateNum(d)<=dateNum(cfg().selesai) && (((timestamp.date(int(d.split('-')[0]),int(d.split('-')[1]),int(d.split('-')[2])).toMillis() / 86400000) + 4) % 7) in cfg().hariKerja;}
+  function validProfile(d){return d.keys().hasAll(['nama','email','role','kelas','tempatPKL','angkatan','aktif']) && d.keys().hasOnly(['nama','email','role','kelas','tempatPKL','angkatan','aktif']) && d.nama is string && d.nama.size()>0 && d.nama.size()<=100 && d.email is string && d.email.size()<=150 && d.role in ['siswa','pembimbing','admin'] && d.kelas is string && d.kelas.size()<=80 && d.tempatPKL is string && d.tempatPKL.size()<=150 && d.angkatan is string && d.angkatan.size()<=20 && d.aktif is bool;}
+  match /users/{uid}{
+   allow get: if signed() && (request.auth.uid==uid || staff());
+   allow list: if staff();
+   allow create,update: if admin() && uid!=request.auth.uid && validProfile(request.resource.data);
+   allow delete: if false;
+  }
+  function validAtt(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt']) && d.uid is string && id==d.uid+'_'+d.tanggal && workDate(d.tanggal) && d.angkatan is string && d.keterangan is string && d.keterangan.size()<=500 && d.createdAt==request.time && d.checkOut==null;}
+  function statusNow(){return localTime().hours()*60+localTime().minutes()>mins(cfg().batasTerlambat)?'terlambat':'hadir';}
+  match /attendance/{id}{
+   allow get: if active() && (staff() || ownId(id));
+   allow list: if active() && (staff() || resource.data.uid==request.auth.uid);
+   allow create: if validAtt(request.resource.data,id) && ((student() && request.resource.data.uid==request.auth.uid && request.resource.data.angkatan==me().angkatan && request.resource.data.tanggal==today() && ((request.resource.data.status==statusNow() && request.resource.data.checkIn==request.time && request.resource.data.keterangan=='') || (request.resource.data.status in ['izin','sakit'] && request.resource.data.checkIn==null && request.resource.data.keterangan.size()>0))) || (admin() && request.resource.data.status=='alfa' && request.resource.data.checkIn==null && dateNum(request.resource.data.tanggal)<dateNum(today()) && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role=='siswa' && request.resource.data.angkatan==get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.angkatan));
+   allow update: if student() && resource.data.uid==request.auth.uid && resource.data.tanggal==today() && resource.data.status in ['hadir','terlambat'] && resource.data.checkIn is timestamp && resource.data.checkOut==null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOut']) && request.resource.data.checkOut==request.time && request.time>=resource.data.checkIn;
+   allow delete: if false;
+  }
+  function validJournal(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','judul','uraian','fotoBukti','statusPersetujuan','catatanPembimbing','updatedAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','judul','uraian','fotoBukti','statusPersetujuan','catatanPembimbing','updatedAt']) && d.uid==request.auth.uid && id==d.uid+'_'+d.tanggal && validDate(d.tanggal) && dateNum(d.tanggal)<=dateNum(today()) && d.angkatan==me().angkatan && d.judul is string && d.judul.size()>0 && d.judul.size()<=120 && d.uraian is string && d.uraian.size()>0 && d.uraian.size()<=4000 && d.fotoBukti is string && d.fotoBukti.size()<=200000 && (d.fotoBukti=='' || d.fotoBukti.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')) && d.statusPersetujuan=='menunggu' && d.catatanPembimbing=='' && d.updatedAt==request.time && get(/databases/$(database)/documents/attendance/$(id)).data.status in ['hadir','terlambat'];}
+  match /journals/{id}{
+   allow get: if active() && (staff() || ownId(id));
+   allow list: if active() && (staff() || resource.data.uid==request.auth.uid);
+   allow create: if student() && validJournal(request.resource.data,id);
+   allow update: if (student() && resource.data.uid==request.auth.uid && resource.data.statusPersetujuan in ['menunggu','perbaikan'] && validJournal(request.resource.data,id)) || (staff() && resource.data.statusPersetujuan=='menunggu' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusPersetujuan','catatanPembimbing','reviewedAt','reviewedBy']) && request.resource.data.statusPersetujuan in ['disetujui','perbaikan'] && request.resource.data.catatanPembimbing is string && request.resource.data.catatanPembimbing.size()<=500 && (request.resource.data.statusPersetujuan=='disetujui' || request.resource.data.catatanPembimbing.size()>0) && request.resource.data.reviewedAt==request.time && request.resource.data.reviewedBy==request.auth.uid);
+   allow delete: if false;
+  }
+  function validTime(t){return t is string && t.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');}
+  match /settings/config{
+   allow read: if active();
+   allow create,update: if admin() && request.resource.data.keys().hasAll(['jamMasuk','batasTerlambat','jamPulang','mulai','selesai','hariKerja']) && request.resource.data.keys().hasOnly(['jamMasuk','batasTerlambat','jamPulang','mulai','selesai','hariKerja']) && validTime(request.resource.data.jamMasuk) && validTime(request.resource.data.batasTerlambat) && validTime(request.resource.data.jamPulang) && mins(request.resource.data.jamMasuk)<=mins(request.resource.data.batasTerlambat) && mins(request.resource.data.batasTerlambat)<=mins(request.resource.data.jamPulang) && validDate(request.resource.data.mulai) && validDate(request.resource.data.selesai) && dateNum(request.resource.data.mulai)<=dateNum(request.resource.data.selesai) && request.resource.data.hariKerja is list && request.resource.data.hariKerja.size()>0 && request.resource.data.hariKerja.size()<=7 && request.resource.data.hariKerja.hasOnly([0,1,2,3,4,5,6]);
+  }
+  match /{doc=**}{allow read,write: if false;}
+ }
+}
