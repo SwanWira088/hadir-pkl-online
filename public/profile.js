@@ -16,8 +16,8 @@ export function validateProfile(uid, input) {
     const instrukturUid = input.role === 'siswa' ? input.instrukturUid || '' : '';
     if (instrukturUid && (!validUid(instrukturUid) || instrukturUid === uid)) throw Error('Instruktur tidak valid.');
     return { nama: text(input.nama, 100, true), email, role: input.role,
-        kelas: text(input.kelas ?? '', 80), tempatPKL: text(input.tempatPKL ?? '', 150),
-        angkatan: text(input.angkatan ?? '', 20, true), aktif: input.aktif, instrukturUid };
+        kelas: input.role === 'siswa' ? text(input.kelas ?? '', 80) : '', tempatPKL: text(input.tempatPKL ?? '', 150, input.role !== 'siswa'),
+        angkatan: input.role === 'instruktur' ? '' : text(input.angkatan ?? '', 20, input.role === 'siswa'), aktif: input.aktif, instrukturUid };
 }
 export function assignedTo(student, instructorUid) {
     return student?.role === 'siswa' && student.aktif === true && student.dihapus !== true && student.instrukturUid === instructorUid;

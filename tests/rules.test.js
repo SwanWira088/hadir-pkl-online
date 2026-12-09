@@ -1,4 +1,4 @@
-import {test,before,after} from 'node:test';import fs from 'node:fs';import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';import {doc,setDoc,getDoc,updateDoc,serverTimestamp,collection,query,where,getDocs} from 'firebase/firestore';import {day,hm,idFor} from '../public/core.js';
+import {test,before,after} from 'node:test';import fs from 'node:fs';import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';import {doc,setDoc,getDoc,updateDoc,serverTimestamp,collection,query,where,getDocs,deleteDoc,writeBatch,orderBy,limit} from 'firebase/firestore';import {day,hm,idFor} from '../public/core.js';
 let env;const today=day();const profile=(role)=>({nama:role,email:role+'@test.invalid',role,kelas:'XI RPL',tempatPKL:'Test',angkatan:'2026',aktif:true});
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-hadir-pkl',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});await env.clearFirestore();await env.withSecurityRulesDisabled(async ctx=>{const db=ctx.firestore();for(let [uid,role] of [['s1','siswa'],['s2','siswa'],['p1','pembimbing'],['a1','admin']])await setDoc(doc(db,'users',uid),profile(role));await setDoc(doc(db,'settings','config'),{jamMasuk:'00:00',batasTerlambat:'23:59',jamPulang:'23:59',mulai:'2020-01-01',selesai:'2099-12-31',hariKerja:[0,1,2,3,4,5,6]})})});after(async()=>env?.cleanup());
 const db=uid=>env.authenticatedContext(uid).firestore();const att=(uid)=>({uid,tanggal:today,angkatan:'2026',checkIn:serverTimestamp(),checkOut:null,status:'hadir',keterangan:'',createdAt:serverTimestamp()});
@@ -47,4 +47,102 @@ test('manual UID registration, protected profiles and instructor isolation', asy
     await assertSucceeds(updateDoc(doc(a,'users','s3'),{aktif:false}));
     await assertFails(getDoc(doc(instructor,'attendance',idFor('s3',today))));
     await assertFails(setDoc(doc(instructor,'instructorNotes','s3_'+month),note));
+});
+
+test('staff profiles can omit cohort; students must have cohort', async () => {
+    const a=db('a1');
+    await assertSucceeds(setDoc(doc(a,'users','teacher34'),{...profile('pembimbing'),kelas:'',angkatan:'',instrukturUid:''}));
+    await assertSucceeds(setDoc(doc(a,'users','instructor34'),{...profile('instruktur'),kelas:'',angkatan:'',instrukturUid:''}));
+    await assertFails(setDoc(doc(a,'users','instructorBlank34'),{...profile('instruktur'),tempatPKL:'',kelas:'',angkatan:'',instrukturUid:''}));
+    await assertFails(setDoc(doc(a,'users','student34'),{...profile('siswa'),angkatan:'',instrukturUid:''}));
+});
+
+
+test('archive and restore preserve UID/history and reject old sessions', async () => {
+    const a=db('a1'), uid='archive35';
+    const original={...profile('siswa'),instrukturUid:''};
+    const ref=doc(a,'users',uid);
+    const old=env.authenticatedContext(uid,{auth_time:1}).firestore();
+    await assertSucceeds(setDoc(ref,original));
+    await assertSucceeds(setDoc(doc(old,'attendance',idFor(uid,today)),att(uid)));
+    await assertFails(updateDoc(doc(old,'users',uid),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(updateDoc(doc(db('p1'),'users',uid),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(updateDoc(doc(a,'users','a1'),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(deleteDoc(ref));
+    await assertFails(updateDoc(ref,{aktif:true,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertSucceeds(updateDoc(ref,{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(getDoc(doc(old,'settings','config')));
+    await assertFails(updateDoc(ref,{aktif:true,dihapus:false,role:'instruktur'}));
+    await assertFails(updateDoc(ref,{aktif:true,dihapus:false,archivedAt:null}));
+    await assertSucceeds(updateDoc(ref,{...original,aktif:true,dihapus:false}));
+    await assertFails(getDoc(doc(old,'settings','config')));
+    const snapshot=await getDoc(ref);
+    const fresh=env.authenticatedContext(uid,{auth_time:Math.floor(snapshot.data().archivedAt.toMillis()/1000)+1}).firestore();
+    await assertSucceeds(getDoc(doc(fresh,'settings','config')));
+    await assertSucceeds(getDoc(doc(fresh,'attendance',idFor(uid,today))));
+    await assertSucceeds(getDoc(doc(a,'attendance',idFor(uid,today))));
+});
+
+
+// V4 integration tests. Run against the Firestore emulator only.
+function audited(batch,db,c,id,value,eventId,actor){
+    batch.set(doc(db,c,id),{...value,eventId,actor,updatedAt:serverTimestamp()});
+    batch.set(doc(db,'activityLog',eventId),{collection:c,target:id,state:value.state,actor,updatedAt:serverTimestamp()});
+}
+async function commitAudited(d,c,id,value,event,actor){const b=writeBatch(d);audited(b,d,c,id,value,event,actor);return b.commit();}
+const v4profile=(role,extra={})=>({...profile(role),instrukturUid:'',...extra});
+test('V4 task scope, immutable audit and valid transitions',async()=>{
+ const a=db('a1'),i=db('v4i'),other=db('v4other'),s=db('v4s');
+ await assertSucceeds(setDoc(doc(a,'users','v4i'),v4profile('instruktur',{tempatPKL:'V4 Company'})));
+ await assertSucceeds(setDoc(doc(a,'users','v4other'),v4profile('instruktur')));
+ await assertSucceeds(setDoc(doc(a,'users','v4s'),v4profile('siswa',{instrukturUid:'v4i'})));
+ const v={uid:'v4s',title:'Uji',description:'Pekerjaan',due:today,state:'todo',creator:'v4i',feedback:''};
+ await assertFails(setDoc(doc(i,'tasks','task4'),{...v,actor:'v4i',eventId:'noaudit',updatedAt:serverTimestamp()}));
+ await assertFails(commitAudited(other,'tasks','task4',{...v,creator:'v4other'},'bad-instructor','v4other'));
+ await assertSucceeds(commitAudited(i,'tasks','task4',v,'ev-task1','v4i'));
+ await assertSucceeds(getDocs(query(collection(i,'tasks'),where('uid','==','v4s'),orderBy('updatedAt','desc'),limit(100))));
+ await assertSucceeds(getDocs(query(collection(s,'tasks'),where('uid','==','v4s'),orderBy('updatedAt','desc'),limit(100))));
+ await assertFails(getDoc(doc(other,'tasks','task4')));await assertFails(getDocs(collection(i,'tasks')));
+ await assertFails(commitAudited(s,'tasks','task4',{...v,state:'done'},'bad-done','v4s'));
+ await assertSucceeds(commitAudited(s,'tasks','task4',{...v,state:'doing'},'ev-task2','v4s'));
+ await assertSucceeds(commitAudited(s,'tasks','task4',{...v,state:'review'},'ev-task3','v4s'));
+ await assertFails(commitAudited(db('p1'),'tasks','task4',{...v,state:'done'},'bad-teacher','p1'));
+ await assertSucceeds(commitAudited(i,'tasks','task4',{...v,state:'done',feedback:'Baik'},'ev-task4','v4i'));
+ await assertFails(getDoc(doc(s,'activityLog','ev-task4')));await assertSucceeds(getDoc(doc(a,'activityLog','ev-task4')));
+ await assertFails(updateDoc(doc(a,'activityLog','ev-task4'),{state:'todo'}));await assertFails(deleteDoc(doc(a,'activityLog','ev-task4')));
+ await assertFails(setDoc(doc(s,'activityLog','fake'),{collection:'tasks',target:'task4',state:'done',actor:'v4s',updatedAt:serverTimestamp()}));
+});
+test('V4 leave is private and approved atomically with attendance',async()=>{
+ const a=db('a1'),s=db('v4s'),i=db('v4i'),p=db('p1'),id=idFor('v4s',today);
+ const v={uid:'v4s',date:today,kind:'izin',reason:'Alasan pribadi',state:'pending',reviewNote:''};
+ const attendance={...att('v4s'),checkIn:null,status:'izin',keterangan:'Izin disetujui'};
+ await assertFails(setDoc(doc(s,'attendance',id),{...attendance,keterangan:'Alasan pribadi'}));
+ await assertSucceeds(commitAudited(s,'leaveRequests',id,v,'ev-leave1','v4s'));
+ await assertFails(getDoc(doc(i,'leaveRequests',id)));await assertFails(getDoc(doc(db('s1'),'leaveRequests',id)));
+ await assertSucceeds(getDocs(query(collection(s,'leaveRequests'),where('uid','==','v4s'),orderBy('updatedAt','desc'),limit(100))));
+ await assertFails(commitAudited(s,'leaveRequests',id,{...v,state:'approved'},'bad-approve','v4s'));
+ await assertFails(commitAudited(p,'leaveRequests',id,{...v,state:'approved'},'missing-att','p1'));
+ await assertFails(setDoc(doc(p,'attendance',id),attendance));
+ const b=writeBatch(p);b.set(doc(p,'attendance',id),attendance);audited(b,p,'leaveRequests',id,{...v,state:'approved'},'ev-leave2','p1');await assertSucceeds(b.commit());
+ await assertSucceeds(getDoc(doc(i,'attendance',id)));const approved=await getDoc(doc(a,'attendance',id));if(approved.data().keterangan!=='Izin disetujui')throw Error('Privacy');
+ await assertFails(commitAudited(p,'leaveRequests',id,{...v,state:'rejected',reviewNote:'Tidak'},'bad-repeat','p1'));
+});
+test('V4 company placement requires admin and profile consistency',async()=>{
+ const a=db('a1'),i=db('v4i'),s=db('v4s');
+ const c={name:'V4 Company',location:'Bandung',state:'active'};
+ await assertFails(commitAudited(i,'companies','company4',c,'company-bad','v4i'));
+ await assertSucceeds(commitAudited(a,'companies','company4',c,'company-create','a1'));
+ const v={uid:'v4s',companyId:'company4',companyName:c.name,instructorUid:'v4i',state:'placed'};
+ await assertFails(commitAudited(a,'placements','v4s',v,'place-no-profile','a1'));
+ const b=writeBatch(a);b.update(doc(a,'users','v4s'),{tempatPKL:c.name,instrukturUid:'v4i'});audited(b,a,'placements','v4s',v,'place-ok','a1');await assertSucceeds(b.commit());
+ await assertSucceeds(getDoc(doc(s,'placements','v4s')));await assertSucceeds(getDoc(doc(i,'placements','v4s')));
+ await assertFails(getDoc(doc(db('v4other'),'placements','v4s')));await assertFails(getDoc(doc(s,'companies','company4')));
+});
+test('V4 profile audit markers bind actor and operation; archive remains reversible',async()=>{
+ const a=db('a1'),id='v4auditprofile',v=v4profile('instruktur');
+ await assertFails(setDoc(doc(a,'users',id),{...v,activityId:'no-event',activityAt:serverTimestamp()}));
+ const create=writeBatch(a);create.set(doc(a,'users',id),{...v,activityId:'prof-created',activityAt:serverTimestamp()});create.set(doc(a,'activityLog','prof-created'),{collection:'users',target:id,state:'created',actor:'a1',updatedAt:serverTimestamp()});await assertSucceeds(create.commit());
+ const archive=writeBatch(a);archive.update(doc(a,'users',id),{aktif:false,dihapus:true,archivedAt:serverTimestamp(),activityId:'prof-archived',activityAt:serverTimestamp()});archive.set(doc(a,'activityLog','prof-archived'),{collection:'users',target:id,state:'archived',actor:'a1',updatedAt:serverTimestamp()});await assertSucceeds(archive.commit());
+ const restore=writeBatch(a);restore.update(doc(a,'users',id),{...v,aktif:true,dihapus:false,activityId:'prof-restored',activityAt:serverTimestamp()});restore.set(doc(a,'activityLog','prof-restored'),{collection:'users',target:id,state:'restored',actor:'a1',updatedAt:serverTimestamp()});await assertSucceeds(restore.commit());
+ await assertFails(updateDoc(doc(a,'users',id),{activityId:'bad',activityAt:serverTimestamp()}));
 });

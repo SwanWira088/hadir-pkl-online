@@ -1,5 +1,5 @@
 // Layout helpers. The editable templates live in index.html.
-import { esc } from './core.js?v=3.3.0';
+import { esc } from './core.js?v=4.0.0';
 
 export function fillTemplate(id, slots = {}) {
   const fragment = document.getElementById(id).content.cloneNode(true);
@@ -47,83 +47,134 @@ export function prepareForms(container) {
     }
 }
 
-// Release-to-select: a pointer previews a tab, while keyboard clicks remain native.
-let navObservers = [];
+// A stable rail: pointer movement previews, release commits, cancellation restores.
+const rails = new Map();
+const selector = 'button[data-act^="nav:"]';
 export function bindSlidingNav(root, navigate) {
-    navObservers.forEach(observer => observer.disconnect());
-    navObservers = [];
-    for (const bar of root.querySelectorAll('.nav, .bottom-nav')) {
-        let drag = null, frame = 0;
-        const buttons = [...bar.querySelectorAll('button[data-act^="nav:"]')];
-        const indicator = document.createElement('span');
-        indicator.className = 'nav-glider';
-        indicator.setAttribute('aria-hidden', 'true');
-        bar.prepend(indicator);
-        const current = buttons.find(b => b.hasAttribute('aria-current'));
-        const position = button => {
-            if (!button) { indicator.hidden = true; return; }
-            indicator.hidden = false;
-            indicator.style.width = `${button.offsetWidth}px`;
-            indicator.style.height = `${button.offsetHeight}px`;
-            indicator.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
-        };
-        const hit = (x, y) => {
-            const bounds = bar.getBoundingClientRect();
-            if (x < bounds.left || x > bounds.right || y < bounds.top - 12 || y > bounds.bottom + 12) return null;
-            return buttons.find(b => { const r = b.getBoundingClientRect(); return !b.disabled && x >= r.left && x <= r.right; }) || null;
-        };
-        const preview = button => {
-            buttons.forEach(b => b.classList.toggle('nav-preview', b === button));
-            position(button || current);
-        };
-        const stop = () => {
-            if (!drag) return;
-            const id = drag.id;
-            drag = null;
-            cancelAnimationFrame(frame);
-            delete bar.dataset.dragging;
-            buttons.forEach(b => b.classList.remove('nav-preview'));
-            position(current);
-            if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
-        };
-        const edgeScroll = () => {
-            if (!drag || !bar.isConnected) { stop(); return; }
-            const r = bar.getBoundingClientRect();
-            const x = drag.x;
-            if (drag.y >= r.top - 12 && drag.y <= r.bottom + 12) {
-                const speed = x < r.left + 30 ? -Math.min(12, (r.left + 30 - x) / 3) : x > r.right - 30 ? Math.min(12, (x - r.right + 30) / 3) : 0;
-                if (speed) { bar.scrollLeft += speed; preview(hit(x, drag.y)); }
-            }
-            frame = requestAnimationFrame(edgeScroll);
-        };
-        position(current);
-        bar.addEventListener('pointerdown', e => {
-            const b = e.target.closest('button[data-act^="nav:"]');
-            if (!b || b.disabled || drag || !e.isPrimary || e.button !== 0) return;
-            drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-            bar.dataset.dragging = 'true';
-            bar.setPointerCapture(e.pointerId);
-            preview(b);
-            frame = requestAnimationFrame(edgeScroll);
-        });
-        bar.addEventListener('pointermove', e => {
-            if (drag?.id !== e.pointerId) return;
-            drag.x = e.clientX; drag.y = e.clientY;
-            preview(hit(drag.x, drag.y));
-        });
-        bar.addEventListener('pointerup', e => {
-            if (drag?.id !== e.pointerId) return;
-            const selected = hit(e.clientX, e.clientY);
-            stop();
-            if (selected) navigate(selected.dataset.act.slice(4));
-        });
-        bar.addEventListener('pointercancel', stop);
-        bar.addEventListener('lostpointercapture', stop);
-        bar.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
-        // Prevent a pointer's subsequent click from committing twice. Keyboard/AT clicks have detail 0.
-        bar.addEventListener('click', e => { if (e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, true);
-        const observer = new ResizeObserver(() => { if (!drag && bar.isConnected) position(current); });
-        observer.observe(bar);
-        navObservers.push(observer);
+  for (const [bar, controller] of rails) {
+    if (!root.contains(bar)) { controller.destroy(); rails.delete(bar); }
+  }
+  for (const bar of root.querySelectorAll('.nav, .bottom-nav')) {
+    if (!rails.has(bar)) rails.set(bar, createRail(bar, navigate));
+    rails.get(bar).sync();
+  }
+}
+
+function createRail(bar, navigate) {
+  const buttons = [...bar.querySelectorAll(selector)];
+  const indicator = document.createElement('span');
+  indicator.className = 'nav-glider';
+  indicator.setAttribute('aria-hidden', 'true');
+  indicator.hidden = true;
+  bar.prepend(indicator);
+  const events = new AbortController();
+  const on = (name, fn, options = {}) => bar.addEventListener(name, fn, { ...options, signal: events.signal });
+  let drag = null, frame = 0;
+  const current = () => buttons.find(b => b.getAttribute('aria-current') === 'page');
+  const geometry = b => ({ left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight });
+  const center = b => b.offsetLeft + b.offsetWidth / 2;
+  function position(g) {
+    if (!g || !g.width || !bar.clientWidth) { indicator.hidden = true; return; }
+    indicator.hidden = false;
+    indicator.style.width = `${g.width}px`;
+    indicator.style.height = `${g.height}px`;
+    indicator.style.transform = `translate3d(${g.left}px, ${g.top}px, 0)`;
+  }
+  function highlight(b) {
+    for (const button of buttons) button.classList.toggle('nav-lit', button === b);
+  }
+  function sync() {
+    if (drag) return;
+    const b = current();
+    highlight(b);
+    position(b && geometry(b));
+  }
+  function inside(x,y) {
+    const r = bar.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top - 14 && y <= r.bottom + 14;
+  }
+  function localX(x) { return x - bar.getBoundingClientRect().left - bar.clientLeft + bar.scrollLeft; }
+  function nearest(x) {
+    return buttons.filter(b => !b.disabled).reduce((best,b) => !best || Math.abs(center(b)-x) < Math.abs(center(best)-x) ? b : best, null);
+  }
+  function preview() {
+    if (!drag) return;
+    // Hit-test stable layout coordinates, including gaps; never use transformed bounds.
+    const x = localX(drag.x) - drag.grab;
+    const b = nearest(x);
+    if (!b) return;
+    drag.target = b;
+    highlight(b);
+    // Interpolate between adjacent button centers, then snap on release.
+    const available = buttons.filter(button => !button.disabled);
+    const left = [...available].reverse().find(button => center(button) <= x) || available[0];
+    const right = available.find(button => center(button) >= x) || available.at(-1);
+    if (!left || !right) return;
+    const a = geometry(left), z = geometry(right);
+    const t = left === right ? 0 : Math.max(0, Math.min(1, (x-center(left))/(center(right)-center(left))));
+    const blend = key => a[key] + (z[key]-a[key])*t;
+    position({left:blend('left'), top:blend('top'), width:blend('width'), height:blend('height')});
+  }
+  function tick() {
+    if (!drag || !bar.isConnected) return;
+    const r = bar.getBoundingClientRect();
+    if (inside(drag.x,drag.y)) {
+      const edge = Math.min(38, bar.clientWidth / 5);
+      const speed = drag.x < r.left + edge ? -Math.min(10,(r.left+edge-drag.x)/4) : drag.x > r.right-edge ? Math.min(10,(drag.x-r.right+edge)/4) : 0;
+      if (speed) {
+        const before = bar.scrollLeft;
+        bar.scrollLeft += speed;
+        if (bar.scrollLeft !== before) preview();
+      }
     }
+    frame = requestAnimationFrame(tick);
+  }
+  function finish(commit, e) {
+    if (!drag) return;
+    const id = drag.id;
+    if (e && e.pointerId !== id) return;
+    if (commit && e && inside(e.clientX,e.clientY)) { drag.x=e.clientX; drag.y=e.clientY; preview(); }
+    const chosen = commit && e && inside(e.clientX,e.clientY) ? drag.target : null;
+    drag = null;
+    cancelAnimationFrame(frame);
+    delete bar.dataset.dragging;
+    if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
+    // Commit the preview directly; do not animate back to the old page first.
+    if (chosen) {
+      highlight(chosen); position(geometry(chosen));
+      navigate(chosen.dataset.act.slice(4));
+    }
+    sync();
+  }
+  on('pointerdown', e => {
+    const b = e.target.closest(selector);
+    if (!b || b.disabled || drag || !e.isPrimary || e.button !== 0) return;
+    e.preventDefault();
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, target:b, grab:localX(e.clientX)-center(b) };
+    bar.dataset.dragging = 'true';
+    bar.setPointerCapture(e.pointerId);
+    highlight(b); position(geometry(b));
+    frame = requestAnimationFrame(tick);
+  });
+  on('pointermove', e => { if (drag?.id === e.pointerId) { drag.x=e.clientX; drag.y=e.clientY; if (inside(drag.x,drag.y)) preview(); } });
+  on('pointerup', e => finish(true,e));
+  on('pointercancel', e => finish(false,e));
+  on('lostpointercapture', e => finish(false,e));
+  on('keydown', e => {
+    if (e.key === 'Escape') { finish(false); return; }
+    const b = e.target.closest(selector);
+    if (!b || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    const list=buttons.filter(x=>!x.disabled), i=list.indexOf(b);
+    const next=list[e.key==='Home'?0:e.key==='End'?list.length-1:Math.max(0,Math.min(list.length-1,i+(e.key==='ArrowRight'?1:-1)))];
+    if (!next) return;
+    next.focus({preventScroll:true});
+    if (next.offsetLeft < bar.scrollLeft) bar.scrollLeft=next.offsetLeft;
+    else if (next.offsetLeft+next.offsetWidth>bar.scrollLeft+bar.clientWidth) bar.scrollLeft=next.offsetLeft+next.offsetWidth-bar.clientWidth;
+  });
+  // Keyboard and assistive technology clicks are left to the app's click handler.
+  on('click', e => { if (e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, {capture:true});
+  const observer = new ResizeObserver(sync);
+  observer.observe(bar); buttons.forEach(b=>observer.observe(b));
+  return { sync, destroy() { finish(false); events.abort(); observer.disconnect(); indicator.remove(); } };
 }

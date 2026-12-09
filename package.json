@@ -1,1 +1,16 @@
-{"name":"hadir-pkl-online","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node server.mjs","test":"node --test tests/core.test.js","test:rules":"firebase emulators:exec --only firestore --project demo-hadir-pkl \"node --test tests/rules.test.js\""},"devDependencies":{"@firebase/rules-unit-testing":"^4.0.1","firebase":"^11.10.0","firebase-tools":"^14.0.0"}}
+{
+  "name": "hadir-pkl-online",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test tests/core.test.js tests/expansion.test.js",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-hadir-pkl \"node --test tests/rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

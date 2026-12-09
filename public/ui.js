@@ -1,6 +1,7 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=3.3.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=4.0.0';
 
 const paths = {
+  work: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16M5 8h2m4 4h2m4-3h2"/>',
   home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
   attendance: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-6"/>',
   journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>',
