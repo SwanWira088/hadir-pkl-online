@@ -45,3 +45,60 @@ test('calendar renders the correct month, status and empty date label', () => {
     assert.ok(html.includes('29</strong>'));
     assert.ok(html.includes('Belum ada catatan'));
 });
+
+import { normalizeTheme, contrastText, contrastRatio } from '../public/theme.js';
+import { validateProfile, validateEvaluation, assignedTo } from '../public/profile.js';
+test('theme input is constrained and readable', () => {
+    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#171717' });
+    assert.equal(contrastText('#ffffff'), '#000000');
+    assert.equal(contrastText('#171717'), '#ffffff');
+    assert.ok(contrastRatio('#171717', '#ffffff') > 4.5);
+});
+const account = { nama: 'Uji', email: 'uji@example.test', role: 'siswa', kelas: 'RPL', tempatPKL: 'Studio', angkatan: '2026', aktif: true, instrukturUid: 'i1' };
+test('account creation rejects privilege escalation and bad input', () => {
+    assert.throws(() => validateProfile('s1', { ...account, role: 'admin' }));
+    assert.throws(() => validateProfile('../bad', account));
+    assert.throws(() => validateProfile('s1', { ...account, instrukturUid: '../bad' }));
+    const valid = validateProfile('s1', { ...account, password: 'ignored' });
+    assert.equal(valid.instrukturUid, 'i1');
+    assert.equal('password' in valid, false);
+});
+test('instructor assignment requires active student and exact UID', () => {
+    assert.equal(assignedTo(account, 'i1'), true);
+    assert.equal(assignedTo(account, 'i2'), false);
+    assert.equal(assignedTo({ ...account, aktif: false }, 'i1'), false);
+    assert.equal(assignedTo({ ...account, dihapus: true }, 'i1'), false);
+});
+test('evaluation validates score, month and text', () => {
+    const value = { uid: 's1', month: '2026-12', score: 87, target: 'Tugas', feedback: 'Bagus' };
+    assert.deepEqual(validateEvaluation(value), value);
+    assert.throws(() => validateEvaluation({ ...value, score: 101 }));
+    assert.throws(() => validateEvaluation({ ...value, month: '2026-13' }));
+    assert.throws(() => validateEvaluation({ ...value, feedback: '' }));
+});
+
+import { themePalette } from '../public/theme.js';
+import { validDate } from '../public/core.js';
+test('all derived theme colors are legible in light and dark', () => {
+    for (const mode of ['light', 'dark']) {
+        for (const accent of ['#171717','#000000','#ffffff','#ffff00','#00ffff','#ff0000','#6b1f2e','#0b1a2b','#23674d','#5b49a1']) {
+            const p = themePalette({mode, accent});
+            for (const surface of ['surface','background','panel','subtle','input']) {
+                for (const ink of ['text','muted','accent-ink','panel-ink']) assert.ok(contrastRatio(p[ink],p[surface]) >= 4.5, `${mode} ${accent} ${surface} ${ink}`);
+            }
+            assert.ok(contrastRatio(p.accent,p['on-accent']) >= 4.5);
+        }
+    }
+});
+test('theme tints all surfaces, not just the button', () => {
+    const a = themePalette({mode:'light',accent:'#171717'}), b = themePalette({mode:'light',accent:'#6b1f2e'});
+    for (const key of ['surface','background','panel','input','subtle']) assert.notEqual(a[key], b[key]);
+    assert.notEqual(a.surface,'#ffffff');
+});
+test('invalid calendar dates and weekdays rejected before submitting', () => {
+    assert.equal(validDate('2026-02-29'), false);
+    assert.equal(validDate('2024-02-29'), true);
+    assert.equal(validConfig({...defaults,mulai:'2026-02-31'}),false);
+    assert.equal(validConfig({...defaults,hariKerja:[9]}),false);
+    assert.equal(validConfig({...defaults,hariKerja:[1,1]}),false);
+});

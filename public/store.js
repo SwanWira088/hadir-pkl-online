@@ -1,7 +1,10 @@
-import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js';
-const KEY = 'hadir-demo-v1';
+import { validateProfile, validateEvaluation } from './profile.js?v=3.3.0';
+import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=3.3.0';
+const KEY = 'cerepresence-demo-v3';
 function seed() {
     const users = [{ id: 's1', nama: 'Wira (Demo)', email: 'siswa@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 's2', nama: 'Siswa Contoh', email: 'siswa2@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 'p1', nama: 'Pembimbing Demo', email: 'pembimbing@demo.test', role: 'pembimbing', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }, { id: 'a1', nama: 'Admin Demo', email: 'admin@demo.test', role: 'admin', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }];
+    users[0].instrukturUid = 'i1';
+    users.push({ id: 'i1', nama: 'Instruktur Demo', email: 'instruktur@demo.test', role: 'instruktur', kelas: '', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true });
     let attendance = [], journals = [];
     for (let i = 1; i <= 12; i++) {
         let tanggal = shiftDay(day(), -i);
@@ -14,7 +17,7 @@ function seed() {
         if (i < 5)
             journals.push({ id: 's1_' + tanggal, uid: 's1', tanggal, judul: 'Pengembangan antarmuka', uraian: 'Membuat komponen dan menguji halaman website.', fotoBukti: '', statusPersetujuan: i === 1 ? 'menunggu' : 'disetujui', catatanPembimbing: '', angkatan: '2026' });
     }
-    return { users, attendance, journals, settings: { ...defaults } };
+    return { users, attendance, journals, mentoring: [], preferences: {}, settings: { ...defaults } };
 }
 export function demoStore() {
     let data;
@@ -34,7 +37,7 @@ export function demoStore() {
     }
     window.addEventListener('storage', e => {
         if (e.key === KEY) {
-            data = JSON.parse(e.newValue) || seed();
+            try { data = JSON.parse(e.newValue) || seed(); } catch { data = seed(); }
             listener();
         }
     });
@@ -53,7 +56,12 @@ export function demoStore() {
             fn();
             return () => listener = () => { };
         }, async read() {
-            return { ...data, synced: true, users: user.role === 'siswa' ? data.users.filter(u => u.id === user.id) : data.users, attendance: data.attendance.filter(r => r.tanggal.startsWith(selectedMonth) && (user.role !== 'siswa' || r.uid === user.id)), journals: data.journals.filter(r => r.tanggal.startsWith(selectedMonth) && (user.role !== 'siswa' || r.uid === user.id)) };
+            const visible = user.role === 'siswa' ? data.users.filter(u => u.id === user.id) : user.role === 'instruktur' ? data.users.filter(u => u.role === 'siswa' && u.aktif && u.instrukturUid === user.id) : data.users;
+            const ids = new Set(visible.map(u => u.id));
+            return { synced: true, settings: data.settings, users: visible,
+                attendance: data.attendance.filter(r => r.tanggal.startsWith(selectedMonth) && ids.has(r.uid)),
+                journals: data.journals.filter(r => r.tanggal.startsWith(selectedMonth) && ids.has(r.uid)),
+                mentoring: data.mentoring.filter(r => r.month === selectedMonth && ids.has(r.uid)) };
         }, async attend(status, keterangan = '') {
             let tanggal = day(), id = idFor(user.id, tanggal);
             if (user.role !== 'siswa' || !isWorkDate(tanggal, data.settings))
@@ -78,7 +86,7 @@ export function demoStore() {
             data.journals = data.journals.filter(j => j.id !== id).concat(row);
             save();
         }, async review(id, status, catatan) {
-            if (user.role === 'siswa')
+            if (!['admin', 'pembimbing'].includes(user.role))
                 throw Error('Tidak diizinkan');
             let j = data.journals.find(j => j.id === id);
             if (!j || j.statusPersetujuan !== 'menunggu')
@@ -86,13 +94,28 @@ export function demoStore() {
             j.statusPersetujuan = status;
             j.catatanPembimbing = catatan;
             save();
-        }, async userSave(id, v) {
-            if (user.role !== 'admin')
-                throw Error('Tidak diizinkan');
-            if (id === user.id)
-                throw Error('Akun sendiri tidak dapat diedit');
-            data.users = data.users.filter(u => u.id !== id).concat({ ...v, id });
+        }, async userSave(id, v, editing = false) {
+            if (user.role !== 'admin' || id === user.id) throw Error('Tidak diizinkan');
+            const profile = validateProfile(id, v);
+            const old = data.users.find(u => u.id === id);
+            if (editing !== Boolean(old)) throw Error(editing ? 'Profil tidak ditemukan' : 'UID sudah terdaftar');
+            if (old?.role === 'admin' || old?.dihapus || (old && old.role !== profile.role)) throw Error('Profil dilindungi');
+            if (profile.instrukturUid && !data.users.some(i => i.id === profile.instrukturUid && i.role === 'instruktur' && i.aktif && !i.dihapus)) throw Error('Instruktur tidak aktif');
+            data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, id });
             save();
+        }, async themeRead() {
+            return data.preferences[user.id] || null;
+        }, async themeSave(value) {
+            data.preferences[user.id] = value;
+            save();
+        }, async evaluate(value) {
+            value = validateEvaluation(value);
+            const pupil = data.users.find(u => u.id === value.uid);
+            if (user.role !== 'instruktur' || !pupil?.aktif || pupil.instrukturUid !== user.id) throw Error('Bukan siswa binaan');
+            const id = value.uid + '_' + value.month;
+            data.mentoring = data.mentoring.filter(n => n.id !== id).concat({ ...value, id, instructor: user.id, instructorName: user.nama, updatedAt: new Date().toISOString() });
+            save();
+        }, async reloadWorkspace() { listener();
         }, async settings(v) {
             if (user.role !== 'admin')
                 throw Error('Tidak diizinkan');

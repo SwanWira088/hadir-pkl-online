@@ -3,17 +3,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B1A2B">
-  <meta name="description" content="CerePresence — presensi, jurnal, dan pemantauan kegiatan PKL.">
-  <title>CerePresence | Sistem Absensi PKL</title>
+  <meta name="theme-color" content="#171717">
+  <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
+  <title>CerePresence | Ruang kerja PKL</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3.3.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
   <div id="app"><p class="loading" role="status">Memuat CerePresence…</p></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
-  <script type="module" src="app.js"></script>
+
+  <!-- Edit layout login here. Dynamic elements use data-slot. -->
+  <template id="login-template">
+    <div class="login">
+      <section class="login-hero">
+        <div data-slot="brand"></div>
+        <div class="login-editorial">
+          <p class="eyebrow">01 / RUANG KERJA PKL</p>
+          <h1>Hadir.<br><span class="type-line">Bertumbuh.</span></h1>
+          <p>Setiap hari punya cerita. Catat kehadiran, dokumentasikan pekerjaan, dan tumbuh bersama.</p>
+        </div>
+        <div class="motion-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+        <footer>ATTEND / CONNECT / GROW <span>© CerePresence</span></footer>
+      </section>
+      <main id="main" class="login-main">
+        <div class="login-card">
+          <p class="eyebrow">02 / PORTAL PENGGUNA</p>
+          <h2>Selamat datang.</h2>
+          <p class="muted">Masuk ke ruang kerja sesuai akunmu. Gunakan perangkat tepercaya; jangan gunakan kata sandi yang sama di situs lain.</p>
+          <div data-slot="error"></div>
+          <div data-slot="auth"></div>
+          <p class="note">Cerebrum Edukanesia Nusantara</p>
+        </div>
+      </main>
+    </div>
+  </template>
+
+  <!-- Login form for the online application. -->
+  <template id="auth-form-template">
+    <form id="login-form" class="form" autocomplete="off">
+      <label class="field">Email<input name="email" type="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label class="field">Kata sandi<input name="password" type="password" required autocomplete="off"></label>
+      <button class="btn" type="submit">Masuk <span aria-hidden="true">↗</span></button>
+      <button class="link" type="button" data-act="reset">Lupa kata sandi?</button>
+    </form>
+  </template>
+
+  <!-- Edit navigation / workspace structure here. -->
+  <template id="workspace-template">
+    <div class="layout">
+      <header class="masthead">
+        <div data-slot="brand"></div>
+        <div class="masthead-person" data-slot="person"></div>
+      </header>
+      <div class="workspace-navigation">
+        <div class="nav-caption">RUANG KERJA <span data-slot="role"></span></div>
+        <nav class="nav" aria-label="Navigasi utama; tahan dan geser untuk memilih" data-slot="nav"></nav>
+      </div>
+      <main id="main" class="content">
+        <div class="workspace-meta"><span data-slot="crumb"></span><span data-slot="today"></span></div>
+        <div data-slot="banners"></div>
+        <div class="page" data-slot="page"></div>
+      </main>
+      <nav class="bottom-nav" aria-label="Navigasi HP; tahan dan geser untuk memilih" data-slot="nav"></nav>
+    </div>
+  </template>
+
+  <template id="account-template">
+    <form id="user-form" class="form" autocomplete="off">
+      <p class="note">Buat akun di Firebase Authentication terlebih dahulu. Salin UID dan email yang sama. Website hanya menyimpan profil, bukan kata sandi.</p>
+      <label class="field">UID Firebase<input name="uid" required maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+      <label class="field">Nama lengkap<input name="nama" required maxlength="100"></label>
+      <label class="field">Email<input name="email" type="email" required maxlength="150"></label>
+      <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
+      <div class="form-grid">
+        <label class="field">Kelas<input name="kelas" maxlength="80"></label>
+        <label class="field">Angkatan<input name="angkatan" required maxlength="20"></label>
+      </div>
+      <label class="field">Tempat PKL / perusahaan<input name="tempatPKL" maxlength="150"></label>
+      <label class="field" data-assignment>Instruktur perusahaan<select name="instrukturUid"><option value="">Belum ditugaskan</option></select></label>
+      <label><input name="aktif" type="checkbox" checked> Akun aktif</label>
+      <button class="btn" type="submit">Simpan profil</button>
+    </form>
+  </template>
+
+  <template id="theme-template">
+    <section class="card theme-panel">
+      <div class="theme-copy"><p class="eyebrow">PERSONALISASI / 01</p><h2>Ruangmu, warnamu.</h2><p class="muted">Pilih warna dasar. Latar, panel, navigasi dan kontrol mengikuti palet yang sama. Tema hanya berlaku pada akunmu.</p></div>
+      <form id="theme-form" class="form">
+        <label class="field">Mode<select name="mode"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
+        <label class="field">Warna dasar ruang kerja<input name="accent" type="color" value="#171717"></label>
+        <div class="theme-samples" aria-label="Pilihan warna cepat">
+          <button type="button" data-act="color:#171717" style="--sample:#171717" aria-label="Hitam"></button>
+          <button type="button" data-act="color:#6B1F2E" style="--sample:#6B1F2E" aria-label="Burgundy"></button>
+          <button type="button" data-act="color:#0B1A2B" style="--sample:#0B1A2B" aria-label="Navy"></button>
+          <button type="button" data-act="color:#23674D" style="--sample:#23674D" aria-label="Hijau"></button>
+          <button type="button" data-act="color:#5B49A1" style="--sample:#5B49A1" aria-label="Ungu"></button>
+        </div>
+        <div class="actions"><button class="btn" type="submit">Simpan tema</button><button class="btn secondary" type="button" data-act="themeReset">Reset hitam putih</button></div>
+      </form>
+      <div class="theme-preview"><span>PREVIEW PALET</span><strong>Make it yours.</strong><i aria-hidden="true"></i><div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
+    </section>
+  </template>
+
+  <template id="evaluation-template">
+    <form id="evaluation-form" class="form">
+      <input type="hidden" name="uid">
+      <label class="field">Nilai kinerja (0–100)<input name="score" type="number" min="0" max="100" step="1" required></label>
+      <label class="field">Target / tugas pembinaan<textarea name="target" maxlength="1000" required></textarea></label>
+      <label class="field">Evaluasi dan saran<textarea name="feedback" maxlength="2000" required></textarea></label>
+      <p class="note">Catatan dapat dilihat siswa yang bersangkutan serta pembimbing sekolah dan admin. Jangan tulis data rahasia perusahaan.</p>
+      <button class="btn" type="submit">Simpan evaluasi</button>
+    </form>
+  </template>
+  <script type="module" src="app.js?v=3.3.0"></script>
 </body>
 </html>

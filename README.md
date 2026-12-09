@@ -1,62 +1,34 @@
-# CerePresence — Sistem Absensi PKL Online
+# CerePresence V3 — Ruang kerja PKL
 
-Attend · Connect · Grow
+Website HTML, CSS dan JavaScript murni. Project Firebase tetap `hadir-pkl-wira`. UI baru menggunakan tema hitam putih default, warna aksen per akun, mode gelap, navigasi horizontal dan dock HP, typewriter ringan, dan ruang instruktur perusahaan.
 
-Portal presensi, jurnal harian, dan rekap PKL dari Cerebrum Edukanesia Nusantara. Pengembangan mandiri berdasarkan dokumen perancangan PKL November 2026, dengan tiga peran: siswa, pembimbing, dan admin.
+## Peta kode untuk pengembang
 
-## Menjalankan proyek
+- `public/index.html` — HTML utama, template login, kerangka dashboard, form akun, tema dan evaluasi. Ubah susunan atau tulisan di sini. Elemen dinamis memakai `data-slot`.
+- `public/style.css` — semua desain, variabel warna di awal, ukuran layar, animasi. Tidak perlu framework CSS.
+- `public/app.js` — navigasi, halaman dengan data dinamis (presensi/jurnal/rekap), event tombol dan form.
+- `public/workspace.js` — mengisi template HTML, typewriter dan kartu evaluasi.
+- `public/theme.js` — validasi warna, kontras, penerapan variabel tema.
+- `public/ui.js` — ikon SVG, kalender, statistik, komponen lama.
+- `public/core.js` — tanggal WIB, perhitungan status, validasi dasar.
+- `public/firebase-store.js` — adapter Auth, Firestore, Cloud Functions.
+- `public/store.js` — demo lokal saja; tidak membuat akun Auth nyata.
+- `functions/index.js` — API server `manageAccount`, `instructorWorkspace`, `saveEvaluation`.
+- `functions/validation.js` — validasi input dan hak siswa binaan.
+- `firestore.rules` — akses client, tema privat, evaluasi read-only; semua mutasi akun/penilaian via server.
 
-```powershell
-npm.cmd test
-npm.cmd run dev
-```
+Tidak ada React/Vue, bundler, Tailwind, atau library animasi tambahan. Firebase SDK tetap digunakan.
 
-Buka `http://localhost:5173`. Konfigurasi Firebase produksi disimpan di `public/firebase-config.js`; jangan menggantinya dengan konfigurasi contoh. Untuk membuat demo terpisah yang tidak terhubung ke Firebase:
+## Uji lokal dan deployment
 
-```powershell
-node make-demo.mjs
-```
+Baca `UPDATE-V3.md` terlebih dahulu. Jangan salin konfigurasi Firebase kosong dari paket lama. Jangan aktifkan data nyata sebelum uji emulator dan smoke test selesai. Cloud Functions memerlukan Blaze untuk deploy; demo lokal tidak memerlukan billing.
 
-Buka `Hadir-PKL-Demo.html`. Nama file demo lama dipertahankan agar `start-demo.cmd` tetap berfungsi. Data simulasi tidak dianggap presensi resmi.
+## Desain akses
 
-## Struktur
+Admin dapat membuat, mengedit, menonaktifkan dan menghapus akun siswa, pembimbing dan instruktur. Admin lain/akun admin sendiri dilindungi, dan admin awal dipertahankan. Akun terhapus tidak dapat login; profil riwayat tetap menyimpan atribusi nama/kelas, bukan password/email. Penghapusan data akademik bukan bagian dari tombol Hapus akun.
 
-- `public/index.html`: kerangka halaman dan metadata.
-- `public/style.css`: sistem desain, komponen, breakpoint, aksesibilitas, cetak.
-- `public/icon.svg`: simbol CerePresence yang ditelusuri dari referensi desain.
-- `public/ui.js`: merek, ikon, kalender, persentase, pengingat, label tabel HP.
-- `public/app.js`: halaman, navigasi, formulir dan pengendali interaksi.
-- `public/core.js`: fungsi domain PKL dan validasi data.
-- `public/store.js`: mode simulasi lokal.
-- `public/firebase-store.js`: autentikasi, transaksi dan listener Firestore.
-- `firestore.rules` dan `firestore.indexes.json`: kebijakan akses dan indeks database.
-- `tests/`: pengujian logika dan keamanan emulator.
+Instruktur hanya menerima data siswa aktif yang memiliki `instrukturUid` sama dengan UID-nya. Maksimal 30 penempatan pada versi ini. Data bulan dipanggil melalui fungsi server dan dimuat ulang setiap 60 detik ketika tab terlihat, atau secara manual. Instruktur tidak bisa menyetujui jurnal sekolah, mengubah presensi, atau mengakses foto dan keterangan pribadi siswa. Evaluasi bulanan dan target pembinaan dapat dilihat siswa terkait, pembimbing sekolah, dan admin. Tema disimpan per UID dalam `preferences`.
 
-## Pembaruan desain
+## Batasan pengujian
 
-Palet: Ink Navy `#0B1A2B`, Parchment `#F4E6D2`, Burgundy Leather `#6B1F2E`. Desktop memakai sidebar lengkap, tablet memakai rail ringkas, ponsel memakai navigasi bawah dan tabel berbentuk daftar. Animasi menghormati prefers-reduced-motion.
-
-Kalender menampilkan catatan satu siswa. Tanggal tanpa catatan tidak berarti alfa. Persentase kehadiran dihitung dari (hadir + terlambat) / seluruh catatan pada periode atau filter yang dipilih. Pengingat jurnal muncul di dalam aplikasi; bukan notifikasi push. Filter angkatan tidak mengubah hak akses atau data lama.
-
-## Keamanan dan batasan
-
-Pembaruan antarmuka ini tidak mengubah konfigurasi Firebase, Security Rules, koleksi, indeks, atau data produksi. Presensi resmi tetap memerlukan konfirmasi server; tidak ada klaim presensi offline berhasil. Hak akses pembimbing tetap mengikuti Rules proyek yang sudah terpasang. Backup JSON tetap manual, untuk data bulan terpilih. Grafik menggunakan CSS dan PDF menggunakan jsPDF CDN dengan cetak browser sebagai alternatif.
-
-GPS/QR tepercaya, notifikasi push, backup terjadwal, penyimpanan foto terpisah, dan pemisahan beberapa sekolah memerlukan rancangan backend/Rules dan pengujian lanjutan. Tidak termasuk dalam pembaruan antarmuka ini.
-
-## Pengujian dan publikasi
-
-```powershell
-npm.cmd test
-npm.cmd run test:rules
-npx.cmd firebase use
-npx.cmd firebase hosting:channel:deploy cerepresence-preview --expires 1d
-```
-
-Uji login dan data sebenarnya pada preview sebelum memublikasikan ke Hosting produksi:
-
-```powershell
-npx.cmd firebase deploy --only hosting
-```
-
-Preview memakai konfigurasi Firebase yang sama dengan produksi. Gunakan akun/data uji dan periksa domain Authentication jika diperlukan. Jangan unggah password, service account atau backup data pribadi ke GitHub. Dokumentasi lama `PANDUAN.md`, `LAPORAN-TEKNIS.md`, dan `PENGUJIAN.md` masih tersedia sebagai referensi V1; beberapa tampilan dan nama telah berubah.
+Unit test dan uji antarmuka Chromium dengan penyimpanan simulasi di memori sudah lulus. Firebase Cloud Functions/Rules Emulator dan Firebase produksi belum dijalankan dari lingkungan penyusunan. Jalankan semua tes lokal di panduan. File `package.json` dan `package-lock.json` root tidak diubah agar kompatibilitas versi lama terjaga; V3 merupakan versi pembaruan aplikasi.

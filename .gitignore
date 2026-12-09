@@ -6,3 +6,14 @@ firestore-debug.log
 *.local
 .firebaserc
 serviceAccount*.json
+
+.wrangler/
+.dev.vars*
+.env*
+*serviceAccount*.json
+*service-account*.json
+*private-key*.json
+*worker-key*.json
+*secrets*.json
+CerePresence-backup-*.json
+*.log

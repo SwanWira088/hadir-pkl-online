@@ -1,0 +1,9 @@
+name = "cerepresence-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FIREBASE_PROJECT = "hadir-pkl-wira"
+ALLOWED_ORIGINS = "https://hadir-pkl-wira.web.app,https://hadir-pkl-wira.firebaseapp.com,http://localhost:5173,http://127.0.0.1:5173"
