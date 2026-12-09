@@ -1,4 +1,4 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=3.3.0';
 
 const paths = {
   home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
@@ -6,6 +6,7 @@ const paths = {
   journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>',
   report: '<path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9"/>',
   users: '<circle cx="10" cy="7" r="3"/><path d="M3 20v-2a7 7 0 0 1 14 0v2M17 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+  mentoring: '<path d="M4 4h16v13H9l-5 4z"/><path d="M8 8h8m-8 4h6"/>',
   settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>'
 };
 

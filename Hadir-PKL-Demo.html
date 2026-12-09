@@ -1,70 +1,1685 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123c39"><title>Hadir. — Absensi PKL Online</title><style>
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#182b2b;background:#f4f7f5;--green:#086b5c;--dark:#123d39;--muted:#627570;--border:#dce6e0;--white:#fff;--shadow:0 12px 40px #183e3110}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button,a,input,select,textarea{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e4a33b}a{color:var(--green)}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1.2px;line-height:1.15}h2{font-size:19px;letter-spacing:-.4px}h3{font-size:15px}p{line-height:1.55}.muted{color:var(--muted);font-size:13px}.eyebrow{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;font-weight:800;color:#617d71}.skip{position:absolute;top:-100px;z-index:10;background:white;padding:12px}.skip:focus{top:8px}.loading{padding:30px}.brand{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:800;letter-spacing:-1.5px}.brand img{width:38px;height:38px}.brand small{display:block;font-size:10px;letter-spacing:1.4px;font-weight:650;text-transform:uppercase;opacity:.7}.login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}.login-hero{background:radial-gradient(circle at 90% 10%,#2c8e78 0,transparent 45%),linear-gradient(145deg,#123d39,#092a28);color:white;padding:clamp(30px,7vw,100px);display:flex;flex-direction:column;justify-content:space-between;gap:50px}.login-hero h1{font-size:clamp(42px,5.6vw,80px);line-height:1.02;letter-spacing:-3px}.login-hero p{color:#c2e0d4;max-width:450px;margin-top:20px}.hero-art{display:flex;gap:12px;align-items:end;margin-top:35px;height:100px}.hero-art i{display:block;width:13%;background:#a2dec2;border-radius:8px 8px 2px 2px;opacity:.7}.login-main{display:grid;place-items:center;padding:32px}.login-card{width:min(100%,440px);display:grid;gap:18px}.login-card h1{font-size:36px}.field{display:grid;gap:6px;min-width:0}label{font-size:13px;font-weight:650}input,select,textarea{width:100%;padding:12px;border:1px solid #cadbd3;border-radius:9px;background:white;color:#182b2b;min-height:44px;min-width:0}textarea{resize:vertical;min-height:110px}input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--green)}.btn{border:1px solid transparent;border-radius:9px;padding:11px 16px;min-height:44px;background:var(--green);color:white;font-weight:700;display:inline-flex;justify-content:center;align-items:center;gap:7px;text-decoration:none}.btn:hover{filter:brightness(.94)}.btn.secondary{background:white;border-color:var(--border);color:var(--dark)}.btn.danger{background:#a63a35}.btn.small{font-size:12px;min-height:36px;padding:7px 10px}.link{background:none;border:0;color:var(--green);text-decoration:underline;padding:8px 0}.layout{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;background:var(--dark);color:#e5f5ed;padding:25px 17px;display:flex;flex-direction:column;gap:28px}.sidebar .brand{padding:0 7px}.nav{display:grid;gap:5px}.nav button{color:#d0e4dc;background:transparent;border:0;border-radius:9px;text-align:left;padding:13px;font-weight:600;display:flex;gap:10px;align-items:center;min-height:46px}.nav button[aria-current=page]{background:#2c6b5b;color:#fff}.nav .symbol{width:22px;text-align:center}.side-bottom{margin-top:auto;border-top:1px solid #ffffff26;padding:16px 4px 0}.side-bottom button{width:100%;margin-top:12px}.main{min-width:0}.topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid var(--border);background:#fff;gap:10px}.topbar .brand{display:none}.topbar-right{display:flex;align-items:center;gap:12px}.avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#dcefe6;color:var(--green);font-weight:800;flex:none}.content{max-width:1400px;margin:0 auto;padding:28px;display:grid;gap:22px}.heading{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap}.heading p{margin-top:6px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid var(--border);border-radius:15px;padding:20px;box-shadow:var(--shadow);min-width:0}.stat{display:grid;gap:10px}.stat strong{font-size:36px;letter-spacing:-2px;line-height:1}.stat .dot{width:9px;height:9px;border-radius:50%;background:#0e9b75;display:inline-block;margin-right:5px}.stat:nth-child(2) .dot{background:#d39c2e}.stat:nth-child(3) .dot{background:#738bc3}.stat:nth-child(4) .dot{background:#b17b9a}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:17px}.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:750;border-radius:20px;padding:5px 9px;background:#e6ede9;color:#4f6760;white-space:nowrap}.pill.hadir,.pill.disetujui{background:#e1f3e9;color:#1b7254}.pill.terlambat,.pill.menunggu{background:#fff0d2;color:#8a5600}.pill.izin,.pill.sakit{background:#e5ecfa;color:#345683}.pill.alfa,.pill.perbaikan{background:#fbe2e0;color:#9a3833}.pill.live{background:#e1f3e9;color:#1b7254}.banner{background:#fff6da;border:1px solid #efdfac;padding:12px 15px;border-radius:10px;color:#72561c;font-size:13px}.hero{background:radial-gradient(circle at 92% 0,#338d75 0,transparent 45%),linear-gradient(125deg,#123d39,#0d6457);color:white;border:0;padding:24px;display:grid;gap:16px}.hero .muted,.hero .eyebrow{color:#c2e0d4}.hero .clock{font-size:clamp(45px,7vw,65px);font-weight:750;letter-spacing:-3px;line-height:1}.hero .btn{background:white;color:#0d6457}.hero .btn.secondary{background:transparent;color:white;border-color:#ffffff50}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions>*{flex:0 1 auto}.hero .actions>*{flex:1 1 120px}.table-wrap{overflow-x:auto;width:100%}table{border-collapse:collapse;width:100%;font-size:13px;min-width:460px}th{text-align:left;color:#5c7169;font-size:11px;text-transform:uppercase;letter-spacing:.6px;background:#f3f7f4}th,td{padding:12px 10px;border-bottom:1px solid #edf1ee;vertical-align:middle}td{overflow-wrap:anywhere}tr:last-child td{border-bottom:0}.empty{text-align:center;padding:35px 10px;color:var(--muted);font-size:14px}.chart{height:180px;display:flex;align-items:end;gap:10px;border-bottom:1px solid var(--border);padding-top:20px}.bar-col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;gap:5px;font-size:10px;color:var(--muted)}.bar{width:min(70%,42px);background:#168676;border-radius:5px 5px 0 0;min-height:2px}.bar-value{font-weight:700;color:var(--dark)}.form{display:grid;gap:15px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.list{display:grid;gap:10px}.list-row{border-bottom:1px solid var(--border);padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.list-row:last-child{border:0}.list-row>div{min-width:0;overflow-wrap:anywhere}.journal-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#445d53}.filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.filter input,.filter select{width:auto;max-width:100%}.report-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.report-summary .card{padding:14px}.report-summary strong{display:block;font-size:25px}.evidence{max-width:100%;max-height:180px;object-fit:contain;border-radius:8px;border:1px solid var(--border)}.error{color:#a43a34;background:#fff0ef;padding:12px;border-radius:9px;font-size:13px}.subtle{background:#edf5ef;padding:15px;border-radius:10px;color:#436055;font-size:13px}.bottom-nav{display:none}dialog{border:0;border-radius:16px;padding:24px;width:min(520px,calc(100% - 24px));box-shadow:0 18px 70px #092b2860;color:#182b2b;max-height:90vh}dialog::backdrop{background:#092c2a99}dialog h2{margin-bottom:15px}#toast{position:fixed;bottom:22px;right:22px;z-index:20;max-width:min(450px,calc(100% - 44px));padding:0}#toast.show{background:#143d36;color:white;border-radius:10px;padding:14px 18px;box-shadow:0 8px 30px #0003}#toast.err{background:#9b3e35}.weekdays{display:flex;flex-wrap:wrap;gap:12px}.weekdays label{display:flex;align-items:center;gap:5px}.note{font-size:12px;color:#627570}.spaced{margin-top:12px}.print-only{display:none}@media(max-width:1000px){.layout{grid-template-columns:200px minmax(0,1fr)}.content{padding:20px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.report-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){.login{grid-template-columns:1fr}.login-hero{padding:24px;gap:18px}.login-hero h1{font-size:32px;letter-spacing:-1px}.login-hero p{margin-top:8px;font-size:13px}.hero-art,.login-hero footer{display:none}.login-main{padding:22px}.login-card h1{font-size:28px}.layout{display:block}.sidebar{display:none}.topbar{padding:12px 15px}.topbar>.muted{display:none}.topbar .brand{display:flex;font-size:20px}.topbar .brand small{display:none}.topbar .brand img{width:31px;height:31px}.topbar-right .profile-name{display:none}.content{padding:16px 12px 100px;gap:15px}.card{padding:15px;border-radius:12px}.cards{gap:9px}.stat strong{font-size:29px}.bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid var(--border);padding:6px 5px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;gap:2px}.bottom-nav button{flex:1 0 53px;min-height:52px;border:0;background:transparent;border-radius:9px;font-size:10px;color:#536c62;display:grid;place-items:center;gap:2px;padding:5px 2px}.bottom-nav button[aria-current=page]{background:#e2f1e8;color:#086b5c;font-weight:800}.bottom-nav .symbol{font-size:17px}.form-grid{grid-template-columns:1fr}.report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{align-items:start}.filter input,.filter select{width:100%}#toast{bottom:85px;right:12px;max-width:calc(100% - 24px)}.topbar .btn{font-size:12px;padding:7px 10px;min-height:38px}.table-wrap table{min-width:420px}}@media print{body{background:white}.sidebar,.topbar,.bottom-nav,.no-print,#toast,dialog,.skip{display:none!important}.layout{display:block}.content{padding:0;max-width:none}.card{box-shadow:none;break-inside:avoid}.print-only{display:block}.table-wrap{overflow:visible}table{min-width:0;font-size:10px}.report-summary{grid-template-columns:repeat(5,1fr)}.pill{background:none!important;color:black!important}.print-hide{display:none!important}h1{font-size:24px}}
-</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTciIGZpbGw9IiMwZTcwNjIiLz48cGF0aCBkPSJNMTcgMzJsMTAgMTAgMjEtMjMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4K" type="image/svg+xml"></head><body><a class="skip" href="#main">Lewati ke konten</a><div id="app"><p class="loading">Memuat Hadir.</p></div><div id="toast" role="status" aria-live="polite"></div><dialog id="modal"></dialog><script type="module">
-const firebaseConfig={};const allowDemo=true;
-const statuses=['hadir','terlambat','izin','sakit','alfa'];
-const roles=['siswa','pembimbing','admin'];
-const defaults={jamMasuk:'08:00',batasTerlambat:'08:00',jamPulang:'16:00',mulai:'2026-01-01',selesai:'2027-12-31',hariKerja:[1,2,3,4,5]};
-function day(d=new Date()){return new Date(d.getTime()+7*3600000).toISOString().slice(0,10)}
-function shiftDay(date,n){return new Date(Date.parse(date+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)}
-function hm(d=new Date()){return new Date(d.getTime()+7*3600000).toISOString().slice(11,16)}
-function fmtDate(s){return s?new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z')):'—'}
-function asDate(v){return v?.toDate?v.toDate():v?new Date(v):null}
-function clock(v){const d=asDate(v);return d&&!isNaN(d)?hm(d):'—'}
-function statusAt(d,limit){return hm(d)>limit?'terlambat':'hadir'}
-function isWorkDate(d,c){return d>=c.mulai&&d<=c.selesai&&c.hariKerja.includes(new Date(d+'T00:00:00Z').getUTCDay())}
-function counts(rows){return Object.fromEntries(statuses.map(s=>[s,rows.filter(r=>r.status===s).length]))}
-function monthRange(m){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))throw Error('Bulan tidak valid');return [m+'-01',shiftDay(new Date(Date.UTC(+m.slice(0,4),+m.slice(5),1)).toISOString().slice(0,10),-1)]}
-function idFor(uid,date){return uid+'_'+date}
-function validConfig(c){return ['jamMasuk','batasTerlambat','jamPulang'].every(k=>/^([01]\d|2[0-3]):[0-5]\d$/.test(c[k]))&&c.jamMasuk<=c.batasTerlambat&&c.batasTerlambat<=c.jamPulang&&/^\d{4}-\d{2}-\d{2}$/.test(c.mulai)&&/^\d{4}-\d{2}-\d{2}$/.test(c.selesai)&&c.mulai<=c.selesai&&c.hariKerja.length>0}
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171717">
+  <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
+  <title>CerePresence | Ruang kerja PKL</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MDAgMzU4IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkNlcmVQcmVzZW5jZSI+CiAgPHBhdGggZmlsbD0iIzBCMUEyQiIgZD0iTSAzMzcgNDIgUSAzMzcgNDEgMzMxIDM3IFEgMzI1IDMzIDMyNCAzMyBRIDMyMyAzMyAzMjEgMzEuNSBRIDMxOSAzMCAzMTMgMjcgUSAzMDcgMjQgMjk4IDIxIFEgMjg5IDE4IDI4Mi41IDE3IFEgMjc2IDE2IDI3NS41IDE1LjUgUSAyNzUgMTUgMjY0IDE1IFEgMjUzIDE1IDI1Mi41IDE0LjUgUSAyNTIgMTQgMjQ3LjUgMTQgUSAyNDMgMTQgMjQyLjUgMTQuNSBRIDI0MiAxNSAyMzQuNSAxNSBRIDIyNyAxNSAyMjYuNSAxNS41IFEgMjI2IDE2IDIyMyAxNiBRIDIyMCAxNiAyMTkuNSAxNi41IFEgMjE5IDE3IDIxMy41IDE4IFEgMjA4IDE5IDIwNi41IDIwIFEgMjA1IDIxIDIwMy41IDIxIFEgMjAyIDIxIDIwMC41IDIyIFEgMTk5IDIzIDE5NS41IDI0IFEgMTkyIDI1IDE4OCAyNyBRIDE4NCAyOSAxODMuNSAzMCBRIDE4MyAzMSAxODIgMzEgUSAxODEgMzEgMTgwIDMyIFEgMTc5IDMzIDE3OCAzMyBRIDE3NyAzMyAxNzMgMzUuNSBRIDE2OSAzOCAxNjcuNSA0MCBRIDE2NiA0MiAxNjQgNDIuNSBRIDE2MiA0MyAxNTcuNSA0NiBRIDE1MyA0OSAxNTEgNTEgUSAxNDkgNTMgMTQ1IDU1LjUgUSAxNDEgNTggMTQwIDU5LjUgUSAxMzkgNjEgMTM4IDYxIFEgMTM3IDYxIDEzMCA2NiBRIDEyMyA3MSAxMjEuNSA3Mi41IFEgMTIwIDc0IDExOS41IDc1LjUgUSAxMTkgNzcgMTE1LjUgNzggUSAxMTIgNzkgMTA4IDgyIFEgMTA0IDg1IDEwMyA4Ni41IFEgMTAyIDg4IDEwMSA4OCBRIDEwMCA4OCA5NiA5MSBRIDkyIDk0IDkwLjUgOTYgUSA4OSA5OCA4OCA5OCBRIDg3IDk4IDg1LjUgOTkgUSA4NCAxMDAgODMgMTAxLjUgUSA4MiAxMDMgODEgMTAzIFEgODAgMTAzIDc4IDEwNC41IFEgNzYgMTA2IDc1IDEwOCBRIDc0IDExMCA3Mi41IDExMCBRIDcxIDExMCA2NS41IDExNCBRIDYwIDExOCA0OSAxMjguNSBRIDM4IDEzOSAzMyAxNDYgUSAyOCAxNTMgMjUuNSAxNTggUSAyMyAxNjMgMjIgMTY3IFEgMjEgMTcxIDIwIDE3Mi41IFEgMTkgMTc0IDE5IDE3Ny41IFEgMTkgMTgxIDE4IDE4Mi41IFEgMTcgMTg0IDE3IDE4NyBRIDE3IDE5MCAxNi41IDE5MC41IFEgMTYgMTkxIDE2IDIwMiBRIDE2IDIxMyAxNi41IDIxMy41IFEgMTcgMjE0IDE3IDIxNy41IFEgMTcgMjIxIDE3LjUgMjIxLjUgUSAxOCAyMjIgMTkuNSAyMjkuNSBRIDIxIDIzNyAyMi41IDIzOS41IFEgMjQgMjQyIDI0IDI0My41IFEgMjQgMjQ1IDI3IDI1MSBRIDMwIDI1NyAzNCAyNjMgUSAzOCAyNjkgNDEgMjcxLjUgUSA0NCAyNzQgNDQgMjc1IFEgNDQgMjc2IDQ5IDI4MSBRIDU0IDI4NiA1NC41IDI4NiBRIDU1IDI4NiA1NS41IDI4NyBRIDU2IDI4OCA2NiAyOTQuNSBRIDc2IDMwMSA3NyAzMDEgUSA3OCAzMDEgODAuNSAzMDIuNSBRIDgzIDMwNCA4NCAzMDQgUSA4NSAzMDQgODYuNSAzMDUgUSA4OCAzMDYgOTIuNSAzMDcuNSBRIDk3IDMwOSA5OC41IDMwOSBRIDEwMCAzMDkgMTAyLjUgMzEwIFEgMTA1IDMxMSAxMDcuNSAzMTEgUSAxMTAgMzExIDExMC41IDMxMS41IFEgMTExIDMxMiAxMTQgMzEyIFEgMTE3IDMxMiAxMTcuNSAzMTIuNSBRIDExOCAzMTMgMTMyLjUgMzEzIFEgMTQ3IDMxMyAxNDcuNSAzMTIuNSBRIDE0OCAzMTIgMTUxIDMxMiBRIDE1NCAzMTIgMTU0LjUgMzExLjUgUSAxNTUgMzExIDE1Ny41IDMxMSBRIDE2MCAzMTEgMTY0LjUgMzA5LjUgUSAxNjkgMzA4IDE3MSAzMDggUSAxNzMgMzA4IDE3Ny41IDMwNiBRIDE4MiAzMDQgMTg0LjUgMzAzLjUgUSAxODcgMzAzIDE4OS41IDMwMS41IFEgMTkyIDMwMCAxOTMgMzAwIFEgMTk0IDMwMCAxOTYgMjk4LjUgUSAxOTggMjk3IDE5OSAyOTcgUSAyMDAgMjk3IDIxNSAyODcuNSBRIDIzMCAyNzggMjMxIDI3NyBRIDIzMiAyNzYgMjMyIDI3My41IFEgMjMyIDI3MSAyMzEuNSAyNzEgUSAyMzEgMjcxIDIzMSAyNzIuNSBRIDIzMSAyNzQgMjMwLjUgMjc0LjUgUSAyMzAgMjc1IDIyNS41IDI3NSBRIDIyMSAyNzUgMjIwIDI3NiBRIDIxOSAyNzcgMjE1LjUgMjc3LjUgUSAyMTIgMjc4IDIxMSAyNzkgUSAyMTAgMjgwIDIwNyAyODAgUSAyMDQgMjgwIDIwMS41IDI4MSBRIDE5OSAyODIgMTk2LjUgMjgyIFEgMTk0IDI4MiAxOTMuNSAyODEuNSBRIDE5MyAyODEgMTg2LjUgMjgxLjUgUSAxODAgMjgyIDE3OS41IDI4MS41IFEgMTc5IDI4MSAxNzYuNSAyODEgUSAxNzQgMjgxIDE3MSAyNzkuNSBRIDE2OCAyNzggMTYyIDI3Ny41IFEgMTU2IDI3NyAxNTUgMjc1LjUgUSAxNTQgMjc0IDE1MS41IDI3MiBRIDE0OSAyNzAgMTQ3LjUgMjcwIFEgMTQ2IDI3MCAxNDUuNSAyNjkgUSAxNDUgMjY4IDE0MyAyNjcuNSBRIDE0MSAyNjcgMTM3IDI2NC41IFEgMTMzIDI2MiAxMzIgMjYxIFEgMTMxIDI2MCAxMzEgMjU5IFEgMTMxIDI1OCAxMjkgMjU3IFEgMTI3IDI1NiAxMjIgMjUyIFEgMTE3IDI0OCAxMTMgMjQ0IFEgMTA5IDI0MCAxMDQgMjM2IFEgOTkgMjMyIDk4IDIzMC41IFEgOTcgMjI5IDg3IDIxOS41IFEgNzcgMjEwIDc2LjUgMjEwIFEgNzYgMjEwIDcyIDIwNS41IFEgNjggMjAxIDY2LjUgMjAxIFEgNjUgMjAxIDY0IDIwMCBRIDYzIDE5OSA2MyAxOTcuNSBRIDYzIDE5NiA2MS41IDE5NiBRIDYwIDE5NiA1OS41IDE5NS41IFEgNTkgMTk1IDU5IDE5My41IFEgNTkgMTkyIDU1LjUgMTg5IFEgNTIgMTg2IDUyIDE4NCBRIDUyIDE4MiA1Mi41IDE4MS41IFEgNTMgMTgxIDU1LjUgMTgxIFEgNTggMTgxIDYwLjUgMTgyIFEgNjMgMTgzIDY1LjUgMTgzIFEgNjggMTgzIDcyIDE4NSBRIDc2IDE4NyA3Ny41IDE4NyBRIDc5IDE4NyA4MS41IDE4OCBRIDg0IDE4OSA4NiAxODkgUSA4OCAxODkgODkuNSAxOTAgUSA5MSAxOTEgOTguNSAxOTMuNSBRIDEwNiAxOTYgMTA3LjUgMTk2IFEgMTA5IDE5NiAxMTIuNSAxOTcuNSBRIDExNiAxOTkgMTE3LjUgMTk5IFEgMTE5IDE5OSAxMjEgMjAwIFEgMTIzIDIwMSAxMjMgMTk5LjUgUSAxMjMgMTk4IDEyMy41IDE5Ny41IFEgMTI0IDE5NyAxMjMuNSAxOTYgUSAxMjMgMTk1IDEyMyAxODkuNSBRIDEyMyAxODQgMTI0LjUgMTgxIFEgMTI2IDE3OCAxMzEuNSAxNzIuNSBRIDEzNyAxNjcgMTQxLjUgMTYzLjUgUSAxNDYgMTYwIDE0OS41IDE1OCBRIDE1MyAxNTYgMTU3IDE1Mi41IFEgMTYxIDE0OSAxNjMgMTQ4IFEgMTY1IDE0NyAxNzggMTM3IFEgMTkxIDEyNyAyMDQgMTE4IFEgMjE3IDEwOSAyMjUgMTAzIFEgMjMzIDk3IDIzNCA5NS41IFEgMjM1IDk0IDIzNy41IDkzIFEgMjQwIDkyIDI0OCA4NiBRIDI1NiA4MCAyNTkgNzguNSBRIDI2MiA3NyAyNjcuNSA3MyBRIDI3MyA2OSAyODEgNjUgUSAyODkgNjEgMjkwIDYwIFEgMjkxIDU5IDI5My41IDU4LjUgUSAyOTYgNTggMzAwIDU2IFEgMzA0IDU0IDMxMyA1MSBRIDMyMiA0OCAzMjQgNDggUSAzMjYgNDggMzI2LjUgNDcuNSBRIDMyNyA0NyAzMjkgNDcgUSAzMzEgNDcgMzMxLjUgNDYuNSBRIDMzMiA0NiAzMzUuNSA0NS41IFEgMzM5IDQ1IDMzOCA0NCBRIDMzNyA0MyAzMzcgNDIgWiIvPgogIDxwYXRoIGZpbGw9IiM2QjFGMkUiIGQ9Ik0gNDY1IDEwMy41IFEgNDYwIDk2IDQ1NyA5MyBRIDQ1NCA5MCA0NTQgODkuNSBRIDQ1NCA4OSA0NTAgODUuNSBRIDQ0NiA4MiA0NDYgODEuNSBRIDQ0NiA4MSA0MzYuNSA3NCBRIDQyNyA2NyA0MjIgNjQuNSBRIDQxNyA2MiA0MTQuNSA2MS41IFEgNDEyIDYxIDQxMC41IDYwIFEgNDA5IDU5IDQwNC41IDU3LjUgUSA0MDAgNTYgMzk4LjUgNTYgUSAzOTcgNTYgMzk0LjUgNTUgUSAzOTIgNTQgMzg5LjUgNTQgUSAzODcgNTQgMzg2LjUgNTMuNSBRIDM4NiA1MyAzODIgNTMgUSAzNzggNTMgMzc3LjUgNTIuNSBRIDM3NyA1MiAzNjggNTIgUSAzNTkgNTIgMzU4LjUgNTIuNSBRIDM1OCA1MyAzNTQgNTMgUSAzNTAgNTMgMzQ5LjUgNTMuNSBRIDM0OSA1NCAzNDYuNSA1NCBRIDM0NCA1NCAzNDMuNSA1NC41IFEgMzQzIDU1IDM0MS41IDU1IFEgMzQwIDU1IDMzOS41IDU1LjUgUSAzMzkgNTYgMzM3LjUgNTYgUSAzMzYgNTYgMzMxLjUgNTcuNSBRIDMyNyA1OSAzMTkuNSA2Mi41IFEgMzEyIDY2IDI5OS41IDc0LjUgUSAyODcgODMgMjg0IDg2IFEgMjgxIDg5IDI3OC41IDkwLjUgUSAyNzYgOTIgMjc1LjUgOTMgUSAyNzUgOTQgMjY3IDEwMC41IFEgMjU5IDEwNyAyNDkgMTE3IFEgMjM5IDEyNyAyMzkgMTI3LjUgUSAyMzkgMTI4IDIzNCAxMzIuNSBRIDIyOSAxMzcgMjI5IDEzOC41IFEgMjI5IDE0MCAyMzMuNSAxMzcgUSAyMzggMTM0IDI0MCAxMzIgUSAyNDIgMTMwIDI0NC41IDEyOSBRIDI0NyAxMjggMjQ4LjUgMTI2LjUgUSAyNTAgMTI1IDI1NC41IDEyMi41IFEgMjU5IDEyMCAyNjEuNSAxMTggUSAyNjQgMTE2IDI2NS41IDExNS41IFEgMjY3IDExNSAyNjkuNSAxMTMgUSAyNzIgMTExIDI4Mi41IDEwNiBRIDI5MyAxMDEgMjk0LjUgMTAxIFEgMjk2IDEwMSAzMDIgOTkgUSAzMDggOTcgMzE4IDk3IFEgMzI4IDk3IDMyOC41IDk3LjUgUSAzMjkgOTggMzMzIDk4LjUgUSAzMzcgOTkgMzQxLjUgMTAxIFEgMzQ2IDEwMyAzNDcgMTAzIFEgMzQ4IDEwMyAzNTcuNSAxMDggUSAzNjcgMTEzIDM3NS41IDExOS41IFEgMzg0IDEyNiAzOTQgMTM1LjUgUSA0MDQgMTQ1IDQwOS41IDE1MS41IFEgNDE1IDE1OCA0MjMuNSAxNzAgUSA0MzIgMTgyIDQzNS41IDE4OC41IFEgNDM5IDE5NSA0NDEgMTk3LjUgUSA0NDMgMjAwIDQ0My41IDIwMS41IFEgNDQ0IDIwMyA0NDUuNSAyMDQuNSBRIDQ0NyAyMDYgNDQ3LjUgMjA3IFEgNDQ4IDIwOCA0NDggMjEwIFEgNDQ4IDIxMiA0NDcuNSAyMTIuNSBRIDQ0NyAyMTMgNDQ0LjUgMjEzIFEgNDQyIDIxMyA0MzggMjExIFEgNDM0IDIwOSA0MzAgMjA2IFEgNDI2IDIwMyA0MjAgMTk3IFEgNDE0IDE5MSA0MDguNSAxODQgUSA0MDMgMTc3IDM3OS41IDE5MyBRIDM1NiAyMDkgMzM2LjUgMjIzLjUgUSAzMTcgMjM4IDMxMy41IDI0MCBRIDMxMCAyNDIgMzA4IDI0NCBRIDMwNiAyNDYgMzAyLjUgMjQ4IFEgMjk5IDI1MCAyOTIgMjU1LjUgUSAyODUgMjYxIDI2OC41IDI3Mi41IFEgMjUyIDI4NCAyNTEuNSAyODUgUSAyNTEgMjg2IDI0OSAyODYuNSBRIDI0NyAyODcgMjM1IDI5NS41IFEgMjIzIDMwNCAyMjEgMzA0LjUgUSAyMTkgMzA1IDIxNiAzMDcgUSAyMTMgMzA5IDIxMCAzMTAgUSAyMDcgMzExIDIwNSAzMTMgUSAyMDMgMzE1IDIwMCAzMTUuNSBRIDE5NyAzMTYgMTk2LjUgMzE2LjUgUSAxOTYgMzE3IDE5NCAzMTcgUSAxOTIgMzE3IDE4OSAzMTkgUSAxODYgMzIxIDE4MyAzMjEgUSAxODAgMzIxIDE3OC41IDMyMS41IFEgMTc3IDMyMiAxNzYuNSAzMjMuNSBRIDE3NiAzMjUgMTc4LjUgMzI2LjUgUSAxODEgMzI4IDE4MyAzMjguNSBRIDE4NSAzMjkgMTg2LjUgMzMwLjUgUSAxODggMzMyIDE5MiAzMzMgUSAxOTYgMzM0IDE5Ni41IDMzNSBRIDE5NyAzMzYgMTk5IDMzNyBRIDIwMSAzMzggMjAyLjUgMzM4IFEgMjA0IDMzOCAyMDUgMzM5IFEgMjA2IDM0MCAyMTEgMzQxIFEgMjE2IDM0MiAyMTggMzQzIFEgMjIwIDM0NCAyMjggMzQ1IFEgMjM2IDM0NiAyMzYuNSAzNDYuNSBRIDIzNyAzNDcgMjUwIDM0Ny41IFEgMjYzIDM0OCAyNjMuNSAzNDcuNSBRIDI2NCAzNDcgMjY5LjUgMzQ3IFEgMjc1IDM0NyAyNzUuNSAzNDYuNSBRIDI3NiAzNDYgMjgxLjUgMzQ1LjUgUSAyODcgMzQ1IDI4Ny41IDM0NC41IFEgMjg4IDM0NCAyOTMuNSAzNDMgUSAyOTkgMzQyIDMwMC41IDM0MSBRIDMwMiAzNDAgMzA3IDMzOC41IFEgMzEyIDMzNyAzMTkgMzMzLjUgUSAzMjYgMzMwIDMzMSAzMjYuNSBRIDMzNiAzMjMgMzM3LjUgMzIyLjUgUSAzMzkgMzIyIDM5NSAyODMuNSBRIDQ1MSAyNDUgNDUxIDI0NC41IFEgNDUxIDI0NCA0NTIgMjQzLjUgUSA0NTMgMjQzIDQ1NS41IDI0MCBRIDQ1OCAyMzcgNDU4LjUgMjM3IFEgNDU5IDIzNyA0NjMgMjMyIFEgNDY3IDIyNyA0NzIuNSAyMTcgUSA0NzggMjA3IDQ3OSAyMDQgUSA0ODAgMjAxIDQ4MCAxOTkuNSBRIDQ4MCAxOTggNDgxIDE5NiBRIDQ4MiAxOTQgNDgyIDE5Mi41IFEgNDgyIDE5MSA0ODIuNSAxOTAuNSBRIDQ4MyAxOTAgNDgzIDE4OCBRIDQ4MyAxODYgNDgzLjUgMTg1LjUgUSA0ODQgMTg1IDQ4NCAxODAgUSA0ODQgMTc1IDQ4NC41IDE3NC41IFEgNDg1IDE3NCA0ODQuNSAxNjMgUSA0ODQgMTUyIDQ4My41IDE1MS41IFEgNDgzIDE1MSA0ODIgMTQ0LjUgUSA0ODEgMTM4IDQ3OSAxMzIgUSA0NzcgMTI2IDQ3NiAxMjQuNSBRIDQ3NSAxMjMgNDc1IDEyMiBRIDQ3NSAxMjEgNDcyLjUgMTE2IFEgNDcwIDExMSA0NjUgMTAzLjUgWiIvPgogIDxwYXRoIGZpbGw9IiNGNEU2RDIiIGQ9Ik0gMzg2IDE2MC41IFEgMzg2IDE1OCAzODUgMTU2IFEgMzg0IDE1NCAzODMuNSAxNTQgUSAzODMgMTU0IDM3Mi41IDE0NCBRIDM2MiAxMzQgMzU4LjUgMTMyIFEgMzU1IDEzMCAzNTMuNSAxMzAgUSAzNTIgMTMwIDM0OSAxMjggUSAzNDYgMTI2IDM0MyAxMjUgUSAzNDAgMTI0IDMzMCAxMjQgUSAzMjAgMTI0IDMxOS41IDEyNC41IFEgMzE5IDEyNSAzMTcuNSAxMjUgUSAzMTYgMTI1IDMxNCAxMjYuNSBRIDMxMiAxMjggMzA5IDEyOCBRIDMwNiAxMjggMzA0LjUgMTI5LjUgUSAzMDMgMTMxIDMwMiAxMzEgUSAzMDEgMTMxIDMwMCAxMzIuNSBRIDI5OSAxMzQgMjk2IDEzNiBRIDI5MyAxMzggMjkxLjUgMTM4IFEgMjkwIDEzOCAyODggMTQwIFEgMjg2IDE0MiAyODUgMTQyIFEgMjg0IDE0MiAyODIuNSAxNDQgUSAyODEgMTQ2IDI3Ny41IDE0OCBRIDI3NCAxNTAgMjY5LjUgMTU0IFEgMjY1IDE1OCAyNjMuNSAxNTguNSBRIDI2MiAxNTkgMjU1LjUgMTYzLjUgUSAyNDkgMTY4IDI0Ni41IDE3MSBRIDI0NCAxNzQgMjQxLjUgMTc0LjUgUSAyMzkgMTc1IDIzMyAxODAgUSAyMjcgMTg1IDIyNS41IDE4NS41IFEgMjI0IDE4NiAyMTggMTkxIFEgMjEyIDE5NiAyMTAgMTk3IFEgMjA4IDE5OCAyMDcgMTk5LjUgUSAyMDYgMjAxIDIwMCAyMDQuNSBRIDE5NCAyMDggMTkzLjUgMjA5IFEgMTkzIDIxMCAxODkgMjEyLjUgUSAxODUgMjE1IDE4MiAyMTggUSAxNzkgMjIxIDE3OCAyMjEgUSAxNzcgMjIxIDE2OC41IDIyNyBRIDE2MCAyMzMgMTU3IDIzNiBRIDE1NCAyMzkgMTQ3IDI0My41IFEgMTQwIDI0OCAxMzkuNSAyNDkgUSAxMzkgMjUwIDEzNy41IDI1MC41IFEgMTM2IDI1MSAxMzQuNSAyNTMgUSAxMzMgMjU1IDEzNS41IDI1OC41IFEgMTM4IDI2MiAxNDAuNSAyNjIuNSBRIDE0MyAyNjMgMTQ0IDI2NCBRIDE0NSAyNjUgMTQ2LjUgMjY1LjUgUSAxNDggMjY2IDE0OC41IDI2NyBRIDE0OSAyNjggMTUwIDI2OCBRIDE1MSAyNjggMTU0IDI3MCBRIDE1NyAyNzIgMTYyIDI3MyBRIDE2NyAyNzQgMTY4IDI3NSBRIDE2OSAyNzYgMTcwLjUgMjc2IFEgMTcyIDI3NiAxNzQgMjc3IFEgMTc2IDI3OCAxOTAgMjc4IFEgMjA0IDI3OCAyMDQuNSAyNzcuNSBRIDIwNSAyNzcgMjA4LjUgMjc2LjUgUSAyMTIgMjc2IDIxMi41IDI3NSBRIDIxMyAyNzQgMjE1IDI3NCBRIDIxNyAyNzQgMjE4IDI3MyBRIDIxOSAyNzIgMjIyLjUgMjcxLjUgUSAyMjYgMjcxIDIyOSAyNjkuNSBRIDIzMiAyNjggMjMyLjUgMjY3IFEgMjMzIDI2NiAyMzQuNSAyNjYgUSAyMzYgMjY2IDIzNyAyNjUuNSBRIDIzOCAyNjUgMjM4LjUgMjY0IFEgMjM5IDI2MyAyNDEgMjYyLjUgUSAyNDMgMjYyIDI0MyAyNjEuNSBRIDI0MyAyNjEgMjQ0LjUgMjYwLjUgUSAyNDYgMjYwIDI0NyAyNTguNSBRIDI0OCAyNTcgMjQ5IDI1Ni41IFEgMjUwIDI1NiAyNTIgMjU2IFEgMjU0IDI1NiAyNTUgMjU0LjUgUSAyNTYgMjUzIDI1Ny41IDI1MyBRIDI1OSAyNTMgMjYzLjUgMjQ5LjUgUSAyNjggMjQ2IDI3MCAyNDUuNSBRIDI3MiAyNDUgMjczLjUgMjQzIFEgMjc1IDI0MSAyNzggMjM5IFEgMjgxIDIzNyAyODIgMjM3IFEgMjgzIDIzNyAyOTIgMjI5LjUgUSAzMDEgMjIyIDMwMyAyMjEuNSBRIDMwNSAyMjEgMzIxIDIwOSBRIDMzNyAxOTcgMzM4IDE5NyBRIDMzOSAxOTcgMzQwIDE5NS41IFEgMzQxIDE5NCAzNDMuNSAxOTIgUSAzNDYgMTkwIDM0OCAxODkuNSBRIDM1MCAxODkgMzUxIDE4Ny41IFEgMzUyIDE4NiAzNTQuNSAxODUgUSAzNTcgMTg0IDM1OC41IDE4Mi41IFEgMzYwIDE4MSAzNjMuNSAxNzkgUSAzNjcgMTc3IDM2OSAxNzUgUSAzNzEgMTczIDM3MiAxNzMgUSAzNzMgMTczIDM3NC41IDE3MSBRIDM3NiAxNjkgMzgwIDE2NyBRIDM4NCAxNjUgMzg1IDE2NCBRIDM4NiAxNjMgMzg2IDE2MC41IFoiLz4KPC9zdmc+Cg==" type="image/svg+xml">
+  <style>/* CerePresence — foundation, components, layouts and accessibility. */
+:root {
+  color-scheme: light;
+  --background: #e7e5e1;
+  --surface: #f1efeb;
+  --text: #171717;
+  --muted: #626262;
+  --border: #c7c4bf;
+  --subtle: #dedbd6;
+  --accent: #171717;
+  --on-accent: #ffffff;
+  --accent-ink: #171717;
+  --shadow: 0 2px 12px rgb(0 0 0 / 5%);
+  --radius: 15px;
+  --panel: #d8d5d0;
+  --panel-ink: #232323;
+  --input: #ebe8e3;
+  --danger: #8b3947;
+  --on-danger: #fff1ee;
+  --focus: #454545;
+  --ease: cubic-bezier(.2, .75, .25, 1);
+  font: 16px/1.5 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191919;
+  --surface: #242424;
+  --text: #dededb;
+  --muted: #b9b9b5;
+  --border: #484848;
+  --subtle: #303030;
+  --shadow: none;
+}
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 0; background: var(--background); color: var(--text); }
+body, .masthead, .workspace-navigation, .bottom-nav, .theme-preview, .stat-ledger {
+  transition: background-color 220ms var(--ease), color 180ms var(--ease), border-color 180ms;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
+a { color: var(--accent-ink); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.65rem, 2.4vw, 2.35rem); letter-spacing: -.045em; line-height: 1.18; }
+h2 { font-size: 1.1rem; line-height: 1.35; letter-spacing: -.02em; }
+h3 { font-size: .95rem; }
+p { line-height: 1.6; }
+.muted, .note { color: var(--muted); font-size: .82rem; }
+.note { font-size: .76rem; }
+.eyebrow { color: var(--accent-ink); font-size: .69rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.skip { position: fixed; top: -100px; left: 12px; z-index: 99; padding: 12px; background: var(--surface); }
+.skip:focus { top: 12px; }
+.loading { padding: 32px; }
+.spaced { margin-top: 16px; }
+.print-only { display: none; }
+/* Editorial login: typography, geometric motion and one focused form. */
+.brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.brand img { width:43px; height:43px; padding:4px; object-fit:contain; background:var(--surface); border-radius:10px; filter:grayscale(1); }
+.brand-name { display:block; font-size:1.35rem; font-weight:800; letter-spacing:-.06em; white-space:nowrap; line-height:1.05; }
+.brand-name em { font:italic 500 1.12em Georgia,serif; }
+.brand small { display:block; font-size:.52rem; letter-spacing:.14em; margin-top:4px; text-transform:uppercase; }
+.login { min-height:100dvh; display:grid; grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); padding:16px; gap:16px; }
+.login-hero { position:relative; isolation:isolate; overflow:hidden; border-radius:18px; background:#292929; color:#e9e6df; padding:clamp(25px,5vw,76px); display:flex; flex-direction:column; justify-content:space-between; min-height:calc(100dvh - 32px); gap:48px; }
+.login-editorial { z-index:1; }
+.login-hero .eyebrow { color:#ccc9c2; margin-bottom:20px; }
+.login-hero h1 { font:400 clamp(3rem,6.1vw,7rem)/.98 Georgia,serif; letter-spacing:-.075em; }
+.type-line { display:inline-block; min-height:1em; font-style:italic; }
+.type-line::after { content:''; display:inline-block; width:2px; height:.74em; margin-left:5px; background:currentColor; animation:cursor 1s step-end 3; }
+@keyframes cursor { 50% { opacity:0; } }
+.login-hero p:not(.eyebrow) { max-width:380px; margin-top:24px; color:#d1cdc5; }
+.login-hero footer { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:#c7c4bd; font-size:.62rem; letter-spacing:.13em; border-top:1px solid #555; padding-top:18px; }
+.motion-mark { position:absolute; z-index:-1; inset:auto -10% 2% auto; width:62%; aspect-ratio:1; pointer-events:none; opacity:.32; }
+.motion-mark i { position:absolute; inset:15%; border:1px solid #aaa; border-radius:42% 58% 58% 42%; transform:rotate(-32deg); animation:orbit 8s ease-in-out 1; }
+.motion-mark i:nth-child(2) { inset:6%; transform:rotate(-45deg); animation-delay:.3s; }
+.motion-mark i:nth-child(3) { inset:-3%; transform:rotate(-55deg); animation-delay:.6s; }
+@keyframes orbit { 50% { transform:rotate(-12deg) scale(1.05); } }
+.login-main { display:grid; place-items:center; padding:32px; }
+.login-card { width:min(100%,420px); display:grid; gap:18px; }
+.login-card h2 { font-size:clamp(2rem,3vw,3rem); letter-spacing:-.06em; }
+.login-card .note { border-top:1px solid var(--border); padding-top:16px; }
+/* Forms and controls */
+.field { display: grid; gap: 7px; min-width: 0; }
+label { font-size: .84rem; font-weight: 650; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 46px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--input); transition: border-color 180ms, box-shadow 180ms, background-color 180ms; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent-ink); }
+textarea { min-height: 128px; resize: vertical; }
+input[type=checkbox] { width: 19px; min-height: 19px; accent-color: var(--accent-ink); }
+.btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 46px; padding: 10px 17px; border: 1px solid transparent; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: .89rem; font-weight: 650; text-decoration: none; }
+.btn, .nav button, .bottom-nav button, .link { transition: transform 180ms var(--ease), background-color 180ms, color 180ms, box-shadow 180ms var(--ease); }
+.btn.secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+.masthead .btn[aria-current=page] { background:var(--accent); color:var(--on-accent); border-color:transparent; }
+.btn.danger { background: var(--danger); color: var(--on-danger); border:1px solid transparent; }
+.btn.small { min-height: 40px; padding: 7px 12px; font-size: .8rem; }
+.link { min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgb(11 26 43 / 13%); }
+  .nav button:not([aria-current]):hover { background: var(--subtle); }
+  .card:has(.btn):hover { border-color: var(--muted); }
+  tbody tr:hover { background: var(--subtle); }
+}
+.btn:not(:disabled):active, .nav button:not(:disabled):active, .bottom-nav button:not(:disabled):active, .link:not(:disabled):active { transform: translateY(2px) scale(.975); box-shadow: none; }
+.form { display: grid; gap: 17px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.actions > * { flex: 0 1 auto; }
+.weekdays { display: flex; flex-wrap: wrap; gap: 12px; }
+.weekdays label { display: flex; align-items: center; gap: 5px; }
+/* Workspace: top masthead and a horizontal command strip, not a sidebar. */
+.layout { min-height:100dvh; }
+.masthead { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:18px max(24px,calc((100vw - 1520px)/2)); background:var(--panel); color:var(--panel-ink); border-bottom:1px solid var(--border); }
+.masthead-person { display:flex; align-items:center; gap:10px; min-width:0; }
+.profile-name { font-size:.82rem; font-weight:650; overflow-wrap:anywhere; max-width:140px; }
+.profile-name small { display:block; color:var(--muted); font-size:.7rem; }
+.avatar { display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:50%; background:var(--subtle); color:var(--text); font-weight:750; }
+.workspace-navigation { display:flex; align-items:center; gap:24px; padding:10px max(24px,calc((100vw - 1520px)/2)); background:var(--panel); color:var(--panel-ink); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:4; }
+.nav-caption { font-size:.6rem; font-weight:700; letter-spacing:.11em; color:var(--muted); white-space:nowrap; }
+.nav-caption span { display:block; font-size:.75rem; color:var(--text); letter-spacing:0; }
+.nav { display:flex; gap:5px; overflow:auto; scrollbar-width:thin; }
+.nav button { display:flex; align-items:center; gap:8px; flex:none; border:0; border-radius:8px; padding:10px 14px; min-height:44px; color:var(--muted); background:transparent; font-weight:650; font-size:.85rem; }
+.nav button[aria-current=page] { background:var(--accent); color:var(--on-accent); }
+.symbol { display:inline-grid; place-items:center; width:20px; height:20px; flex:none; }
+.symbol svg { width:20px; height:20px; }
+.content { width:100%; max-width:1520px; margin:0 auto; padding:30px 24px 60px; }
+.workspace-meta { display:flex; justify-content:space-between; gap:10px; margin-bottom:22px; font-size:.64rem; font-weight:650; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; border-bottom:1px solid var(--border); padding-bottom:10px; }
+[data-slot=banners] { display:grid; gap:8px; }
+[data-slot=banners]:not(:empty) { margin-bottom:18px; }
+.page { display:grid; gap:20px; min-width:0; }
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+.heading h1 { margin-top: 6px; }
+.heading p { margin-top: 8px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.card { min-width: 0; padding: 23px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); transition: border-color 180ms, box-shadow 180ms, background-color 200ms; }
+.stat { display: grid; gap: 12px; }
+.stat strong { font: 650 clamp(1.8rem, 3vw, 2.5rem)/1.05 'Segoe UI', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.stat .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 7px; }
+.stat:nth-child(2) .dot { background: #777; }
+.stat:nth-child(3) .dot { background: #aaa; }
+.stat:nth-child(4) .dot { background: var(--accent); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.hero { color:var(--panel-ink); background:var(--panel); border:0; display:grid; gap:16px; padding:28px; }
+.hero .muted,.hero .eyebrow { color:var(--panel-ink); opacity:.85; }
+.hero .clock { font-size:clamp(3rem,6vw,4.6rem); line-height:1; font-weight:650; letter-spacing:-.07em; font-variant-numeric:tabular-nums; }
+.hero .btn { background:var(--accent); color:var(--on-accent); }
+.hero .btn.secondary { background:transparent; color:var(--panel-ink); border-color:var(--border); }
+.hero .actions > * { flex: 1 1 105px; }
+.pill { display:inline-flex; align-items:center; gap:5px; font-size:.72rem; font-weight:700; border:1px solid var(--border); border-radius:5px; padding:4px 8px; color:var(--text); background:var(--subtle); white-space:nowrap; }
+.pill.hadir,.pill.disetujui,.pill.aktif { border-color:var(--muted); }
+.pill.terlambat,.pill.menunggu { border-style:dashed; }
+.pill.alfa,.pill.perbaikan,.pill.nonaktif,.pill.dihapus { text-decoration:underline; text-underline-offset:3px; }
+.banner,.error,.subtle { padding:13px 15px; border-radius:8px; font-size:.84rem; overflow-wrap:anywhere; background:var(--subtle); color:var(--text); border:1px solid var(--border); }
+.error { border-left:4px solid var(--text); }
+/* Data, charts and reports */
+.table-wrap { overflow-x: auto; width: 100%; }
+table { border-collapse: collapse; width: 100%; min-width: 460px; font-size: .85rem; }
+th { text-align: left; font-size: .69rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--subtle); }
+th, td { padding: 13px 11px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+td { overflow-wrap: anywhere; }
+tbody tr:last-child td { border-bottom: 0; }
+.empty { text-align: center; padding: 32px 10px; color: var(--muted); font-size: .85rem; }
+.chart { height: 185px; display: flex; align-items: end; gap: 9px; border-bottom: 1px solid var(--border); padding-top: 20px; }
+.bar-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; font-size: .72rem; color: var(--muted); }
+.bar { width: min(68%, 42px); background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bar-value { font-weight: 700; color: var(--text); }
+.list { display: grid; gap: 6px; }
+.list-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.list-row:last-child { border: 0; }
+.list-row > div { min-width: 0; overflow-wrap: anywhere; }
+.journal-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; color: var(--text); }
+.evidence { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); }
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.filter input, .filter select { width: auto; max-width: 100%; }
+.report-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.report-summary .card { padding: 15px; }
+.report-summary strong { display: block; margin-top: 8px; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.rate-card { display: grid; gap: 10px; }
+.rate-card strong { font-size: 1.65rem; font-variant-numeric: tabular-nums; }
+.rate-track { width: 100%; height: 8px; overflow: hidden; border-radius: 5px; background: var(--subtle); }
+.rate-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.calendar-label { font-size: .72rem; font-weight: 650; text-align: center; color: var(--muted); }
+.calendar-day { min-width: 0; min-height: 58px; border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: var(--surface); font-size: .75rem; }
+.calendar-day.today { border: 2px solid var(--accent); }
+.calendar-day.off { background: var(--subtle); color: var(--muted); }
+.calendar-day .pill { font-size: .59rem; padding: 3px 4px; margin-top: 4px; max-width: 100%; white-space: normal; }
+.reminder { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-left: 4px solid var(--accent); }
+.reminder p { font-size: .84rem; color: var(--muted); margin-top: 5px; }
+/* Dialog, feedback and navigation */
+.bottom-nav { display: none; }
+dialog { width: min(560px, calc(100% - 24px)); max-height: min(90dvh, 850px); overflow: auto; border: 1px solid var(--border); border-radius: 18px; padding: 25px; background: var(--surface); color: var(--text); box-shadow: 0 20px 70px #0005; }
+dialog h2 { margin-bottom: 18px; }
+dialog::backdrop { background: #0009; }
+#toast { position: fixed; bottom: 22px; right: 22px; z-index: 20; max-width: min(450px, calc(100% - 44px)); }
+#toast.show { background: var(--accent); color: var(--on-accent); border-radius: 10px; padding: 14px 18px; box-shadow: 0 8px 30px #0003; }
+#toast.err { background: var(--danger); color:var(--on-danger); }
+@keyframes enter-view { from { opacity: .3; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.view-enter { animation: enter-view 420ms var(--ease) both; }
+dialog[open], #toast.show { animation: enter-view 190ms var(--ease) both; }
+/* Editorial statistics: one ledger, rather than four separate widgets. */
+.stat-ledger { border-block: 1px solid var(--border); background: var(--panel); gap:0; }
+.stat-ledger .stat { padding:20px 22px; border-right:1px solid var(--border); }
+.stat-ledger .stat:last-child { border-right:0; }
+.stat-ledger .stat strong { font:400 clamp(2.6rem,5vw,4.4rem)/1 Georgia,serif; letter-spacing:-.065em; }
+.page[data-page=home] .heading h1 { font:400 clamp(2.3rem,5vw,4.2rem)/1.05 Georgia,serif; letter-spacing:-.05em; }
+.page[data-page=home] .heading { border-bottom:2px solid var(--text); padding-bottom:20px; }
+@media (max-width:1023px) { .stat-ledger .stat { padding:16px; } .stat-ledger .stat:nth-child(2) { border-right:0; } .stat-ledger .stat:nth-child(-n+2) { border-bottom:1px solid var(--border); } }
+/* Account directory, coaching and personalization */
+.directory-intro { display:flex; align-items:center; gap:20px; border-top:2px solid var(--text); border-bottom:1px solid var(--border); padding:18px 0; }
+.directory-intro > strong { font:400 clamp(3rem,6vw,5.3rem)/1 Georgia,serif; letter-spacing:-.07em; }
+.directory-intro span { font-size:1rem; font-weight:650; }
+.directory-intro small { color:var(--muted); font-weight:400; }
+.account-list { border-top:1px solid var(--border); }
+.account-row { display:grid; grid-template-columns:42px minmax(0,1fr) auto minmax(120px,auto); align-items:center; gap:15px; padding:18px 6px; border-bottom:1px solid var(--border); }
+.account-identity { min-width:0; overflow-wrap:anywhere; }
+.account-identity h2 { font-size:1rem; }
+.account-row .actions { justify-content:flex-end; }
+.theme-panel { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,.7fr); gap:24px; align-items:start; }
+.theme-copy h2 { font:400 2rem/1.1 Georgia,serif; margin:12px 0; }
+.theme-samples { display:flex; gap:8px; flex-wrap:wrap; }
+.theme-samples button { width:36px; height:36px; border:2px solid var(--border); background:var(--sample); border-radius:50%; transition:transform 180ms var(--ease); }
+.theme-samples button:active { transform:scale(.9); }
+input[type=color] { height:48px; padding:5px; }
+.theme-preview { display:grid; gap:15px; min-height:180px; border:1px solid var(--border); padding:18px; border-radius:12px; background:var(--panel); color:var(--panel-ink); }
+.theme-preview span { font-size:.65rem; letter-spacing:.12em; }
+.theme-preview strong { font:italic 2rem/1.1 Georgia,serif; }
+.theme-preview i { height:38px; border-radius:8px; background:var(--accent); }
+.evaluation .score-line { display:flex; align-items:baseline; gap:8px; margin:10px 0; }
+.score-line strong { font:400 3rem/1 Georgia,serif; }
+.score-line span { color:var(--muted); }
+/* Setup and theme palette preview */
+.backend-status { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.backend-status > div { flex:1 1 230px; }
+.palette-preview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.palette-preview span { min-height:24px; border-radius:5px; border:1px solid var(--border); }
+.palette-preview span:nth-child(1) { background:var(--background); }
+.palette-preview span:nth-child(2) { background:var(--surface); }
+.palette-preview span:nth-child(3) { background:var(--panel); }
+.palette-preview span:nth-child(4) { background:var(--accent); }
+@media (max-width:767px) { .backend-status .btn { width:100%; } }
+/* Monitor and laptop */
+@media (min-width:1440px) { .content { padding:36px 36px 70px; } .page { gap:24px; } .card { padding:26px; } .two { grid-template-columns:1.15fr 1fr; } }
+@media (min-width:1024px) and (max-width:1279px) { .content { padding:24px; } .card { padding:18px; } }
+/* Tablet */
+@media (min-width:768px) and (max-width:1023px) {
+  .nav-caption { display:none; } .workspace-navigation { padding:8px 20px; } .nav button { padding:9px 10px; }
+  .content { padding:22px; } .cards,.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .theme-panel { grid-template-columns:1fr 1fr; } .theme-copy { grid-column:1/-1; }
+  .report-summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .login-hero { padding:30px; } .login-hero h1 { font-size:3.4rem; }
+}
+/* Phone: compact masthead, scrollable dock, stacked cards and table labels. */
+@media (max-width:767px) {
+  .login { grid-template-columns:1fr; padding:9px; gap:0; } .login-hero { min-height:0; padding:24px; gap:30px; }
+  .login-hero h1 { font-size:clamp(2.7rem,10vw,4rem); } .login-hero p:not(.eyebrow) { font-size:.85rem; margin-top:14px; }
+  .login-hero footer { display:none; } .login-main { padding:28px 15px; }
+  .masthead { padding:10px 12px; gap:6px; } .masthead .brand { gap:5px; } .masthead .brand img { width:32px; height:32px; }
+  .masthead .brand-name { font-size:.99rem; } .masthead .brand small { display:none; }
+  .masthead-person { gap:5px; } .masthead-person .profile-name,.masthead-person .avatar,.masthead-person .pill { display:none; }
+  .masthead-person .btn { min-height:40px; padding:6px 8px; font-size:.72rem; }
+  .workspace-navigation { display:none; } .content { padding:18px 12px calc(92px + env(safe-area-inset-bottom)); }
+  .workspace-meta { font-size:.59rem; margin-bottom:16px; } .page { gap:14px; }
+  .card { padding:16px; } .hero { padding:22px; } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .two,.form-grid,.theme-panel { grid-template-columns:1fr; }
+  .report-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .filter { display:grid; grid-template-columns:1fr; gap:7px; } .filter input,.filter select { width:100%; }
+  input,select,textarea { font-size:16px; } .heading { align-items:start; } .heading > .actions { width:100%; }
+  .heading > .actions .btn { flex:1 1 110px; }
+  .bottom-nav { position:fixed; z-index:5; inset:auto 0 0; display:flex; gap:4px; overflow-x:auto; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--border); }
+  .bottom-nav button { flex:1 0 62px; min-height:52px; border:0; border-radius:8px; padding:4px; display:grid; place-items:center; gap:3px; font-size:.66rem; background:transparent; color:var(--muted); }
+  .bottom-nav button[aria-current=page] { background:var(--accent); color:var(--on-accent); }
+  .table-wrap table,.table-wrap tbody,.table-wrap tr,.table-wrap td { display:block; min-width:0; }
+  .table-wrap thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .table-wrap tr { padding:10px 0; border-bottom:1px solid var(--border); }
+  .table-wrap td { display:grid; grid-template-columns:minmax(70px,.65fr) minmax(0,1fr); gap:10px; padding:5px 0; border:0; }
+  .table-wrap td::before { content:attr(data-label); font-weight:650; color:var(--muted); }
+  .table-wrap td .pill,.table-wrap td .btn { justify-self:start; }
+  .calendar-day { padding:4px 2px; min-height:49px; text-align:center; } .calendar-day .pill { display:block; font-size:.55rem; overflow-wrap:anywhere; }
+  .account-row { grid-template-columns:36px minmax(0,1fr) auto; gap:9px; } .account-row .actions { grid-column:2/-1; justify-content:flex-start; }
+  #toast { bottom:calc(80px + env(safe-area-inset-bottom)); right:12px; max-width:calc(100% - 24px); }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } button:active { transform:none!important; } }
+@media print {
+  :root,:root[data-theme=dark] { --surface:#fff !important; --background:#fff !important; --text:#000 !important; --muted:#333 !important; --border:#aaa !important; --accent:#222 !important; --on-accent:#fff !important; --subtle:#eee !important; --panel:#fff !important; --panel-ink:#000 !important; --accent-ink:#000 !important; --input:#fff !important; }
+  .masthead,.workspace-navigation,.bottom-nav,.no-print,#toast,dialog,.skip,.workspace-meta { display:none!important; }
+  .content { padding:0; max-width:none; } .card { box-shadow:none; break-inside:avoid; } .print-only { display:block; }
+  .table-wrap { overflow:visible; } .table-wrap table { display:table; min-width:0; font-size:10px; }
+  .table-wrap thead { display:table-header-group; position:static; width:auto; height:auto; clip-path:none; }
+  .table-wrap tbody { display:table-row-group; } .table-wrap tr { display:table-row; } .table-wrap td { display:table-cell; padding:7px 5px; }
+  .table-wrap td::before { content:none; } .report-summary { grid-template-columns:repeat(5,1fr); } .pill { color:#000!important; background:none!important; }
+  .print-hide { display:none!important; }
+}
 
-const KEY='hadir-demo-v1';
-function seed(){const users=[{id:'s1',nama:'Wira (Demo)',email:'siswa@demo.test',role:'siswa',kelas:'XI RPL',tempatPKL:'Studio Teknologi',angkatan:'2026',aktif:true},{id:'s2',nama:'Siswa Contoh',email:'siswa2@demo.test',role:'siswa',kelas:'XI RPL',tempatPKL:'Studio Teknologi',angkatan:'2026',aktif:true},{id:'p1',nama:'Pembimbing Demo',email:'pembimbing@demo.test',role:'pembimbing',kelas:'',tempatPKL:'',angkatan:'2026',aktif:true},{id:'a1',nama:'Admin Demo',email:'admin@demo.test',role:'admin',kelas:'',tempatPKL:'',angkatan:'2026',aktif:true}];let attendance=[],journals=[];for(let i=1;i<=12;i++){let tanggal=shiftDay(day(),-i);if(!isWorkDate(tanggal,defaults))continue;for(let u of users.slice(0,2)){let status=i%5===0?'izin':i%3===0?'terlambat':'hadir';attendance.push({id:idFor(u.id,tanggal),uid:u.id,tanggal,angkatan:u.angkatan,status,checkIn:status==='izin'?null:tanggal+'T'+(status==='hadir'?'00:52':'01:17')+':00Z',checkOut:status==='izin'?null:tanggal+'T09:00:00Z',keterangan:status==='izin'?'Keperluan keluarga':''});}if(i<5)journals.push({id:'s1_'+tanggal,uid:'s1',tanggal,judul:'Pengembangan antarmuka',uraian:'Membuat komponen dan menguji halaman website.',fotoBukti:'',statusPersetujuan:i===1?'menunggu':'disetujui',catatanPembimbing:'',angkatan:'2026'});}return {users,attendance,journals,settings:{...defaults}}}
-function demoStore(){let data;try{data=JSON.parse(localStorage.getItem(KEY))||seed()}catch{data=seed()}let user=null,listener=()=>{},selectedMonth=day().slice(0,7);function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}listener()}window.addEventListener('storage',e=>{if(e.key===KEY){data=JSON.parse(e.newValue)||seed();listener()}});return {mode:'demo',get user(){return user},async login(role){user=data.users.find(u=>u.role===role&&u.aktif);if(!user)throw Error('Akun demo tidak tersedia');return user},async logout(){user=null},watch(fn,month){selectedMonth=month;listener=fn;fn();return()=>listener=()=>{}},async read(){return {...data,synced:true,users:user.role==='siswa'?data.users.filter(u=>u.id===user.id):data.users,attendance:data.attendance.filter(r=>r.tanggal.startsWith(selectedMonth)&&(user.role!=='siswa'||r.uid===user.id)),journals:data.journals.filter(r=>r.tanggal.startsWith(selectedMonth)&&(user.role!=='siswa'||r.uid===user.id))}},async attend(status,keterangan=''){let tanggal=day(),id=idFor(user.id,tanggal);if(user.role!=='siswa'||!isWorkDate(tanggal,data.settings))throw Error('Di luar periode/hari kerja');if(data.attendance.some(a=>a.id===id))throw Error('Presensi hari ini sudah ada');data.attendance.push({id,uid:user.id,tanggal,angkatan:user.angkatan,checkIn:status==='checkin'?new Date().toISOString():null,checkOut:null,status:status==='checkin'?statusAt(new Date(),data.settings.batasTerlambat):status,keterangan});save()},async checkout(){let r=data.attendance.find(a=>a.id===idFor(user.id,day()));if(!r?.checkIn||r.checkOut)throw Error('Check-out tidak tersedia');r.checkOut=new Date().toISOString();save()},async journal(v){let id=idFor(user.id,v.tanggal),old=data.journals.find(j=>j.id===id);if(old?.statusPersetujuan==='disetujui')throw Error('Jurnal terkunci');if(!data.attendance.some(a=>a.id===id&&['hadir','terlambat'].includes(a.status)))throw Error('Butuh presensi hadir');let row={...v,id,uid:user.id,angkatan:user.angkatan,statusPersetujuan:'menunggu',catatanPembimbing:''};data.journals=data.journals.filter(j=>j.id!==id).concat(row);save()},async review(id,status,catatan){if(user.role==='siswa')throw Error('Tidak diizinkan');let j=data.journals.find(j=>j.id===id);if(!j||j.statusPersetujuan!=='menunggu')throw Error('Jurnal sudah ditinjau');j.statusPersetujuan=status;j.catatanPembimbing=catatan;save()},async userSave(id,v){if(user.role!=='admin')throw Error('Tidak diizinkan');if(id===user.id)throw Error('Akun sendiri tidak dapat diedit');data.users=data.users.filter(u=>u.id!==id).concat({...v,id});save()},async settings(v){if(user.role!=='admin')throw Error('Tidak diizinkan');data.settings=v;save()},async alfa(uid,tanggal){if(user.role!=='admin'||tanggal>=day()||!isWorkDate(tanggal,data.settings))throw Error('Tanggal tidak valid');let id=idFor(uid,tanggal);if(data.attendance.some(a=>a.id===id))throw Error('Presensi sudah ada');let u=data.users.find(x=>x.id===uid&&x.role==='siswa');if(!u)throw Error('Siswa tidak ditemukan');data.attendance.push({id,uid,tanggal,angkatan:u.angkatan,checkIn:null,checkOut:null,status:'alfa',keterangan:'Dicatat admin'});save()}}}
+/* Release-to-select navigation. A preview never changes the current page. */
+.nav, .bottom-nav { position: relative; isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bottom-nav { position: fixed; }
+.nav button, .bottom-nav button { position: relative; z-index: 1; touch-action: pan-y; }
+.nav-glider { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 11px; background: var(--accent); pointer-events: none; transition: transform 260ms var(--ease), width 260ms var(--ease), height 260ms var(--ease), opacity 160ms; }
+.nav:has(.nav-glider:not([hidden])) button[aria-current=page], .bottom-nav:has(.nav-glider:not([hidden])) button[aria-current=page] { background: transparent; }
+[data-dragging] { cursor: grabbing; }
+[data-dragging] button { cursor: grabbing; }
+[data-dragging] button[aria-current=page]:not(.nav-preview) { color: var(--muted); }
+.nav button.nav-preview, .bottom-nav button.nav-preview { color: var(--on-accent); background: transparent; transform: scale(.97); }
+.nav[data-dragging] button:hover, .bottom-nav[data-dragging] button:hover { background: transparent; }
+/* Gentle, finite motion — no moving content during typing or data refresh. */
+.view-enter > :where(.card, .stat-ledger, .directory-intro, .account-list, .heading) { animation: soft-arrival 540ms var(--ease) both; }
+.view-enter > :nth-child(2) { animation-delay: 45ms; }
+.view-enter > :nth-child(3) { animation-delay: 90ms; }
+.view-enter > :nth-child(4) { animation-delay: 125ms; }
+@keyframes soft-arrival { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+.motion-mark { opacity: .43; }
+.motion-mark i { animation-duration: 5s; }
+.login-hero::before { content: ''; position: absolute; z-index: -1; width: 80%; aspect-ratio: 1; right: -30%; top: -38%; border-radius: 50%; background: radial-gradient(circle, #e9e6df18, transparent 68%); animation: soft-orbit 5s ease-in-out both; pointer-events: none; }
+@keyframes soft-orbit { from { transform: translate(-8%, 6%) scale(.9); opacity: .3; } 50% { transform: translate(-16%, 12%) scale(1.1); } to { transform: none; opacity: .85; } }
+.type-line { min-width: 9ch; }
+.card, .account-row, .stat { transition: background-color 250ms var(--ease), border-color 220ms, box-shadow 220ms var(--ease); }
+@media (hover: hover) and (pointer: fine) { .account-row:hover, .card:hover { box-shadow: var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .nav-glider, .view-enter, .view-enter > *, .motion-mark i, .login-hero::before { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+  <div id="app"><p class="loading" role="status">Memuat CerePresence…</p></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 
-const $=s=>document.querySelector(s), root=$('#app'), modal=$('#modal');let store,me,data,unsub,view='home',month=day().slice(0,7),studentFilter='',statusFilter='',journalFilter='',busy=false,err='',toastTimer,refreshSeq=0;
-const brand=()=>'<div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTciIGZpbGw9IiMwZTcwNjIiLz48cGF0aCBkPSJNMTcgMzJsMTAgMTAgMjEtMjMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4K" alt="">Hadir.<small>PKL Online</small></div>';
-const cap=s=>String(s||'').replace(/^./,c=>c.toUpperCase());const pill=s=>`<span class="pill ${esc(s)}">${esc(s==='perbaikan'?'Perlu perbaikan':cap(s))}</span>`;const btn=(label,act,cls='',extra='')=>`<button type="button" class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;const field=(name,label,value='',type='text',extra='')=>`<label class="field">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;const heading=(k,t,sub,right='')=>`<div class="heading"><div><div class="eyebrow">${k}</div><h1>${t}</h1><p class="muted">${sub}</p></div>${right}</div>`;const empty=(s='Belum ada data.')=>`<p class="empty">${s}</p>`;
-function toast(s,e=false){clearTimeout(toastTimer);let t=$('#toast');t.textContent=s;t.className='show'+(e?' err':'');toastTimer=setTimeout(()=>{t.className='';t.textContent=''},6000)}
-function showError(e){const code=e?.code||'';toast(code.includes('permission-denied')?'Akses ditolak atau waktu/jadwal tidak cocok. Periksa koneksi, tanggal, jadwal dan hak akses.':code.startsWith('auth/')?'Login atau permintaan akun gagal. Periksa data dan koneksi.':e.message||String(e),true)}
-async function run(fn){if(busy)return;busy=true;document.querySelectorAll('[data-act],form button[type=submit]').forEach(x=>x.disabled=true);try{await fn()}catch(e){showError(e)}finally{busy=false;document.querySelectorAll('[data-act],form button[type=submit]').forEach(x=>x.disabled=false);if(me){if(!modal.open){document.activeElement?.blur();await refresh()}}else loginScreen();}}
-function loginScreen(){root.innerHTML=`<div class="login"><section class="login-hero">${brand()}<div><div class="eyebrow" style="color:#a2dec2">Ruang kerja praktik lapangan</div><h1>Hadir hari ini.<br>Siap untuk esok.</h1><p>Presensi, jurnal kegiatan, dan pemantauan PKL dalam satu ruang yang terhubung.</p><div class="hero-art" aria-hidden="true">${[35,60,50,85,66,100,82].map(h=>`<i style="height:${h}%"></i>`).join('')}</div></div><footer class="muted" style="color:#c2e0d4">SISTEM ABSENSI PKL ONLINE • RPL</footer></section><main class="login-main" id="main"><div class="login-card"><div class="eyebrow">Portal pengguna</div><h1>Selamat datang.</h1><p class="muted">Masuk dengan akun yang disiapkan admin.</p>${err?`<div class="error">${esc(err)}</div>`:''}${store?.mode==='firebase'?`<form id="login-form" class="form">${field('email','Email','','email','required autocomplete="username"')}${field('password','Kata sandi','','password','required autocomplete="current-password"')}<button class="btn" type="submit">Masuk</button><button class="link" type="button" data-act="reset">Lupa kata sandi?</button></form>`:store?.mode==='demo'?`<div class="banner">MODE DEMO • Data contoh hanya di browser ini. Bukan bukti presensi resmi.</div><div class="form">${roles.map(r=>btn('Masuk sebagai '+cap(r),'login:'+r,r==='siswa'?'':'secondary')).join('')}</div>`:`<div class="subtle">Firebase belum dikonfigurasi atau gagal dimuat. Periksa firebase-config.js dan koneksi.</div>`}<p class="note">Hadir. v1.0 · Proyek PKL independen</p></div></main></div>`}
-function menus(){return me.role==='siswa'?[['home','⌂','Beranda'],['attendance','✓','Presensi'],['journal','▤','Jurnal'],['report','▥','Rekap']]:[['home','⌂','Dashboard'],['attendance','✓','Kehadiran'],['journal','▤','Jurnal'],['report','▥','Rekap'],...(me.role==='admin'?[['users','♙','Akun'],['settings','⚙','Atur']]:[])];}
-const nav=()=>menus().map(([id,ic,t])=>`<button data-act="nav:${id}" ${view===id?'aria-current="page"':''}><span class="symbol" aria-hidden="true">${ic}</span><span>${t}</span></button>`).join('');
-const nameOf=uid=>data.users.find(u=>u.id===uid)?.nama||uid;const sorted=rs=>[...rs].sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||String(a.uid).localeCompare(String(b.uid)));const own=()=>me.role==='siswa';const filtered=()=>sorted(data.attendance.filter(a=>(!studentFilter||a.uid===studentFilter)&&(!statusFilter||a.status===statusFilter)));
-function render(){if(!me){loginScreen();return}if(!data)return;root.innerHTML=`<div class="layout"><aside class="sidebar">${brand()}<div><p class="eyebrow" style="color:#a8cebc;margin:0 8px 12px">Ruang ${esc(me.role)}</p><nav class="nav" aria-label="Navigasi utama">${nav()}</nav></div><div class="side-bottom"><p>${esc(me.nama)}</p><p class="muted" style="color:#a8cebc">${esc(me.role)}</p>${btn('Keluar','logout','secondary')}</div></aside><div class="main"><header class="topbar">${brand()}<span class="muted">Sistem Absensi PKL / ${cap(view==='home'?'beranda':view)}</span><div class="topbar-right"><span class="pill ${navigator.onLine?'live':''}">${store.mode==='demo'?'Demo lokal':!navigator.onLine?'Offline':data.synced?'● Sinkron':'Sinkronisasi'}</span><span class="avatar">${esc(me.nama.slice(0,1).toUpperCase())}</span><div class="profile-name"><strong style="font-size:13px">${esc(me.nama)}</strong><p class="muted">${cap(me.role)}</p></div>${btn('Keluar','logout','secondary small')}</div></header><main id="main" class="content">${store.mode==='demo'?'<div class="banner no-print">Mode demo — data simulasi, waktu dari perangkat. Tidak berlaku sebagai bukti kehadiran.</div>':''}${err?`<div class="error">${esc(err)}</div>`:''}${store.mode==='firebase'&&!data.synced?'<div class="banner">Data belum dikonfirmasi server. Tunggu sinkronisasi sebelum memakai rekap resmi.</div>':''}${!data.settings?'<div class="banner">Jadwal PKL belum tersedia. Admin perlu menyimpan konfigurasi.</div>':''}${({home:home,attendance:attendance,journal:journals,report:report,users:users,settings:settings}[view]||home)()}</main></div><nav class="bottom-nav" aria-label="Navigasi HP">${nav()}</nav></div>`;updateClock()}
-function updateClock(){let el=$('#live-clock');if(el)el.textContent=hm()}
-async function refresh(){let seq=++refreshSeq;try{let d=await store.read();if(seq!==refreshSeq||!me)return;data=d;if(!modal.open&&!busy&&!root.querySelector('form :focus'))render()}catch(e){err=e.message;render()}}
-function watch(){unsub?.();err='';unsub=store.watch(()=>refresh(),month,e=>{err=e.code==='failed-precondition'?'Indeks Firestore belum siap. Tunggu indeks selesai dibuat.':'Data gagal dimuat: '+(e.code||e.message);refresh()})}
-async function enter(u){me=u;view='home';month=day().slice(0,7);studentFilter=statusFilter=journalFilter='';watch();await refresh()}
-function navigate(v){if(!menus().some(m=>m[0]===v))return;view=v;if(v==='home'&&month!==day().slice(0,7)){month=day().slice(0,7);watch()}render();window.scrollTo(0,0)}
-function stats(items){return `<div class="cards">${items.map(([name,n,desc])=>`<section class="card stat"><div class="muted"><i class="dot"></i>${name}</div><strong>${n}</strong><p class="muted">${desc}</p></section>`).join('')}</div>`}
-function table(rows,limit=Infinity){return rows.length?`<div class="table-wrap"><table><thead><tr>${own()?'':'<th>Siswa</th>'}<th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${rows.slice(0,limit).map(a=>`<tr>${own()?'':`<td>${esc(nameOf(a.uid))}</td>`}<td>${fmtDate(a.tanggal)}</td><td>${clock(a.checkIn)}</td><td>${clock(a.checkOut)}</td><td>${pill(a.status)}</td><td>${esc(a.keterangan||'—')}</td></tr>`).join('')}</tbody></table></div>`:empty('Belum ada catatan presensi.')}
-function chart(rows){let today=day(),days=Array.from({length:7},(_,i)=>shiftDay(today,i-6)).filter(d=>d.startsWith(month));let vals=days.map(d=>rows.filter(a=>a.tanggal===d&&['hadir','terlambat'].includes(a.status)).length),max=Math.max(1,...vals);return `<div class="chart" role="img" aria-label="Grafik hadir dan terlambat: ${days.map((d,i)=>d+' '+vals[i]).join(', ')}">${days.map((d,i)=>`<div class="bar-col"><span class="bar-value">${vals[i]}</span><div class="bar" style="height:${Math.max(2,vals[i]/max*77)}%"></div><span>${d.slice(8)}</span></div>`).join('')}</div>`}
-function home(){let today=day(),rows=sorted(data.attendance),now=rows.filter(a=>a.tanggal===today),c=counts(own()?rows:now),pending=data.journals.filter(j=>j.statusPersetujuan==='menunggu').length,cur=now.find(a=>a.uid===me.id),cfg=data.settings,work=cfg&&isWorkDate(today,cfg),disabled=!work||store.mode==='firebase'&&(!navigator.onLine||!data.synced)?'disabled':'';
- if(own())return heading('Beranda siswa',`Halo, ${esc(me.nama.split(' ')[0])}.`,'Satu hari, satu catatan kemajuan.')+`<div class="two"><section class="card hero"><div class="eyebrow">Presensi hari ini · ${fmtDate(today)}</div><div class="clock" id="live-clock">${hm()}</div><p class="muted">WIB · jam perangkat sebagai tampilan${store.mode==='firebase'?'; waktu presensi divalidasi server':''}</p><div>${cur?pill(cur.status):'<span class="pill">Belum check-in</span>'}</div><p>${cur?'Masuk '+clock(cur.checkIn)+' · Pulang '+clock(cur.checkOut):work?'Siap mencatat kehadiran?':'Di luar hari kerja / periode PKL.'}</p><div class="actions">${!cur?btn('Check-in sekarang','checkin','',disabled)+btn('Izin','leave:izin','secondary',disabled)+btn('Sakit','leave:sakit','secondary',disabled):cur.checkIn&&!cur.checkOut?btn('Check-out sekarang','checkout','',disabled):'<span>Presensi hari ini sudah tercatat.</span>'}</div></section><section class="card"><div class="card-head"><h2>Jadwal PKL</h2><span class="pill">WIB</span></div><div class="list">${[['Jam masuk',cfg?.jamMasuk],['Batas terlambat',cfg?.batasTerlambat],['Jam pulang',cfg?.jamPulang],['Tempat PKL',me.tempatPKL]].map(([k,v])=>`<div class="list-row"><span class="muted">${k}</span><strong>${esc(v||'—')}</strong></div>`).join('')}</div></section></div>`+stats([['Hadir',c.hadir,'Bulan berjalan'],['Terlambat',c.terlambat,'Bulan berjalan'],['Izin / sakit',c.izin+c.sakit,'Bulan berjalan'],['Jurnal menunggu',pending,'Bulan berjalan']])+`<section class="card"><div class="card-head"><h2>Riwayat terbaru</h2>${btn('Lihat semua','nav:attendance','secondary small')}</div>${table(rows,5)}</section>`;
- return heading('Monitoring PKL','Dashboard kehadiran',fmtDate(today)+' · data bulan berjalan',btn('Buka rekap','nav:report','secondary'))+stats([['Hadir hari ini',c.hadir,'Tepat waktu'],['Terlambat',c.terlambat,'Hari ini'],['Izin / sakit',c.izin+c.sakit,'Hari ini'],['Jurnal menunggu',pending,'Bulan berjalan']])+`<div class="two"><section class="card"><div class="card-head"><h2>Kehadiran 7 hari</h2><span class="pill">Bulan ini</span></div><p class="muted">Hadir + terlambat · jumlah catatan</p>${chart(rows)}</section><section class="card"><div class="card-head"><h2>Check-in hari ini</h2><span class="pill live">${store.mode==='demo'?'Demo':'Real-time'}</span></div>${now.length?`<div class="list">${now.slice(0,8).map(a=>`<div class="list-row"><div><strong>${esc(nameOf(a.uid))}</strong><p class="muted">${clock(a.checkIn)}</p></div>${pill(a.status)}</div>`).join('')}</div>`:empty('Belum ada presensi hari ini.')}</section></div><section class="card"><div class="card-head"><h2>Jurnal perlu ditinjau</h2>${btn('Buka jurnal','nav:journal','secondary small')}</div>${data.journals.filter(j=>j.statusPersetujuan==='menunggu').slice(0,4).map(j=>`<div class="list-row"><div><strong>${esc(j.judul)}</strong><p class="muted">${esc(nameOf(j.uid))} · ${fmtDate(j.tanggal)}</p></div>${pill(j.statusPersetujuan)}</div>`).join('')||empty('Tidak ada jurnal menunggu.')}</section>`}
-function filters(withStatus=true){return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own()?'':`<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u=>u.role==='siswa').map(u=>`<option value="${esc(u.id)}" ${studentFilter===u.id?'selected':''}>${esc(u.nama)}</option>`).join('')}</select>`}${withStatus?`<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s=>`<option ${statusFilter===s?'selected':''}>${s}</option>`).join('')}</select>`:''}</div>`}
-function attendance(){return heading('Presensi','Riwayat kehadiran','Catatan kehadiran berdasarkan bulan dan status.',me.role==='admin'?btn('Catat alfa','alfa','secondary'):'')+`<section class="card">${filters()}<div class="spaced">${table(filtered())}</div></section>`}
-function photo(j){return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(j.fotoBukti||'')?`<img class="evidence" src="${esc(j.fotoBukti)}" alt="Foto bukti kegiatan" loading="lazy">`:''}
-function journalList(rs,controls=true){return rs.length?rs.map(j=>`<article class="card"><div class="card-head"><div><h2>${esc(j.judul)}</h2><p class="muted">${own()?'':esc(nameOf(j.uid))+' · '}${fmtDate(j.tanggal)}</p></div>${pill(j.statusPersetujuan)}</div><p class="journal-text">${esc(j.uraian)}</p>${photo(j)}${j.catatanPembimbing?`<div class="subtle">Catatan pembimbing: ${esc(j.catatanPembimbing)}</div>`:''}${controls?`<div class="actions spaced no-print">${own()&&j.statusPersetujuan!=='disetujui'?btn('Ubah jurnal','editj:'+esc(j.id),'secondary'):!own()&&j.statusPersetujuan==='menunggu'?btn('Setujui / tinjau','review:'+esc(j.id)):''}</div>`:''}</article>`).join(''):empty('Belum ada jurnal.')}
-function journals(){let rs=sorted(data.journals.filter(j=>(!studentFilter||j.uid===studentFilter)&&(!journalFilter||j.statusPersetujuan===journalFilter)));return heading('Catatan harian','Jurnal kegiatan','Dokumentasikan pekerjaan dan dapatkan persetujuan pembimbing.',own()?btn('＋ Tulis jurnal','newj'):'')+`<section class="card">${filters(false)}<div class="filter spaced"><label for="journalFilter">Persetujuan</label><select id="journalFilter"><option value="">Semua</option>${['menunggu','disetujui','perbaikan'].map(s=>`<option value="${s}" ${journalFilter===s?'selected':''}>${cap(s)}</option>`).join('')}</select></div></section>`+journalList(rs)}
-function report(){let rs=filtered(),js=sorted(data.journals.filter(j=>!studentFilter||j.uid===studentFilter)),c=counts(rs);return heading('Dokumentasi','Rekap bulanan','Rekap presensi dan jurnal berdasarkan pilihan bulan.',`<div class="actions no-print">${btn('Unduh PDF','pdf')+btn('Cetak / PDF foto','print','secondary')}${btn('CSV','csv','secondary')}${me.role==='admin'?btn('Backup JSON','backup','secondary'):''}</div>`)+`<section class="card no-print">${filters()}<p class="note spaced">Filter status berlaku untuk presensi, bukan jurnal.</p></section><p class="print-only">${store.mode==='demo'?'SIMULASI — ':!data.synced?'BELUM DIKONFIRMASI SERVER — ':''}Periode ${month} · ${esc(studentFilter?nameOf(studentFilter):own()?me.nama:'Semua siswa')} · ${fmtDate(day())}</p><div class="report-summary">${statuses.map(s=>`<div class="card">${pill(s)}<strong>${c[s]}</strong></div>`).join('')}</div><section class="card"><div class="card-head"><h2>Rekap kehadiran</h2><span class="muted">${rs.length} catatan</span></div>${table(rs)}</section><h2>Jurnal kegiatan</h2>${journalList(js,false)}`}
-function users(){if(me.role!=='admin')return '';return heading('Administrasi','Akun pengguna','Buat akun Auth di Firebase Console, lalu daftarkan UID di sini.',btn('＋ Daftar profil','newu'))+`<section class="card"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Kelas / PKL</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${data.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(u.kelas)} / ${esc(u.tempatPKL)}</td><td>${pill(u.aktif?'aktif':'nonaktif')}</td><td>${u.id===me.id?'Akun sendiri':btn('Ubah','editu:'+esc(u.id),'secondary small')}</td></tr>`).join('')}</tbody></table></div></section>`}
-function settings(){if(me.role!=='admin')return '';const c=data.settings||defaults;return heading('Administrasi','Pengaturan PKL','Konfigurasi waktu dan periode aktif. Seluruh waktu memakai WIB.')+`<section class="card"><form id="settings-form" class="form"><h2>Jadwal & periode</h2><div class="form-grid">${field('jamMasuk','Jam masuk',c.jamMasuk,'time','required')}${field('batasTerlambat','Batas terlambat',c.batasTerlambat,'time','required')}${field('jamPulang','Jam pulang',c.jamPulang,'time','required')}${field('mulai','Mulai PKL',c.mulai,'date','required')}${field('selesai','Selesai PKL',c.selesai,'date','required')}</div><label>Hari kerja</label><div class="weekdays">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((s,i)=>`<label><input type="checkbox" name="hariKerja" value="${i}" ${c.hariKerja.includes(i)?'checked':''}>${s}</label>`).join('')}</div><button type="submit" class="btn">Simpan pengaturan</button></form></section>`}
-function dialog(title,body){modal.innerHTML=`<h2>${title}</h2>${body}<div class="actions spaced">${btn('Tutup','close','secondary')}</div>`;modal.showModal()}
-function journalDialog(j){let dates=sorted(data.attendance.filter(a=>a.uid===me.id&&['hadir','terlambat'].includes(a.status)&&!data.journals.some(x=>x.tanggal===a.tanggal&&x.id!==j?.id)));if(!j&&!dates.length){toast('Check-in pada hari kerja sebelum menulis jurnal.',true);return}dialog(j?'Ubah jurnal':'Tulis jurnal',`<form id="journal-form" class="form"><label class="field">Tanggal<select name="tanggal" ${j?'disabled':''}>${(j?[j]:dates).map(a=>`<option value="${a.tanggal}">${fmtDate(a.tanggal)}</option>`).join('')}</select></label>${field('judul','Judul kegiatan',j?.judul,'text','required maxlength="120"')}<label class="field">Uraian kegiatan<textarea name="uraian" maxlength="4000" required>${esc(j?.uraian||'')}</textarea></label><label class="field">Foto bukti (opsional)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"><span class="note">Foto diperkecil otomatis. Jangan unggah informasi rahasia.</span></label>${j?`<label><input name="hapusFoto" type="checkbox"> Hapus foto lama</label>`:''}<button class="btn" type="submit">Simpan jurnal</button></form>`);modal.dataset.jid=j?.id||''}
-function userDialog(u){dialog(u?'Ubah profil':'Daftar profil',`<form id="user-form" class="form">${field('uid','UID Firebase Auth',u?.id||'','text',`required pattern="[A-Za-z0-9_-]{1,128}" ${u?'readonly':''}`)}${field('nama','Nama lengkap',u?.nama,'text','required maxlength="100"')}${field('email','Email',u?.email,'email','required maxlength="150"')}<label class="field">Peran<select name="role">${roles.map(r=>`<option ${u?.role===r?'selected':''}>${r}</option>`).join('')}</select></label><div class="form-grid">${field('kelas','Kelas',u?.kelas,'text','maxlength="80"')}${field('tempatPKL','Tempat PKL',u?.tempatPKL,'text','maxlength="150"')}${field('angkatan','Angkatan',u?.angkatan||day().slice(0,4),'text','required maxlength="20"')}</div><label><input type="checkbox" name="aktif" ${u?.aktif===false?'':'checked'}> Akun aktif</label><button type="submit" class="btn">Simpan profil</button></form>`)}
-async function compress(file){if(!file||!file.size)return '';if(file.size>10*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Pilih foto JPG/PNG/WebP maksimal 10 MB');let bmp=await createImageBitmap(file);let factor=Math.min(1,720/Math.max(bmp.width,bmp.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*factor));c.height=Math.max(1,Math.round(bmp.height*factor));let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);bmp.close();let result=c.toDataURL('image/jpeg',.65);if(result.length>190000)result=c.toDataURL('image/jpeg',.3);if(result.length>190000)throw Error('Foto terlalu kompleks. Pilih foto lebih kecil.');return result}
-function download(name,text,type){let url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function csvCell(s){let v=String(s??'');if(/^[\s]*[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'}
-async function exportPDF(){// jsPDF optional; browser print is a reliable fallback and includes evidence photos.
- let rs=filtered(),js=sorted(data.journals.filter(j=>!studentFilter||j.uid===studentFilter));try{const {jsPDF}=await import('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm');const pdf=new jsPDF();let y=18;function line(t,size=10){pdf.setFontSize(size);for(let s of pdf.splitTextToSize(String(t),180)){if(y>278){pdf.addPage();y=18}pdf.text(s,15,y);y+=size*.48+2}}line('HADIR. | Rekap PKL',19);line((store.mode==='demo'?'SIMULASI - ':'')+'Periode '+month+' / '+(own()?me.nama:studentFilter?nameOf(studentFilter):'Semua siswa'));line(statuses.map(s=>s+': '+counts(rs)[s]).join(' | '));y+=4;for(let r of rs)line(`${r.tanggal} | ${nameOf(r.uid)} | ${r.status} | ${clock(r.checkIn)} - ${clock(r.checkOut)} | ${r.keterangan||''}`);y+=6;line('Jurnal kegiatan',15);for(let j of js){line(`${j.tanggal} | ${nameOf(j.uid)} | ${j.statusPersetujuan}`,11);line(j.judul);line(j.uraian);if(j.catatanPembimbing)line('Catatan: '+j.catatanPembimbing);if(j.fotoBukti)line('Foto bukti tersedia di website. Gunakan cetak PDF untuk menyertakannya.');y+=4}pdf.save(`Hadir-Rekap-${month}.pdf`)}catch{toast('Gunakan Simpan sebagai PDF pada dialog cetak.');window.print()}}
-root.addEventListener('change',e=>{let t=e.target;if(t.id==='month'&&t.value){month=t.value;watch();refresh()}else if(t.id==='studentFilter'){studentFilter=t.value;render()}else if(t.id==='statusFilter'){statusFilter=t.value;render()}else if(t.id==='journalFilter'){journalFilter=t.value;render()}});
-document.addEventListener('click',async e=>{let b=e.target.closest('[data-act]');if(!b||b.disabled||busy)return;let [act,id]=b.dataset.act.split(':');if(act==='login')return run(async()=>enter(await store.login(id)));if(act==='logout')return run(async()=>{unsub?.();await store.logout();me=null;data=null;loginScreen()});if(act==='nav')return navigate(id);if(act==='close'){modal.close();refresh();return}if(act==='reset'){let email=$('#login-form input[name=email]').value;if(!email)return toast('Isi email terlebih dahulu.',true);return run(async()=>{await store.reset(email);toast('Jika akun terdaftar, periksa email reset kata sandi.')})}if(!me)return;if(act==='checkin'||act==='checkout'){if(!own())return;return run(async()=>{act==='checkin'?await store.attend('checkin'):await store.checkout();toast('Presensi berhasil dicatat.')})}if(act==='leave'&&own())return dialog('Pengajuan '+id,`<form id="leave-form" class="form"><input type="hidden" name="status" value="${id}"><label class="field">Keterangan<textarea name="keterangan" required maxlength="500"></textarea></label><button class="btn" type="submit">Kirim ${id}</button></form>`);if(act==='newj'&&own())return journalDialog(null);if(act==='editj'&&own())return journalDialog(data.journals.find(j=>j.id===id));if(act==='review'&&!own()){modal.dataset.jid=id;return dialog('Tinjau jurnal',`<form id="review-form" class="form"><label class="field">Keputusan<select name="status"><option value="disetujui">Disetujui</option><option value="perbaikan">Perlu perbaikan</option></select></label><label class="field">Catatan pembimbing<textarea name="catatan" maxlength="500"></textarea></label><button class="btn" type="submit">Simpan keputusan</button></form>`)}if(act==='newu'&&me.role==='admin')return userDialog();if(act==='editu'&&me.role==='admin')return userDialog(data.users.find(u=>u.id===id));if(act==='alfa'&&me.role==='admin')return dialog('Catat alfa',`<form id="alfa-form" class="form"><label class="field">Siswa<select name="uid" required>${data.users.filter(u=>u.role==='siswa').map(u=>`<option value="${esc(u.id)}">${esc(u.nama)}</option>`).join('')}</select></label>${field('tanggal','Tanggal',shiftDay(day(),-1),'date',`required max="${shiftDay(day(),-1)}"`)}<p class="note">Hanya hari kerja yang sudah lewat tanpa catatan presensi.</p><button class="btn" type="submit">Catat alfa</button></form>`);if(['csv','pdf','print','backup'].includes(act)&&store.mode==='firebase'&&(!navigator.onLine||!data.synced)){return toast('Tunggu data dikonfirmasi server sebelum mengekspor.',true)}if(act==='print')return window.print();if(act==='csv'){let rows=[['Nama','Tanggal','Masuk WIB','Pulang WIB','Status','Keterangan'],...filtered().map(r=>[nameOf(r.uid),r.tanggal,clock(r.checkIn),clock(r.checkOut),r.status,r.keterangan])];return download(`Hadir-${month}.csv`,'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8')}if(act==='pdf')return exportPDF();if(act==='backup'&&me.role==='admin')return download(`Hadir-backup-${month}.json`,JSON.stringify({format:'hadir-v1',mode:store.mode,month,...data},null,2),'application/json')});
-document.addEventListener('submit',e=>{let form=e.target;e.preventDefault();let f=new FormData(form),get=k=>String(f.get(k)||'').trim();if(form.id==='login-form')return run(async()=>enter(await store.login(get('email'),String(f.get('password')))));if(!me)return;run(async()=>{if(form.id==='leave-form'&&own()){if(!get('keterangan'))throw Error('Keterangan wajib');await store.attend(get('status'),get('keterangan'))}else if(form.id==='journal-form'&&own()){let old=data.journals.find(j=>j.id===modal.dataset.jid);let pic=old?.fotoBukti||'';if(f.has('hapusFoto'))pic='';if(f.get('foto')?.size)pic=await compress(f.get('foto'));if(!get('judul')||!get('uraian'))throw Error('Judul dan uraian wajib');await store.journal({tanggal:old?.tanggal||get('tanggal'),judul:get('judul'),uraian:get('uraian'),fotoBukti:pic})}else if(form.id==='review-form'&&!own()){if(get('status')==='perbaikan'&&!get('catatan'))throw Error('Isi catatan perbaikan');await store.review(modal.dataset.jid,get('status'),get('catatan'))}else if(form.id==='user-form'&&me.role==='admin'){await store.userSave(get('uid'),{nama:get('nama'),email:get('email'),role:get('role'),kelas:get('kelas'),tempatPKL:get('tempatPKL'),angkatan:get('angkatan'),aktif:f.has('aktif')})}else if(form.id==='settings-form'&&me.role==='admin'){let c={jamMasuk:get('jamMasuk'),batasTerlambat:get('batasTerlambat'),jamPulang:get('jamPulang'),mulai:get('mulai'),selesai:get('selesai'),hariKerja:f.getAll('hariKerja').map(Number)};if(!validConfig(c))throw Error('Periksa urutan jam, periode dan hari kerja.');await store.settings(c)}else if(form.id==='alfa-form'&&me.role==='admin'){await store.alfa(get('uid'),get('tanggal'))}else return;if(modal.open)modal.close();toast('Data berhasil disimpan.');})});
-modal.addEventListener('close',()=>{if(me&&!busy)refresh()});window.addEventListener('online',()=>refresh());window.addEventListener('offline',()=>refresh());setInterval(updateClock,1000);
-try{if(firebaseConfig.apiKey&&firebaseConfig.projectId){const {firebaseStore}=await import('./firebase-store.js');store=await firebaseStore(firebaseConfig);let u=await store.restore();if(u)await enter(u);else loginScreen()}else if(allowDemo){store=demoStore();loginScreen()}else loginScreen()}catch(e){err='Tidak dapat memulai Firebase: '+(e.code||e.message);loginScreen()}
+  <!-- Edit layout login here. Dynamic elements use data-slot. -->
+  <template id="login-template">
+    <div class="login">
+      <section class="login-hero">
+        <div data-slot="brand"></div>
+        <div class="login-editorial">
+          <p class="eyebrow">01 / RUANG KERJA PKL</p>
+          <h1>Hadir.<br><span class="type-line">Bertumbuh.</span></h1>
+          <p>Setiap hari punya cerita. Catat kehadiran, dokumentasikan pekerjaan, dan tumbuh bersama.</p>
+        </div>
+        <div class="motion-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+        <footer>ATTEND / CONNECT / GROW <span>© CerePresence</span></footer>
+      </section>
+      <main id="main" class="login-main">
+        <div class="login-card">
+          <p class="eyebrow">02 / PORTAL PENGGUNA</p>
+          <h2>Selamat datang.</h2>
+          <p class="muted">Masuk ke ruang kerja sesuai akunmu. Gunakan perangkat tepercaya; jangan gunakan kata sandi yang sama di situs lain.</p>
+          <div data-slot="error"></div>
+          <div data-slot="auth"></div>
+          <p class="note">Cerebrum Edukanesia Nusantara</p>
+        </div>
+      </main>
+    </div>
+  </template>
 
-</script></body></html>
+  <!-- Login form for the online application. -->
+  <template id="auth-form-template">
+    <form id="login-form" class="form" autocomplete="off">
+      <label class="field">Email<input name="email" type="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label class="field">Kata sandi<input name="password" type="password" required autocomplete="off"></label>
+      <button class="btn" type="submit">Masuk <span aria-hidden="true">↗</span></button>
+      <button class="link" type="button" data-act="reset">Lupa kata sandi?</button>
+    </form>
+  </template>
+
+  <!-- Edit navigation / workspace structure here. -->
+  <template id="workspace-template">
+    <div class="layout">
+      <header class="masthead">
+        <div data-slot="brand"></div>
+        <div class="masthead-person" data-slot="person"></div>
+      </header>
+      <div class="workspace-navigation">
+        <div class="nav-caption">RUANG KERJA <span data-slot="role"></span></div>
+        <nav class="nav" aria-label="Navigasi utama; tahan dan geser untuk memilih" data-slot="nav"></nav>
+      </div>
+      <main id="main" class="content">
+        <div class="workspace-meta"><span data-slot="crumb"></span><span data-slot="today"></span></div>
+        <div data-slot="banners"></div>
+        <div class="page" data-slot="page"></div>
+      </main>
+      <nav class="bottom-nav" aria-label="Navigasi HP; tahan dan geser untuk memilih" data-slot="nav"></nav>
+    </div>
+  </template>
+
+  <template id="account-template">
+    <form id="user-form" class="form" autocomplete="off">
+      <p class="note">Buat akun di Firebase Authentication terlebih dahulu. Salin UID dan email yang sama. Website hanya menyimpan profil, bukan kata sandi.</p>
+      <label class="field">UID Firebase<input name="uid" required maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+      <label class="field">Nama lengkap<input name="nama" required maxlength="100"></label>
+      <label class="field">Email<input name="email" type="email" required maxlength="150"></label>
+      <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
+      <div class="form-grid">
+        <label class="field">Kelas<input name="kelas" maxlength="80"></label>
+        <label class="field">Angkatan<input name="angkatan" required maxlength="20"></label>
+      </div>
+      <label class="field">Tempat PKL / perusahaan<input name="tempatPKL" maxlength="150"></label>
+      <label class="field" data-assignment>Instruktur perusahaan<select name="instrukturUid"><option value="">Belum ditugaskan</option></select></label>
+      <label><input name="aktif" type="checkbox" checked> Akun aktif</label>
+      <button class="btn" type="submit">Simpan profil</button>
+    </form>
+  </template>
+
+  <template id="theme-template">
+    <section class="card theme-panel">
+      <div class="theme-copy"><p class="eyebrow">PERSONALISASI / 01</p><h2>Ruangmu, warnamu.</h2><p class="muted">Pilih warna dasar. Latar, panel, navigasi dan kontrol mengikuti palet yang sama. Tema hanya berlaku pada akunmu.</p></div>
+      <form id="theme-form" class="form">
+        <label class="field">Mode<select name="mode"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
+        <label class="field">Warna dasar ruang kerja<input name="accent" type="color" value="#171717"></label>
+        <div class="theme-samples" aria-label="Pilihan warna cepat">
+          <button type="button" data-act="color:#171717" style="--sample:#171717" aria-label="Hitam"></button>
+          <button type="button" data-act="color:#6B1F2E" style="--sample:#6B1F2E" aria-label="Burgundy"></button>
+          <button type="button" data-act="color:#0B1A2B" style="--sample:#0B1A2B" aria-label="Navy"></button>
+          <button type="button" data-act="color:#23674D" style="--sample:#23674D" aria-label="Hijau"></button>
+          <button type="button" data-act="color:#5B49A1" style="--sample:#5B49A1" aria-label="Ungu"></button>
+        </div>
+        <div class="actions"><button class="btn" type="submit">Simpan tema</button><button class="btn secondary" type="button" data-act="themeReset">Reset hitam putih</button></div>
+      </form>
+      <div class="theme-preview"><span>PREVIEW PALET</span><strong>Make it yours.</strong><i aria-hidden="true"></i><div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
+    </section>
+  </template>
+
+  <template id="evaluation-template">
+    <form id="evaluation-form" class="form">
+      <input type="hidden" name="uid">
+      <label class="field">Nilai kinerja (0–100)<input name="score" type="number" min="0" max="100" step="1" required></label>
+      <label class="field">Target / tugas pembinaan<textarea name="target" maxlength="1000" required></textarea></label>
+      <label class="field">Evaluasi dan saran<textarea name="feedback" maxlength="2000" required></textarea></label>
+      <p class="note">Catatan dapat dilihat siswa yang bersangkutan serta pembimbing sekolah dan admin. Jangan tulis data rahasia perusahaan.</p>
+      <button class="btn" type="submit">Simpan evaluasi</button>
+    </form>
+  </template>
+  <script type="module">
+window.firebaseConfig = {};
+window.allowDemo = true;
+(async () => {
+const statuses = ['hadir', 'terlambat', 'izin', 'sakit', 'alfa'];
+const roles = ['siswa', 'pembimbing', 'instruktur', 'admin'];
+const defaults = { jamMasuk: '08:00', batasTerlambat: '08:00', jamPulang: '16:00', mulai: '2026-01-01', selesai: '2027-12-31', hariKerja: [1, 2, 3, 4, 5] };
+function day(d = new Date()) {
+    return new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 10);
+}
+function shiftDay(date, n) {
+    return new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+}
+function hm(d = new Date()) {
+    return new Date(d.getTime() + 7 * 3600000).toISOString().slice(11, 16);
+}
+function fmtDate(s) {
+    return validDate(s) ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z')) : '—';
+}
+function asDate(v) {
+    return v?.toDate ? v.toDate() : v ? new Date(v) : null;
+}
+function clock(v) {
+    const d = asDate(v);
+    return d && !isNaN(d) ? hm(d) : '—';
+}
+function statusAt(d, limit) {
+    return hm(d) > limit ? 'terlambat' : 'hadir';
+}
+function isWorkDate(d, c) {
+    return d >= c.mulai && d <= c.selesai && c.hariKerja.includes(new Date(d + 'T00:00:00Z').getUTCDay());
+}
+function counts(rows) {
+    return Object.fromEntries(statuses.map(s => [s, rows.filter(r => r.status === s).length]));
+}
+function monthRange(m) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))
+        throw Error('Bulan tidak valid');
+    return [m + '-01', shiftDay(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 1)).toISOString().slice(0, 10), -1)];
+}
+function idFor(uid, date) {
+    return uid + '_' + date;
+}
+function validDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + 'T00:00:00Z');
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function validConfig(c) {
+    return !!c && ['jamMasuk', 'batasTerlambat', 'jamPulang'].every(k => /^([01]\d|2[0-3]):[0-5]\d$/.test(c[k])) && c.jamMasuk <= c.batasTerlambat && c.batasTerlambat <= c.jamPulang && validDate(c.mulai) && validDate(c.selesai) && c.mulai <= c.selesai && Array.isArray(c.hariKerja) && c.hariKerja.length > 0 && c.hariKerja.length <= 7 && new Set(c.hariKerja).size === c.hariKerja.length && c.hariKerja.every(d => Number.isInteger(d) && d >= 0 && d <= 6);
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  window.day = day;
+  window.shiftDay = shiftDay;
+  window.hm = hm;
+  window.fmtDate = fmtDate;
+  window.asDate = asDate;
+  window.clock = clock;
+  window.statusAt = statusAt;
+  window.isWorkDate = isWorkDate;
+  window.counts = counts;
+  window.monthRange = monthRange;
+  window.idFor = idFor;
+  window.validDate = validDate;
+  window.validConfig = validConfig;
+  window.statuses = statuses;
+  window.roles = roles;
+  window.defaults = defaults;
+  window.esc = esc;
+})();
+(async () => {
+// Profile registration is separate from Firebase Authentication.
+const validUid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const validMonth = value => typeof value === 'string' && /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
+const roles = ['siswa', 'pembimbing', 'instruktur'];
+function text(value, max, required = false) {
+    if (typeof value !== 'string') throw Error('Isian tidak valid.');
+    const result = value.trim();
+    if (result.length > max || (required && !result)) throw Error('Periksa isian yang wajib dan panjang teks.');
+    return result;
+}
+function validateProfile(uid, input) {
+    if (!validUid(uid)) throw Error('Salin UID yang benar dari Firebase Authentication.');
+    if (!roles.includes(input.role) || typeof input.aktif !== 'boolean') throw Error('Peran atau status tidak valid.');
+    const email = text(input.email, 150, true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Email tidak valid.');
+    const instrukturUid = input.role === 'siswa' ? input.instrukturUid || '' : '';
+    if (instrukturUid && (!validUid(instrukturUid) || instrukturUid === uid)) throw Error('Instruktur tidak valid.');
+    return { nama: text(input.nama, 100, true), email, role: input.role,
+        kelas: text(input.kelas ?? '', 80), tempatPKL: text(input.tempatPKL ?? '', 150),
+        angkatan: text(input.angkatan ?? '', 20, true), aktif: input.aktif, instrukturUid };
+}
+function assignedTo(student, instructorUid) {
+    return student?.role === 'siswa' && student.aktif === true && student.dihapus !== true && student.instrukturUid === instructorUid;
+}
+function validateEvaluation(input) {
+    if (!validUid(input?.uid) || !validMonth(input?.month)) throw Error('Siswa atau periode tidak valid.');
+    if (!Number.isInteger(input.score) || input.score < 0 || input.score > 100) throw Error('Nilai harus 0–100.');
+    return { uid: input.uid, month: input.month, score: input.score,
+        target: text(input.target, 1000, true), feedback: text(input.feedback, 2000, true) };
+}
+
+  window.validateProfile = validateProfile;
+  window.assignedTo = assignedTo;
+  window.validateEvaluation = validateEvaluation;
+  window.validUid = validUid;
+  window.validMonth = validMonth;
+})();
+(async () => {
+const KEY = 'cerepresence-demo-v3';
+function seed() {
+    const users = [{ id: 's1', nama: 'Wira (Demo)', email: 'siswa@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 's2', nama: 'Siswa Contoh', email: 'siswa2@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 'p1', nama: 'Pembimbing Demo', email: 'pembimbing@demo.test', role: 'pembimbing', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }, { id: 'a1', nama: 'Admin Demo', email: 'admin@demo.test', role: 'admin', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }];
+    users[0].instrukturUid = 'i1';
+    users.push({ id: 'i1', nama: 'Instruktur Demo', email: 'instruktur@demo.test', role: 'instruktur', kelas: '', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true });
+    let attendance = [], journals = [];
+    for (let i = 1; i <= 12; i++) {
+        let tanggal = shiftDay(day(), -i);
+        if (!isWorkDate(tanggal, defaults))
+            continue;
+        for (let u of users.slice(0, 2)) {
+            let status = i % 5 === 0 ? 'izin' : i % 3 === 0 ? 'terlambat' : 'hadir';
+            attendance.push({ id: idFor(u.id, tanggal), uid: u.id, tanggal, angkatan: u.angkatan, status, checkIn: status === 'izin' ? null : tanggal + 'T' + (status === 'hadir' ? '00:52' : '01:17') + ':00Z', checkOut: status === 'izin' ? null : tanggal + 'T09:00:00Z', keterangan: status === 'izin' ? 'Keperluan keluarga' : '' });
+        }
+        if (i < 5)
+            journals.push({ id: 's1_' + tanggal, uid: 's1', tanggal, judul: 'Pengembangan antarmuka', uraian: 'Membuat komponen dan menguji halaman website.', fotoBukti: '', statusPersetujuan: i === 1 ? 'menunggu' : 'disetujui', catatanPembimbing: '', angkatan: '2026' });
+    }
+    return { users, attendance, journals, mentoring: [], preferences: {}, settings: { ...defaults } };
+}
+function demoStore() {
+    let data;
+    try {
+        data = JSON.parse(localStorage.getItem(KEY)) || seed();
+    }
+    catch {
+        data = seed();
+    }
+    let user = null, listener = () => { }, selectedMonth = day().slice(0, 7);
+    function save() {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(data));
+        }
+        catch { }
+        listener();
+    }
+    window.addEventListener('storage', e => {
+        if (e.key === KEY) {
+            try { data = JSON.parse(e.newValue) || seed(); } catch { data = seed(); }
+            listener();
+        }
+    });
+    return { mode: 'demo', get user() {
+            return user;
+        }, async login(role) {
+            user = data.users.find(u => u.role === role && u.aktif);
+            if (!user)
+                throw Error('Akun demo tidak tersedia');
+            return user;
+        }, async logout() {
+            user = null;
+        }, watch(fn, month) {
+            selectedMonth = month;
+            listener = fn;
+            fn();
+            return () => listener = () => { };
+        }, async read() {
+            const visible = user.role === 'siswa' ? data.users.filter(u => u.id === user.id) : user.role === 'instruktur' ? data.users.filter(u => u.role === 'siswa' && u.aktif && u.instrukturUid === user.id) : data.users;
+            const ids = new Set(visible.map(u => u.id));
+            return { synced: true, settings: data.settings, users: visible,
+                attendance: data.attendance.filter(r => r.tanggal.startsWith(selectedMonth) && ids.has(r.uid)),
+                journals: data.journals.filter(r => r.tanggal.startsWith(selectedMonth) && ids.has(r.uid)),
+                mentoring: data.mentoring.filter(r => r.month === selectedMonth && ids.has(r.uid)) };
+        }, async attend(status, keterangan = '') {
+            let tanggal = day(), id = idFor(user.id, tanggal);
+            if (user.role !== 'siswa' || !isWorkDate(tanggal, data.settings))
+                throw Error('Di luar periode/hari kerja');
+            if (data.attendance.some(a => a.id === id))
+                throw Error('Presensi hari ini sudah ada');
+            data.attendance.push({ id, uid: user.id, tanggal, angkatan: user.angkatan, checkIn: status === 'checkin' ? new Date().toISOString() : null, checkOut: null, status: status === 'checkin' ? statusAt(new Date(), data.settings.batasTerlambat) : status, keterangan });
+            save();
+        }, async checkout() {
+            let r = data.attendance.find(a => a.id === idFor(user.id, day()));
+            if (!r?.checkIn || r.checkOut)
+                throw Error('Check-out tidak tersedia');
+            r.checkOut = new Date().toISOString();
+            save();
+        }, async journal(v) {
+            let id = idFor(user.id, v.tanggal), old = data.journals.find(j => j.id === id);
+            if (old?.statusPersetujuan === 'disetujui')
+                throw Error('Jurnal terkunci');
+            if (!data.attendance.some(a => a.id === id && ['hadir', 'terlambat'].includes(a.status)))
+                throw Error('Butuh presensi hadir');
+            let row = { ...v, id, uid: user.id, angkatan: user.angkatan, statusPersetujuan: 'menunggu', catatanPembimbing: '' };
+            data.journals = data.journals.filter(j => j.id !== id).concat(row);
+            save();
+        }, async review(id, status, catatan) {
+            if (!['admin', 'pembimbing'].includes(user.role))
+                throw Error('Tidak diizinkan');
+            let j = data.journals.find(j => j.id === id);
+            if (!j || j.statusPersetujuan !== 'menunggu')
+                throw Error('Jurnal sudah ditinjau');
+            j.statusPersetujuan = status;
+            j.catatanPembimbing = catatan;
+            save();
+        }, async userSave(id, v, editing = false) {
+            if (user.role !== 'admin' || id === user.id) throw Error('Tidak diizinkan');
+            const profile = validateProfile(id, v);
+            const old = data.users.find(u => u.id === id);
+            if (editing !== Boolean(old)) throw Error(editing ? 'Profil tidak ditemukan' : 'UID sudah terdaftar');
+            if (old?.role === 'admin' || old?.dihapus || (old && old.role !== profile.role)) throw Error('Profil dilindungi');
+            if (profile.instrukturUid && !data.users.some(i => i.id === profile.instrukturUid && i.role === 'instruktur' && i.aktif && !i.dihapus)) throw Error('Instruktur tidak aktif');
+            data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, id });
+            save();
+        }, async themeRead() {
+            return data.preferences[user.id] || null;
+        }, async themeSave(value) {
+            data.preferences[user.id] = value;
+            save();
+        }, async evaluate(value) {
+            value = validateEvaluation(value);
+            const pupil = data.users.find(u => u.id === value.uid);
+            if (user.role !== 'instruktur' || !pupil?.aktif || pupil.instrukturUid !== user.id) throw Error('Bukan siswa binaan');
+            const id = value.uid + '_' + value.month;
+            data.mentoring = data.mentoring.filter(n => n.id !== id).concat({ ...value, id, instructor: user.id, instructorName: user.nama, updatedAt: new Date().toISOString() });
+            save();
+        }, async reloadWorkspace() { listener();
+        }, async settings(v) {
+            if (user.role !== 'admin')
+                throw Error('Tidak diizinkan');
+            data.settings = v;
+            save();
+        }, async alfa(uid, tanggal) {
+            if (user.role !== 'admin' || tanggal >= day() || !isWorkDate(tanggal, data.settings))
+                throw Error('Tanggal tidak valid');
+            let id = idFor(uid, tanggal);
+            if (data.attendance.some(a => a.id === id))
+                throw Error('Presensi sudah ada');
+            let u = data.users.find(x => x.id === uid && x.role === 'siswa');
+            if (!u)
+                throw Error('Siswa tidak ditemukan');
+            data.attendance.push({ id, uid, tanggal, angkatan: u.angkatan, checkIn: null, checkOut: null, status: 'alfa', keterangan: 'Dicatat admin' });
+            save();
+        } };
+}
+
+  window.demoStore = demoStore;
+})();
+(async () => {
+const paths = {
+  home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
+  attendance: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-6"/>',
+  journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>',
+  report: '<path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9"/>',
+  users: '<circle cx="10" cy="7" r="3"/><path d="M3 20v-2a7 7 0 0 1 14 0v2M17 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+  mentoring: '<path d="M4 4h16v13H9l-5 4z"/><path d="M8 8h8m-8 4h6"/>',
+  settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>'
+};
+
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.home}</svg>`;
+}
+
+function brand() {
+  return `<div class="brand">
+    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MDAgMzU4IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkNlcmVQcmVzZW5jZSI+CiAgPHBhdGggZmlsbD0iIzBCMUEyQiIgZD0iTSAzMzcgNDIgUSAzMzcgNDEgMzMxIDM3IFEgMzI1IDMzIDMyNCAzMyBRIDMyMyAzMyAzMjEgMzEuNSBRIDMxOSAzMCAzMTMgMjcgUSAzMDcgMjQgMjk4IDIxIFEgMjg5IDE4IDI4Mi41IDE3IFEgMjc2IDE2IDI3NS41IDE1LjUgUSAyNzUgMTUgMjY0IDE1IFEgMjUzIDE1IDI1Mi41IDE0LjUgUSAyNTIgMTQgMjQ3LjUgMTQgUSAyNDMgMTQgMjQyLjUgMTQuNSBRIDI0MiAxNSAyMzQuNSAxNSBRIDIyNyAxNSAyMjYuNSAxNS41IFEgMjI2IDE2IDIyMyAxNiBRIDIyMCAxNiAyMTkuNSAxNi41IFEgMjE5IDE3IDIxMy41IDE4IFEgMjA4IDE5IDIwNi41IDIwIFEgMjA1IDIxIDIwMy41IDIxIFEgMjAyIDIxIDIwMC41IDIyIFEgMTk5IDIzIDE5NS41IDI0IFEgMTkyIDI1IDE4OCAyNyBRIDE4NCAyOSAxODMuNSAzMCBRIDE4MyAzMSAxODIgMzEgUSAxODEgMzEgMTgwIDMyIFEgMTc5IDMzIDE3OCAzMyBRIDE3NyAzMyAxNzMgMzUuNSBRIDE2OSAzOCAxNjcuNSA0MCBRIDE2NiA0MiAxNjQgNDIuNSBRIDE2MiA0MyAxNTcuNSA0NiBRIDE1MyA0OSAxNTEgNTEgUSAxNDkgNTMgMTQ1IDU1LjUgUSAxNDEgNTggMTQwIDU5LjUgUSAxMzkgNjEgMTM4IDYxIFEgMTM3IDYxIDEzMCA2NiBRIDEyMyA3MSAxMjEuNSA3Mi41IFEgMTIwIDc0IDExOS41IDc1LjUgUSAxMTkgNzcgMTE1LjUgNzggUSAxMTIgNzkgMTA4IDgyIFEgMTA0IDg1IDEwMyA4Ni41IFEgMTAyIDg4IDEwMSA4OCBRIDEwMCA4OCA5NiA5MSBRIDkyIDk0IDkwLjUgOTYgUSA4OSA5OCA4OCA5OCBRIDg3IDk4IDg1LjUgOTkgUSA4NCAxMDAgODMgMTAxLjUgUSA4MiAxMDMgODEgMTAzIFEgODAgMTAzIDc4IDEwNC41IFEgNzYgMTA2IDc1IDEwOCBRIDc0IDExMCA3Mi41IDExMCBRIDcxIDExMCA2NS41IDExNCBRIDYwIDExOCA0OSAxMjguNSBRIDM4IDEzOSAzMyAxNDYgUSAyOCAxNTMgMjUuNSAxNTggUSAyMyAxNjMgMjIgMTY3IFEgMjEgMTcxIDIwIDE3Mi41IFEgMTkgMTc0IDE5IDE3Ny41IFEgMTkgMTgxIDE4IDE4Mi41IFEgMTcgMTg0IDE3IDE4NyBRIDE3IDE5MCAxNi41IDE5MC41IFEgMTYgMTkxIDE2IDIwMiBRIDE2IDIxMyAxNi41IDIxMy41IFEgMTcgMjE0IDE3IDIxNy41IFEgMTcgMjIxIDE3LjUgMjIxLjUgUSAxOCAyMjIgMTkuNSAyMjkuNSBRIDIxIDIzNyAyMi41IDIzOS41IFEgMjQgMjQyIDI0IDI0My41IFEgMjQgMjQ1IDI3IDI1MSBRIDMwIDI1NyAzNCAyNjMgUSAzOCAyNjkgNDEgMjcxLjUgUSA0NCAyNzQgNDQgMjc1IFEgNDQgMjc2IDQ5IDI4MSBRIDU0IDI4NiA1NC41IDI4NiBRIDU1IDI4NiA1NS41IDI4NyBRIDU2IDI4OCA2NiAyOTQuNSBRIDc2IDMwMSA3NyAzMDEgUSA3OCAzMDEgODAuNSAzMDIuNSBRIDgzIDMwNCA4NCAzMDQgUSA4NSAzMDQgODYuNSAzMDUgUSA4OCAzMDYgOTIuNSAzMDcuNSBRIDk3IDMwOSA5OC41IDMwOSBRIDEwMCAzMDkgMTAyLjUgMzEwIFEgMTA1IDMxMSAxMDcuNSAzMTEgUSAxMTAgMzExIDExMC41IDMxMS41IFEgMTExIDMxMiAxMTQgMzEyIFEgMTE3IDMxMiAxMTcuNSAzMTIuNSBRIDExOCAzMTMgMTMyLjUgMzEzIFEgMTQ3IDMxMyAxNDcuNSAzMTIuNSBRIDE0OCAzMTIgMTUxIDMxMiBRIDE1NCAzMTIgMTU0LjUgMzExLjUgUSAxNTUgMzExIDE1Ny41IDMxMSBRIDE2MCAzMTEgMTY0LjUgMzA5LjUgUSAxNjkgMzA4IDE3MSAzMDggUSAxNzMgMzA4IDE3Ny41IDMwNiBRIDE4MiAzMDQgMTg0LjUgMzAzLjUgUSAxODcgMzAzIDE4OS41IDMwMS41IFEgMTkyIDMwMCAxOTMgMzAwIFEgMTk0IDMwMCAxOTYgMjk4LjUgUSAxOTggMjk3IDE5OSAyOTcgUSAyMDAgMjk3IDIxNSAyODcuNSBRIDIzMCAyNzggMjMxIDI3NyBRIDIzMiAyNzYgMjMyIDI3My41IFEgMjMyIDI3MSAyMzEuNSAyNzEgUSAyMzEgMjcxIDIzMSAyNzIuNSBRIDIzMSAyNzQgMjMwLjUgMjc0LjUgUSAyMzAgMjc1IDIyNS41IDI3NSBRIDIyMSAyNzUgMjIwIDI3NiBRIDIxOSAyNzcgMjE1LjUgMjc3LjUgUSAyMTIgMjc4IDIxMSAyNzkgUSAyMTAgMjgwIDIwNyAyODAgUSAyMDQgMjgwIDIwMS41IDI4MSBRIDE5OSAyODIgMTk2LjUgMjgyIFEgMTk0IDI4MiAxOTMuNSAyODEuNSBRIDE5MyAyODEgMTg2LjUgMjgxLjUgUSAxODAgMjgyIDE3OS41IDI4MS41IFEgMTc5IDI4MSAxNzYuNSAyODEgUSAxNzQgMjgxIDE3MSAyNzkuNSBRIDE2OCAyNzggMTYyIDI3Ny41IFEgMTU2IDI3NyAxNTUgMjc1LjUgUSAxNTQgMjc0IDE1MS41IDI3MiBRIDE0OSAyNzAgMTQ3LjUgMjcwIFEgMTQ2IDI3MCAxNDUuNSAyNjkgUSAxNDUgMjY4IDE0MyAyNjcuNSBRIDE0MSAyNjcgMTM3IDI2NC41IFEgMTMzIDI2MiAxMzIgMjYxIFEgMTMxIDI2MCAxMzEgMjU5IFEgMTMxIDI1OCAxMjkgMjU3IFEgMTI3IDI1NiAxMjIgMjUyIFEgMTE3IDI0OCAxMTMgMjQ0IFEgMTA5IDI0MCAxMDQgMjM2IFEgOTkgMjMyIDk4IDIzMC41IFEgOTcgMjI5IDg3IDIxOS41IFEgNzcgMjEwIDc2LjUgMjEwIFEgNzYgMjEwIDcyIDIwNS41IFEgNjggMjAxIDY2LjUgMjAxIFEgNjUgMjAxIDY0IDIwMCBRIDYzIDE5OSA2MyAxOTcuNSBRIDYzIDE5NiA2MS41IDE5NiBRIDYwIDE5NiA1OS41IDE5NS41IFEgNTkgMTk1IDU5IDE5My41IFEgNTkgMTkyIDU1LjUgMTg5IFEgNTIgMTg2IDUyIDE4NCBRIDUyIDE4MiA1Mi41IDE4MS41IFEgNTMgMTgxIDU1LjUgMTgxIFEgNTggMTgxIDYwLjUgMTgyIFEgNjMgMTgzIDY1LjUgMTgzIFEgNjggMTgzIDcyIDE4NSBRIDc2IDE4NyA3Ny41IDE4NyBRIDc5IDE4NyA4MS41IDE4OCBRIDg0IDE4OSA4NiAxODkgUSA4OCAxODkgODkuNSAxOTAgUSA5MSAxOTEgOTguNSAxOTMuNSBRIDEwNiAxOTYgMTA3LjUgMTk2IFEgMTA5IDE5NiAxMTIuNSAxOTcuNSBRIDExNiAxOTkgMTE3LjUgMTk5IFEgMTE5IDE5OSAxMjEgMjAwIFEgMTIzIDIwMSAxMjMgMTk5LjUgUSAxMjMgMTk4IDEyMy41IDE5Ny41IFEgMTI0IDE5NyAxMjMuNSAxOTYgUSAxMjMgMTk1IDEyMyAxODkuNSBRIDEyMyAxODQgMTI0LjUgMTgxIFEgMTI2IDE3OCAxMzEuNSAxNzIuNSBRIDEzNyAxNjcgMTQxLjUgMTYzLjUgUSAxNDYgMTYwIDE0OS41IDE1OCBRIDE1MyAxNTYgMTU3IDE1Mi41IFEgMTYxIDE0OSAxNjMgMTQ4IFEgMTY1IDE0NyAxNzggMTM3IFEgMTkxIDEyNyAyMDQgMTE4IFEgMjE3IDEwOSAyMjUgMTAzIFEgMjMzIDk3IDIzNCA5NS41IFEgMjM1IDk0IDIzNy41IDkzIFEgMjQwIDkyIDI0OCA4NiBRIDI1NiA4MCAyNTkgNzguNSBRIDI2MiA3NyAyNjcuNSA3MyBRIDI3MyA2OSAyODEgNjUgUSAyODkgNjEgMjkwIDYwIFEgMjkxIDU5IDI5My41IDU4LjUgUSAyOTYgNTggMzAwIDU2IFEgMzA0IDU0IDMxMyA1MSBRIDMyMiA0OCAzMjQgNDggUSAzMjYgNDggMzI2LjUgNDcuNSBRIDMyNyA0NyAzMjkgNDcgUSAzMzEgNDcgMzMxLjUgNDYuNSBRIDMzMiA0NiAzMzUuNSA0NS41IFEgMzM5IDQ1IDMzOCA0NCBRIDMzNyA0MyAzMzcgNDIgWiIvPgogIDxwYXRoIGZpbGw9IiM2QjFGMkUiIGQ9Ik0gNDY1IDEwMy41IFEgNDYwIDk2IDQ1NyA5MyBRIDQ1NCA5MCA0NTQgODkuNSBRIDQ1NCA4OSA0NTAgODUuNSBRIDQ0NiA4MiA0NDYgODEuNSBRIDQ0NiA4MSA0MzYuNSA3NCBRIDQyNyA2NyA0MjIgNjQuNSBRIDQxNyA2MiA0MTQuNSA2MS41IFEgNDEyIDYxIDQxMC41IDYwIFEgNDA5IDU5IDQwNC41IDU3LjUgUSA0MDAgNTYgMzk4LjUgNTYgUSAzOTcgNTYgMzk0LjUgNTUgUSAzOTIgNTQgMzg5LjUgNTQgUSAzODcgNTQgMzg2LjUgNTMuNSBRIDM4NiA1MyAzODIgNTMgUSAzNzggNTMgMzc3LjUgNTIuNSBRIDM3NyA1MiAzNjggNTIgUSAzNTkgNTIgMzU4LjUgNTIuNSBRIDM1OCA1MyAzNTQgNTMgUSAzNTAgNTMgMzQ5LjUgNTMuNSBRIDM0OSA1NCAzNDYuNSA1NCBRIDM0NCA1NCAzNDMuNSA1NC41IFEgMzQzIDU1IDM0MS41IDU1IFEgMzQwIDU1IDMzOS41IDU1LjUgUSAzMzkgNTYgMzM3LjUgNTYgUSAzMzYgNTYgMzMxLjUgNTcuNSBRIDMyNyA1OSAzMTkuNSA2Mi41IFEgMzEyIDY2IDI5OS41IDc0LjUgUSAyODcgODMgMjg0IDg2IFEgMjgxIDg5IDI3OC41IDkwLjUgUSAyNzYgOTIgMjc1LjUgOTMgUSAyNzUgOTQgMjY3IDEwMC41IFEgMjU5IDEwNyAyNDkgMTE3IFEgMjM5IDEyNyAyMzkgMTI3LjUgUSAyMzkgMTI4IDIzNCAxMzIuNSBRIDIyOSAxMzcgMjI5IDEzOC41IFEgMjI5IDE0MCAyMzMuNSAxMzcgUSAyMzggMTM0IDI0MCAxMzIgUSAyNDIgMTMwIDI0NC41IDEyOSBRIDI0NyAxMjggMjQ4LjUgMTI2LjUgUSAyNTAgMTI1IDI1NC41IDEyMi41IFEgMjU5IDEyMCAyNjEuNSAxMTggUSAyNjQgMTE2IDI2NS41IDExNS41IFEgMjY3IDExNSAyNjkuNSAxMTMgUSAyNzIgMTExIDI4Mi41IDEwNiBRIDI5MyAxMDEgMjk0LjUgMTAxIFEgMjk2IDEwMSAzMDIgOTkgUSAzMDggOTcgMzE4IDk3IFEgMzI4IDk3IDMyOC41IDk3LjUgUSAzMjkgOTggMzMzIDk4LjUgUSAzMzcgOTkgMzQxLjUgMTAxIFEgMzQ2IDEwMyAzNDcgMTAzIFEgMzQ4IDEwMyAzNTcuNSAxMDggUSAzNjcgMTEzIDM3NS41IDExOS41IFEgMzg0IDEyNiAzOTQgMTM1LjUgUSA0MDQgMTQ1IDQwOS41IDE1MS41IFEgNDE1IDE1OCA0MjMuNSAxNzAgUSA0MzIgMTgyIDQzNS41IDE4OC41IFEgNDM5IDE5NSA0NDEgMTk3LjUgUSA0NDMgMjAwIDQ0My41IDIwMS41IFEgNDQ0IDIwMyA0NDUuNSAyMDQuNSBRIDQ0NyAyMDYgNDQ3LjUgMjA3IFEgNDQ4IDIwOCA0NDggMjEwIFEgNDQ4IDIxMiA0NDcuNSAyMTIuNSBRIDQ0NyAyMTMgNDQ0LjUgMjEzIFEgNDQyIDIxMyA0MzggMjExIFEgNDM0IDIwOSA0MzAgMjA2IFEgNDI2IDIwMyA0MjAgMTk3IFEgNDE0IDE5MSA0MDguNSAxODQgUSA0MDMgMTc3IDM3OS41IDE5MyBRIDM1NiAyMDkgMzM2LjUgMjIzLjUgUSAzMTcgMjM4IDMxMy41IDI0MCBRIDMxMCAyNDIgMzA4IDI0NCBRIDMwNiAyNDYgMzAyLjUgMjQ4IFEgMjk5IDI1MCAyOTIgMjU1LjUgUSAyODUgMjYxIDI2OC41IDI3Mi41IFEgMjUyIDI4NCAyNTEuNSAyODUgUSAyNTEgMjg2IDI0OSAyODYuNSBRIDI0NyAyODcgMjM1IDI5NS41IFEgMjIzIDMwNCAyMjEgMzA0LjUgUSAyMTkgMzA1IDIxNiAzMDcgUSAyMTMgMzA5IDIxMCAzMTAgUSAyMDcgMzExIDIwNSAzMTMgUSAyMDMgMzE1IDIwMCAzMTUuNSBRIDE5NyAzMTYgMTk2LjUgMzE2LjUgUSAxOTYgMzE3IDE5NCAzMTcgUSAxOTIgMzE3IDE4OSAzMTkgUSAxODYgMzIxIDE4MyAzMjEgUSAxODAgMzIxIDE3OC41IDMyMS41IFEgMTc3IDMyMiAxNzYuNSAzMjMuNSBRIDE3NiAzMjUgMTc4LjUgMzI2LjUgUSAxODEgMzI4IDE4MyAzMjguNSBRIDE4NSAzMjkgMTg2LjUgMzMwLjUgUSAxODggMzMyIDE5MiAzMzMgUSAxOTYgMzM0IDE5Ni41IDMzNSBRIDE5NyAzMzYgMTk5IDMzNyBRIDIwMSAzMzggMjAyLjUgMzM4IFEgMjA0IDMzOCAyMDUgMzM5IFEgMjA2IDM0MCAyMTEgMzQxIFEgMjE2IDM0MiAyMTggMzQzIFEgMjIwIDM0NCAyMjggMzQ1IFEgMjM2IDM0NiAyMzYuNSAzNDYuNSBRIDIzNyAzNDcgMjUwIDM0Ny41IFEgMjYzIDM0OCAyNjMuNSAzNDcuNSBRIDI2NCAzNDcgMjY5LjUgMzQ3IFEgMjc1IDM0NyAyNzUuNSAzNDYuNSBRIDI3NiAzNDYgMjgxLjUgMzQ1LjUgUSAyODcgMzQ1IDI4Ny41IDM0NC41IFEgMjg4IDM0NCAyOTMuNSAzNDMgUSAyOTkgMzQyIDMwMC41IDM0MSBRIDMwMiAzNDAgMzA3IDMzOC41IFEgMzEyIDMzNyAzMTkgMzMzLjUgUSAzMjYgMzMwIDMzMSAzMjYuNSBRIDMzNiAzMjMgMzM3LjUgMzIyLjUgUSAzMzkgMzIyIDM5NSAyODMuNSBRIDQ1MSAyNDUgNDUxIDI0NC41IFEgNDUxIDI0NCA0NTIgMjQzLjUgUSA0NTMgMjQzIDQ1NS41IDI0MCBRIDQ1OCAyMzcgNDU4LjUgMjM3IFEgNDU5IDIzNyA0NjMgMjMyIFEgNDY3IDIyNyA0NzIuNSAyMTcgUSA0NzggMjA3IDQ3OSAyMDQgUSA0ODAgMjAxIDQ4MCAxOTkuNSBRIDQ4MCAxOTggNDgxIDE5NiBRIDQ4MiAxOTQgNDgyIDE5Mi41IFEgNDgyIDE5MSA0ODIuNSAxOTAuNSBRIDQ4MyAxOTAgNDgzIDE4OCBRIDQ4MyAxODYgNDgzLjUgMTg1LjUgUSA0ODQgMTg1IDQ4NCAxODAgUSA0ODQgMTc1IDQ4NC41IDE3NC41IFEgNDg1IDE3NCA0ODQuNSAxNjMgUSA0ODQgMTUyIDQ4My41IDE1MS41IFEgNDgzIDE1MSA0ODIgMTQ0LjUgUSA0ODEgMTM4IDQ3OSAxMzIgUSA0NzcgMTI2IDQ3NiAxMjQuNSBRIDQ3NSAxMjMgNDc1IDEyMiBRIDQ3NSAxMjEgNDcyLjUgMTE2IFEgNDcwIDExMSA0NjUgMTAzLjUgWiIvPgogIDxwYXRoIGZpbGw9IiNGNEU2RDIiIGQ9Ik0gMzg2IDE2MC41IFEgMzg2IDE1OCAzODUgMTU2IFEgMzg0IDE1NCAzODMuNSAxNTQgUSAzODMgMTU0IDM3Mi41IDE0NCBRIDM2MiAxMzQgMzU4LjUgMTMyIFEgMzU1IDEzMCAzNTMuNSAxMzAgUSAzNTIgMTMwIDM0OSAxMjggUSAzNDYgMTI2IDM0MyAxMjUgUSAzNDAgMTI0IDMzMCAxMjQgUSAzMjAgMTI0IDMxOS41IDEyNC41IFEgMzE5IDEyNSAzMTcuNSAxMjUgUSAzMTYgMTI1IDMxNCAxMjYuNSBRIDMxMiAxMjggMzA5IDEyOCBRIDMwNiAxMjggMzA0LjUgMTI5LjUgUSAzMDMgMTMxIDMwMiAxMzEgUSAzMDEgMTMxIDMwMCAxMzIuNSBRIDI5OSAxMzQgMjk2IDEzNiBRIDI5MyAxMzggMjkxLjUgMTM4IFEgMjkwIDEzOCAyODggMTQwIFEgMjg2IDE0MiAyODUgMTQyIFEgMjg0IDE0MiAyODIuNSAxNDQgUSAyODEgMTQ2IDI3Ny41IDE0OCBRIDI3NCAxNTAgMjY5LjUgMTU0IFEgMjY1IDE1OCAyNjMuNSAxNTguNSBRIDI2MiAxNTkgMjU1LjUgMTYzLjUgUSAyNDkgMTY4IDI0Ni41IDE3MSBRIDI0NCAxNzQgMjQxLjUgMTc0LjUgUSAyMzkgMTc1IDIzMyAxODAgUSAyMjcgMTg1IDIyNS41IDE4NS41IFEgMjI0IDE4NiAyMTggMTkxIFEgMjEyIDE5NiAyMTAgMTk3IFEgMjA4IDE5OCAyMDcgMTk5LjUgUSAyMDYgMjAxIDIwMCAyMDQuNSBRIDE5NCAyMDggMTkzLjUgMjA5IFEgMTkzIDIxMCAxODkgMjEyLjUgUSAxODUgMjE1IDE4MiAyMTggUSAxNzkgMjIxIDE3OCAyMjEgUSAxNzcgMjIxIDE2OC41IDIyNyBRIDE2MCAyMzMgMTU3IDIzNiBRIDE1NCAyMzkgMTQ3IDI0My41IFEgMTQwIDI0OCAxMzkuNSAyNDkgUSAxMzkgMjUwIDEzNy41IDI1MC41IFEgMTM2IDI1MSAxMzQuNSAyNTMgUSAxMzMgMjU1IDEzNS41IDI1OC41IFEgMTM4IDI2MiAxNDAuNSAyNjIuNSBRIDE0MyAyNjMgMTQ0IDI2NCBRIDE0NSAyNjUgMTQ2LjUgMjY1LjUgUSAxNDggMjY2IDE0OC41IDI2NyBRIDE0OSAyNjggMTUwIDI2OCBRIDE1MSAyNjggMTU0IDI3MCBRIDE1NyAyNzIgMTYyIDI3MyBRIDE2NyAyNzQgMTY4IDI3NSBRIDE2OSAyNzYgMTcwLjUgMjc2IFEgMTcyIDI3NiAxNzQgMjc3IFEgMTc2IDI3OCAxOTAgMjc4IFEgMjA0IDI3OCAyMDQuNSAyNzcuNSBRIDIwNSAyNzcgMjA4LjUgMjc2LjUgUSAyMTIgMjc2IDIxMi41IDI3NSBRIDIxMyAyNzQgMjE1IDI3NCBRIDIxNyAyNzQgMjE4IDI3MyBRIDIxOSAyNzIgMjIyLjUgMjcxLjUgUSAyMjYgMjcxIDIyOSAyNjkuNSBRIDIzMiAyNjggMjMyLjUgMjY3IFEgMjMzIDI2NiAyMzQuNSAyNjYgUSAyMzYgMjY2IDIzNyAyNjUuNSBRIDIzOCAyNjUgMjM4LjUgMjY0IFEgMjM5IDI2MyAyNDEgMjYyLjUgUSAyNDMgMjYyIDI0MyAyNjEuNSBRIDI0MyAyNjEgMjQ0LjUgMjYwLjUgUSAyNDYgMjYwIDI0NyAyNTguNSBRIDI0OCAyNTcgMjQ5IDI1Ni41IFEgMjUwIDI1NiAyNTIgMjU2IFEgMjU0IDI1NiAyNTUgMjU0LjUgUSAyNTYgMjUzIDI1Ny41IDI1MyBRIDI1OSAyNTMgMjYzLjUgMjQ5LjUgUSAyNjggMjQ2IDI3MCAyNDUuNSBRIDI3MiAyNDUgMjczLjUgMjQzIFEgMjc1IDI0MSAyNzggMjM5IFEgMjgxIDIzNyAyODIgMjM3IFEgMjgzIDIzNyAyOTIgMjI5LjUgUSAzMDEgMjIyIDMwMyAyMjEuNSBRIDMwNSAyMjEgMzIxIDIwOSBRIDMzNyAxOTcgMzM4IDE5NyBRIDMzOSAxOTcgMzQwIDE5NS41IFEgMzQxIDE5NCAzNDMuNSAxOTIgUSAzNDYgMTkwIDM0OCAxODkuNSBRIDM1MCAxODkgMzUxIDE4Ny41IFEgMzUyIDE4NiAzNTQuNSAxODUgUSAzNTcgMTg0IDM1OC41IDE4Mi41IFEgMzYwIDE4MSAzNjMuNSAxNzkgUSAzNjcgMTc3IDM2OSAxNzUgUSAzNzEgMTczIDM3MiAxNzMgUSAzNzMgMTczIDM3NC41IDE3MSBRIDM3NiAxNjkgMzgwIDE2NyBRIDM4NCAxNjUgMzg1IDE2NCBRIDM4NiAxNjMgMzg2IDE2MC41IFoiLz4KPC9zdmc+Cg==" alt="">
+    <div class="brand-copy">
+      <span class="brand-name">Cere<em>Presence</em></span>
+      <small>Attend · Connect · Grow</small>
+    </div>
+  </div>`;
+}
+
+// Percentage is based on recorded statuses, not inferred absences.
+function attendanceRate(rows) {
+  const c = counts(rows);
+  return rows.length ? Math.round((c.hadir + c.terlambat) / rows.length * 100) : null;
+}
+
+function rateCard(rows) {
+  const rate = attendanceRate(rows);
+  return `<section class="card rate-card">
+    <h2>Persentase kehadiran tercatat</h2>
+    <strong>${rate === null ? '—' : rate + '%'}</strong>
+    <div class="rate-track" aria-hidden="true"><span style="width:${rate ?? 0}%"></span></div>
+    <p class="muted">Hadir + terlambat dibanding semua catatan pada periode ini. Hari tanpa catatan tidak dihitung.</p>
+  </section>`;
+}
+
+function journalReminder(rows, journals, currentDay = day()) {
+  const filled = new Set(journals.map(j => `${j.uid}_${j.tanggal}`));
+  return rows.filter(a => a.tanggal <= currentDay && ['hadir', 'terlambat'].includes(a.status) && !filled.has(`${a.uid}_${a.tanggal}`));
+}
+
+function calendar(month, rows, config) {
+  const [first, last] = monthRange(month);
+  const offset = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const today = day();
+  const byDate = new Map(rows.map(row => [row.tanggal, row]));
+  const cells = Array.from({ length: offset }, () => '<div aria-hidden="true"></div>');
+  for (let i = 1; i <= Number(last.slice(8)); i++) {
+    const date = `${month}-${String(i).padStart(2, '0')}`;
+    const status = byDate.get(date)?.status;
+    const off = config && !isWorkDate(date, config);
+    const label = `${fmtDate(date)}: ${status || (off ? 'Di luar jadwal' : 'Belum ada catatan')}`;
+    cells.push(`<div class="calendar-day ${off ? 'off' : ''} ${date === today ? 'today' : ''}" aria-label="${esc(label)}" title="${esc(label)}">
+      <strong>${i}</strong>${status ? `<span class="pill ${esc(status)}">${esc(status)}</span>` : ''}
+    </div>`);
+  }
+  return `<section class="card">
+    <div class="card-head"><h2>Kalender kehadiran</h2><span class="muted">${esc(month)}</span></div>
+    <div class="calendar-grid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(d => `<div class="calendar-label">${d}</div>`).join('')}${cells.join('')}</div>
+    <p class="note spaced">Tanggal kosong berarti belum ada catatan, bukan otomatis alfa.</p>
+  </section>`;
+}
+
+// Keep table semantics and attach labels for stacked mobile rows.
+function labelTables(root) {
+  for (const table of root.querySelectorAll('table')) {
+    const labels = Array.from(table.querySelectorAll('thead th'), th => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      Array.from(row.cells).forEach((cell, i) => { cell.dataset.label = labels[i] || ''; });
+    }
+  }
+}
+
+  window.icon = icon;
+  window.brand = brand;
+  window.attendanceRate = attendanceRate;
+  window.rateCard = rateCard;
+  window.journalReminder = journalReminder;
+  window.calendar = calendar;
+  window.labelTables = labelTables;
+})();
+(async () => {
+// Theme preferences use the existing Firestore {mode, accent} schema.
+// Derived surfaces are computed locally; never store CSS or HTML in preferences.
+const defaultTheme = { mode: 'light', accent: '#171717' };
+
+function normalizeTheme(value) {
+  return {
+    mode: value?.mode === 'dark' ? 'dark' : 'light',
+    accent: /^#[0-9a-f]{6}$/i.test(value?.accent || '') ? value.accent.toLowerCase() : defaultTheme.accent
+  };
+}
+
+const rgb = hex => hex.slice(1).match(/../g).map(part => parseInt(part, 16));
+function mix(base, tint, amount) {
+  const b = rgb(base), t = rgb(tint);
+  return '#' + b.map((v, i) => Math.round(v + (t[i] - v) * amount).toString(16).padStart(2, '0')).join('');
+}
+function luminance(hex) {
+  const [r, g, b] = rgb(hex).map(n => n / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b;
+}
+function contrastRatio(a, b) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+}
+function contrastText(hex) {
+  return contrastRatio('#000000', hex) >= contrastRatio('#ffffff', hex) ? '#000000' : '#ffffff';
+}
+function readable(candidate, surfaces, fallback) {
+  for (let i = 0; i <= 10; i++) {
+    const next = mix(candidate, fallback, i / 10);
+    if (surfaces.every(surface => contrastRatio(next, surface) >= 4.5)) return next;
+  }
+  return fallback;
+}
+
+function themePalette(value) {
+  const { mode, accent } = normalizeTheme(value);
+  const dark = mode === 'dark';
+  const monochrome = accent === defaultTheme.accent;
+  const tint = monochrome ? (dark ? '#929292' : '#716e69') : accent;
+  const background = mix(dark ? '#171717' : '#e9e7e3', tint, dark ? .08 : .13);
+  const surface = mix(dark ? '#242424' : '#f3f1ed', tint, dark ? .10 : .10);
+  const panel = mix(dark ? '#252525' : '#e2dfda', tint, dark ? .19 : .20);
+  const subtle = mix(dark ? '#303030' : '#e0ddd8', tint, .15);
+  const input = mix(dark ? '#1d1d1d' : '#eeebe6', tint, .09);
+  const surfaces = [background, surface, panel, subtle, input];
+  const fallback = dark ? '#f0eeea' : '#1c1c1c';
+  const ink = readable(dark ? '#dfdfdb' : '#242424', surfaces, fallback);
+  const muted = readable(dark ? '#b8b8b4' : '#62605b', surfaces, fallback);
+  const action = monochrome && dark ? '#d2d1cd' : accent;
+  const accentInk = readable(action, surfaces, fallback);
+  return {
+    background, surface, panel, subtle, input,
+    text: ink, muted, 'panel-ink': ink, accent: action,
+    'accent-ink': accentInk, 'on-accent': contrastText(action),
+    border: mix(panel, ink, dark ? .24 : .19), focus: accentInk,
+    danger: '#843844', 'on-danger': '#fff1ee'
+  };
+}
+
+function applyTheme(value) {
+  const theme = normalizeTheme(value);
+  const root = document.documentElement;
+  root.dataset.theme = theme.mode;
+  const palette = themePalette(theme);
+  for (const [key, color] of Object.entries(palette)) root.style.setProperty(`--${key}`, color);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette.background);
+  return theme;
+}
+
+  window.normalizeTheme = normalizeTheme;
+  window.mix = mix;
+  window.luminance = luminance;
+  window.contrastRatio = contrastRatio;
+  window.contrastText = contrastText;
+  window.themePalette = themePalette;
+  window.applyTheme = applyTheme;
+  window.defaultTheme = defaultTheme;
+})();
+(async () => {
+// Layout helpers. The editable templates live in index.html.
+function fillTemplate(id, slots = {}) {
+  const fragment = document.getElementById(id).content.cloneNode(true);
+  for (const node of fragment.querySelectorAll('[data-slot]')) {
+    const value = slots[node.dataset.slot];
+    if (value !== undefined) node.innerHTML = value;
+  }
+  return fragment;
+}
+
+function templateMarkup(id) {
+  return document.getElementById(id).innerHTML;
+}
+
+function typewriter(node) {
+  if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const phrase = node.textContent;
+  if (!phrase) return;
+  node.setAttribute('aria-label', phrase);
+  node.textContent = '';
+  let index = 0;
+  const interval = setInterval(() => {
+    if (!node.isConnected) return clearInterval(interval);
+    node.textContent = phrase.slice(0, ++index);
+    if (index >= phrase.length) clearInterval(interval);
+  }, 135);
+}
+
+function evaluationCard(note, name, editButton = '') {
+  return `<article class="card evaluation">
+    <div class="card-head"><div><p class="eyebrow">EVALUASI BULANAN</p><h2>${esc(name)}</h2></div>${editButton}</div>
+    ${note ? `<div class="score-line"><strong>${esc(note.score)}</strong><span>/ 100 · ${esc(note.month)}</span></div>
+    <div class="rate-track"><span style="width:${Math.max(0, Math.min(100, Number(note.score) || 0))}%"></span></div>
+    <h3 class="spaced">Target pembinaan</h3><p class="journal-text">${esc(note.target)}</p>
+    <h3>Evaluasi dan saran</h3><p class="journal-text">${esc(note.feedback)}</p>
+    <p class="note">Instruktur: ${esc(note.instructorName || '—')}</p>` : '<p class="muted">Belum ada evaluasi untuk periode ini.</p>'}
+  </article>`;
+}
+
+// Ordinary forms do not retain drafts. Browser autofill can override this hint.
+function prepareForms(container) {
+    for (const form of container.querySelectorAll('form')) form.autocomplete = 'off';
+    for (const input of container.querySelectorAll('input, textarea')) {
+        if (['text', 'search', 'email', 'password', 'number', 'textarea'].includes(input.type)) input.autocomplete = 'off';
+    }
+}
+
+// Release-to-select: a pointer previews a tab, while keyboard clicks remain native.
+let navObservers = [];
+function bindSlidingNav(root, navigate) {
+    navObservers.forEach(observer => observer.disconnect());
+    navObservers = [];
+    for (const bar of root.querySelectorAll('.nav, .bottom-nav')) {
+        let drag = null, frame = 0;
+        const buttons = [...bar.querySelectorAll('button[data-act^="nav:"]')];
+        const indicator = document.createElement('span');
+        indicator.className = 'nav-glider';
+        indicator.setAttribute('aria-hidden', 'true');
+        bar.prepend(indicator);
+        const current = buttons.find(b => b.hasAttribute('aria-current'));
+        const position = button => {
+            if (!button) { indicator.hidden = true; return; }
+            indicator.hidden = false;
+            indicator.style.width = `${button.offsetWidth}px`;
+            indicator.style.height = `${button.offsetHeight}px`;
+            indicator.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
+        };
+        const hit = (x, y) => {
+            const bounds = bar.getBoundingClientRect();
+            if (x < bounds.left || x > bounds.right || y < bounds.top - 12 || y > bounds.bottom + 12) return null;
+            return buttons.find(b => { const r = b.getBoundingClientRect(); return !b.disabled && x >= r.left && x <= r.right; }) || null;
+        };
+        const preview = button => {
+            buttons.forEach(b => b.classList.toggle('nav-preview', b === button));
+            position(button || current);
+        };
+        const stop = () => {
+            if (!drag) return;
+            const id = drag.id;
+            drag = null;
+            cancelAnimationFrame(frame);
+            delete bar.dataset.dragging;
+            buttons.forEach(b => b.classList.remove('nav-preview'));
+            position(current);
+            if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
+        };
+        const edgeScroll = () => {
+            if (!drag || !bar.isConnected) { stop(); return; }
+            const r = bar.getBoundingClientRect();
+            const x = drag.x;
+            if (drag.y >= r.top - 12 && drag.y <= r.bottom + 12) {
+                const speed = x < r.left + 30 ? -Math.min(12, (r.left + 30 - x) / 3) : x > r.right - 30 ? Math.min(12, (x - r.right + 30) / 3) : 0;
+                if (speed) { bar.scrollLeft += speed; preview(hit(x, drag.y)); }
+            }
+            frame = requestAnimationFrame(edgeScroll);
+        };
+        position(current);
+        bar.addEventListener('pointerdown', e => {
+            const b = e.target.closest('button[data-act^="nav:"]');
+            if (!b || b.disabled || drag || !e.isPrimary || e.button !== 0) return;
+            drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            bar.dataset.dragging = 'true';
+            bar.setPointerCapture(e.pointerId);
+            preview(b);
+            frame = requestAnimationFrame(edgeScroll);
+        });
+        bar.addEventListener('pointermove', e => {
+            if (drag?.id !== e.pointerId) return;
+            drag.x = e.clientX; drag.y = e.clientY;
+            preview(hit(drag.x, drag.y));
+        });
+        bar.addEventListener('pointerup', e => {
+            if (drag?.id !== e.pointerId) return;
+            const selected = hit(e.clientX, e.clientY);
+            stop();
+            if (selected) navigate(selected.dataset.act.slice(4));
+        });
+        bar.addEventListener('pointercancel', stop);
+        bar.addEventListener('lostpointercapture', stop);
+        bar.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
+        // Prevent a pointer's subsequent click from committing twice. Keyboard/AT clicks have detail 0.
+        bar.addEventListener('click', e => { if (e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, true);
+        const observer = new ResizeObserver(() => { if (!drag && bar.isConnected) position(current); });
+        observer.observe(bar);
+        navObservers.push(observer);
+    }
+}
+
+  window.fillTemplate = fillTemplate;
+  window.templateMarkup = templateMarkup;
+  window.typewriter = typewriter;
+  window.evaluationCard = evaluationCard;
+  window.prepareForms = prepareForms;
+  window.bindSlidingNav = bindSlidingNav;
+})();
+(async () => {
+const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
+let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
+let cohortFilter = "", renderedView = "", currentTheme = { ...defaultTheme }, accountSearch = "";
+const cap = s => String(s || '').replace(/^./, c => c.toUpperCase());
+const pill = s => `<span class="pill ${esc(s)}">${esc(s === 'perbaikan' ? 'Perlu perbaikan' : cap(s))}</span>`;
+const btn = (label, act, cls = '', extra = '') => `<button type="button" class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
+const field = (name, label, value = '', type = 'text', extra = '') => `<label class="field">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
+const heading = (k, t, sub, right = '') => `<div class="heading">
+      <div>
+      <div class="eyebrow">${k}</div>
+      <h1>${t}</h1>
+      <p class="muted">${sub}</p>
+      </div>${right}</div>`;
+const empty = (s = 'Belum ada data.') => `<p class="empty">${s}</p>`;
+function toast(s, e = false) {
+    clearTimeout(toastTimer);
+    let t = $('#toast');
+    t.textContent = s;
+    t.className = 'show' + (e ? ' err' : '');
+    toastTimer = setTimeout(() => {
+        t.className = '';
+        t.textContent = '';
+    }, 6000);
+}
+function showError(e) {
+    const code = e?.code || '';
+    toast(code.includes('permission-denied') ? 'Akses ditolak atau waktu/jadwal tidak cocok. Periksa koneksi, tanggal, jadwal dan hak akses.' : code.startsWith('auth/') ? 'Login atau permintaan akun gagal. Periksa data dan koneksi.' : e.message || String(e), true);
+}
+async function run(fn) {
+    if (busy)
+        return;
+    busy = true;
+    const controls = Array.from(document.querySelectorAll('[data-act],form button[type=submit]')).filter(x => !x.disabled);
+    controls.forEach(x => x.disabled = true);
+    try {
+        await fn();
+    }
+    catch (e) {
+        showError(e);
+    }
+    finally {
+        busy = false;
+        controls.forEach(x => x.disabled = false);
+        if (me) {
+            if (!modal.open) {
+                document.activeElement?.blur();
+                await refresh();
+            }
+        }
+        else if (!root.querySelector("#login-form"))
+            loginScreen();
+    }
+}
+function loginScreen() {
+    const animate = renderedView !== 'login';
+    renderedView = 'login';
+    applyTheme(defaultTheme);
+    const auth = store?.mode === 'firebase' ? templateMarkup('auth-form-template') :
+        store?.mode === 'demo' ? `<div class="banner">MODE DEMO · Data lokal, bukan presensi resmi.</div>
+        <div class="form spaced">${roles.map(r => btn('Masuk sebagai ' + cap(r), 'login:' + r, r === 'siswa' ? '' : 'secondary')).join('')}</div>` :
+        '<div class="subtle">Firebase belum dikonfigurasi atau gagal dimuat. Periksa konfigurasi dan koneksi.</div>';
+    root.replaceChildren(fillTemplate('login-template', { brand: brand(), auth, error: err ? `<div class="error">${esc(err)}</div>` : '' }));
+    prepareForms(root);
+    if (animate) {
+        root.querySelector('.login-card')?.classList.add('view-enter');
+        typewriter(root.querySelector('.type-line'));
+    }
+}
+function menus() {
+    const common = [['home', me.role === 'siswa' ? 'Beranda' : me.role === 'instruktur' ? 'Ruang PKL' : 'Dashboard'],
+        ['attendance', 'Presensi'], ['journal', 'Jurnal'], ['report', 'Rekap'], ['mentoring', 'Pembinaan']];
+    if (me.role === 'admin') common.push(['users', 'Akun'], ['settings', 'Atur']);
+    return common;
+}
+function canReview() { return ['admin', 'pembimbing'].includes(me?.role); }
+const nav = () => menus().map(([id, t]) => `<button data-act="nav:${id}" ${view === id ? 'aria-current="page"' : ''}><span class="symbol" aria-hidden="true">${icon(id)}</span><span>${t}</span></button>`).join('');
+const nameOf = uid => data.users.find(u => u.id === uid)?.nama || uid;
+const sorted = rs => [...rs].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || String(a.uid).localeCompare(String(b.uid)));
+const own = () => me.role === 'siswa';
+const matchesCohort = row => !cohortFilter || row.angkatan === cohortFilter;
+const matchingJournals = () => sorted(data.journals.filter(j => matchesCohort(j) && (!studentFilter || j.uid === studentFilter)));
+const filtered = () => sorted(data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter) && (!statusFilter || a.status === statusFilter)));
+function render() {
+    if (!me) {
+        loginScreen();
+        return;
+    }
+    if (!data)
+        return;
+    const animate = renderedView !== view;
+    renderedView = view;
+    const focus = document.activeElement;
+    const focusId = focus?.id;
+    const navAction = focus?.dataset?.act;
+    const navParent = focus?.closest(".bottom-nav") ? ".bottom-nav" : ".nav";
+    const oldNavScroll = ['.nav', '.bottom-nav'].map(selector => root.querySelector(selector)?.scrollLeft || 0);
+    const page = ({ home, attendance, journal: journals, report, users, settings, mentoring, appearance }[view] || home)();
+    const status = store.mode === 'demo' ? 'Demo lokal' : !navigator.onLine ? 'Offline' : data.synced ? (me.role === 'instruktur' ? 'Data server' : '● Sinkron') : 'Belum sinkron';
+    const banners = [
+        store.mode === 'demo' ? '<div class="banner no-print">Mode demo · Data simulasi.</div>' : '',
+        err ? `<div class="error">${esc(err)}</div>` : '',
+        store.mode === 'firebase' && !data.synced ? '<div class="banner">Data belum dikonfirmasi server.</div>' : '',
+        !data.settings ? '<div class="banner">Jadwal PKL belum tersedia.</div>' : ''
+    ].filter(Boolean).join('');
+    const person = `<span class="pill" role="status">${status}</span><span class="avatar">${esc(me.nama.slice(0,1).toUpperCase())}</span>
+        <span class="profile-name">${esc(me.nama)}<small>${esc(cap(me.role))}</small></span>
+        ${btn('Tema', 'nav:appearance', 'secondary small', view === 'appearance' ? 'aria-current="page"' : '')}${btn('Keluar', 'logout', 'secondary small')}`;
+    root.replaceChildren(fillTemplate('workspace-template', { brand: brand(), person, role: esc(cap(me.role)), nav: nav(),
+        crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page }));
+    root.querySelector('.page').dataset.page = view;
+    ['.nav', '.bottom-nav'].forEach((selector, i) => { const bar = root.querySelector(selector); if (bar) bar.scrollLeft = oldNavScroll[i]; });
+    bindSlidingNav(root, navigate);
+    prepareForms(root);
+    if (view === 'appearance') {
+        const form = $('#theme-form');
+        form.elements.mode.value = currentTheme.mode;
+        form.elements.accent.value = currentTheme.accent;
+    }
+    if (view === 'users') {
+        $('#account-search').value = accountSearch;
+        filterAccounts();
+    }
+    labelTables(root);
+    if (animate)
+        root.querySelector(".page")?.classList.add("view-enter");
+    if (focusId && ["account-search", "month", "studentFilter", "statusFilter", "journalFilter", "cohortFilter"].includes(focusId))
+        document.getElementById(focusId)?.focus({ preventScroll: true });
+    else if (navAction?.startsWith("nav:"))
+        Array.from(root.querySelectorAll(navParent + " button")).find(b => b.dataset.act === navAction)?.focus({ preventScroll: true });
+    updateClock();
+}
+function updateClock() {
+    let el = $('#live-clock');
+    if (el)
+        el.textContent = hm();
+}
+async function refresh() {
+    if (!me || !store)
+        return;
+    let seq = ++refreshSeq;
+    try {
+        let d = await store.read();
+        if (seq !== refreshSeq || !me)
+            return;
+        data = d;
+        if (!modal.open && !busy && !root.querySelector('[data-dragging], form :focus, #account-search:focus') && !(view === 'appearance' && root.querySelector('#theme-form')))
+            render();
+    }
+    catch (e) {
+        err = e.message;
+        render();
+    }
+}
+function watch() {
+    unsub?.();
+    err = '';
+    unsub = store.watch(ok => { if (ok === true) err = ''; refresh(); }, month, e => {
+        err = e.code === 'failed-precondition' ? 'Indeks Firestore belum siap. Tunggu indeks selesai dibuat.' : 'Data gagal dimuat: ' + (e.code || e.message);
+        refresh();
+    });
+}
+async function enter(u) {
+    me = u;
+    currentTheme = { ...defaultTheme };
+    try { currentTheme = normalizeTheme(await store.themeRead()); }
+    catch { toast('Tema tersimpan belum dapat dimuat.', true); }
+    applyTheme(currentTheme);
+    accountSearch = '';
+    view = 'home';
+    month = day().slice(0, 7);
+    studentFilter = statusFilter = journalFilter = cohortFilter = '';
+    watch();
+    await refresh();
+}
+function previewTheme() {
+    const form = $('#theme-form');
+    if (form) applyTheme({ mode: form.elements.mode.value, accent: form.elements.accent.value });
+}
+root.addEventListener('input', e => {
+    if (e.target.id === 'account-search') { accountSearch = e.target.value; filterAccounts(); }
+    if (e.target.closest('#theme-form')) previewTheme();
+});
+function navigate(v) {
+    if (view === 'appearance' && v !== 'appearance') applyTheme(currentTheme);
+    if (v !== 'appearance' && !menus().some(m => m[0] === v))
+        return;
+    if (view === v) return;
+    view = v;
+    accountSearch = '';
+    if (v === 'home' && month !== day().slice(0, 7)) {
+        month = day().slice(0, 7);
+        watch();
+    }
+    render();
+    window.scrollTo(0, 0);
+}
+function stats(items) {
+    return `<div class="cards stat-ledger">${items.map(([name, n, desc]) => `<section class="stat">
+      <div class="muted"><i class="dot"></i>${name}</div><strong>${n}</strong>
+      <p class="muted">${desc}</p>
+      </section>`).join('')}</div>`;
+}
+function table(rows, limit = Infinity) {
+    return rows.length ? `<div class="table-wrap">
+      <table>
+      <thead>
+      <tr>${own() ? '' : '<th>Siswa</th>'}<th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th><th>Keterangan</th>
+      </tr>
+      </thead>
+      <tbody>${rows.slice(0, limit).map(a => `<tr>${own() ? '' : `<td>${esc(nameOf(a.uid))}</td>`}<td>${fmtDate(a.tanggal)}</td><td>${clock(a.checkIn)}</td><td>${clock(a.checkOut)}</td><td>${pill(a.status)}</td><td>${esc(a.keterangan || '—')}</td>
+      </tr>`).join('')}</tbody>
+      </table>
+      </div>` : empty('Belum ada catatan presensi.');
+}
+function chart(rows) {
+    let today = day(), days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).filter(d => d.startsWith(month));
+    let vals = days.map(d => rows.filter(a => a.tanggal === d && ['hadir', 'terlambat'].includes(a.status)).length), max = Math.max(1, ...vals);
+    return `<div class="chart" role="img" aria-label="Grafik hadir dan terlambat: ${days.map((d, i) => d + ' ' + vals[i]).join(', ')}">${days.map((d, i) => `<div class="bar-col"><span class="bar-value">${vals[i]}</span>
+      <div class="bar" style="height:${Math.max(2, vals[i] / max * 77)}%">
+      </div><span>${d.slice(8)}</span>
+      </div>`).join('')}</div>`;
+}
+function home() {
+    if (me.role === 'instruktur') return instructorHome();
+    let today = day(), rows = sorted(data.attendance), now = rows.filter(a => a.tanggal === today), c = counts(own() ? rows : now), pending = data.journals.filter(j => j.statusPersetujuan === 'menunggu').length, cur = now.find(a => a.uid === me.id), cfg = data.settings, work = cfg && isWorkDate(today, cfg), disabled = !work || store.mode === 'firebase' && (!navigator.onLine || !data.synced) ? 'disabled' : '';
+    if (own())
+        return heading('Beranda siswa', `Halo, ${esc(me.nama.split(' ')[0])}.`, 'Catat perjalananmu, satu hari pada satu waktu.') + studentReminder(rows) + `<div class="two">
+      <section class="card hero">
+      <div class="eyebrow">Presensi hari ini · ${fmtDate(today)}</div>
+      <div class="clock" id="live-clock">${hm()}</div>
+      <p class="muted">WIB · jam perangkat sebagai tampilan${store.mode === 'firebase' ? '; waktu presensi divalidasi server' : ''}</p>
+      <div>${cur ? pill(cur.status) : '<span class="pill">Belum check-in</span>'}</div>
+      <p>${cur ? 'Masuk ' + clock(cur.checkIn) + ' · Pulang ' + clock(cur.checkOut) : work ? 'Siap mencatat kehadiran?' : 'Di luar hari kerja / periode PKL.'}</p>
+      <div class="actions">${!cur ? btn('Check-in sekarang', 'checkin', '', disabled) + btn('Izin', 'leave:izin', 'secondary', disabled) + btn('Sakit', 'leave:sakit', 'secondary', disabled) : cur.checkIn && !cur.checkOut ? btn('Check-out sekarang', 'checkout', '', disabled) : '<span>Presensi hari ini sudah tercatat.</span>'}</div>
+      </section>
+      <section class="card">
+      <div class="card-head">
+      <h2>Jadwal PKL</h2><span class="pill">WIB</span>
+      </div>
+      <div class="list">${[['Jam masuk', cfg?.jamMasuk], ['Batas terlambat', cfg?.batasTerlambat], ['Jam pulang', cfg?.jamPulang], ['Tempat PKL', me.tempatPKL]].map(([k, v]) => `<div class="list-row"><span class="muted">${k}</span><strong>${esc(v || '—')}</strong>
+      </div>`).join('')}</div>
+      </section>
+      </div>` + stats([['Hadir', c.hadir, 'Bulan berjalan'], ['Terlambat', c.terlambat, 'Bulan berjalan'], ['Izin / sakit', c.izin + c.sakit, 'Bulan berjalan'], ['Jurnal menunggu', pending, 'Bulan berjalan']]) + rateCard(rows) + `<section class="card">
+      <div class="card-head">
+      <h2>Riwayat terbaru</h2>${btn('Lihat semua', 'nav:attendance', 'secondary small')}</div>${table(rows, 5)}</section>`;
+    return heading('Monitoring PKL / Ikhtisar', 'Dashboard kehadiran', fmtDate(today) + ' · data bulan berjalan', btn('Buka rekap', 'nav:report', 'secondary')) + stats([['Hadir hari ini', c.hadir, 'Tepat waktu'], ['Terlambat', c.terlambat, 'Hari ini'], ['Izin / sakit', c.izin + c.sakit, 'Hari ini'], ['Jurnal menunggu', pending, 'Bulan berjalan']]) + rateCard(rows) + `<div class="two">
+      <section class="card">
+      <div class="card-head">
+      <h2>Kehadiran 7 hari</h2><span class="pill">Bulan ini</span>
+      </div>
+      <p class="muted">Hadir + terlambat · jumlah catatan</p>${chart(rows)}</section>
+      <section class="card">
+      <div class="card-head">
+      <h2>Check-in hari ini</h2><span class="pill live">${store.mode === 'demo' ? 'Demo' : data.synced && navigator.onLine ? 'Real-time' : 'Belum sinkron'}</span>
+      </div>${now.some(a => a.checkIn) ? `<div class="list">${now.filter(a => a.checkIn).sort((a, b) => clock(b.checkIn).localeCompare(clock(a.checkIn))).slice(0, 8).map(a => `<div class="list-row">
+      <div><strong>${esc(nameOf(a.uid))}</strong>
+      <p class="muted">${clock(a.checkIn)}</p>
+      </div>${pill(a.status)}</div>`).join('')}</div>` : empty('Belum ada presensi hari ini.')}</section>
+      </div>
+      <section class="card">
+      <div class="card-head">
+      <h2>Jurnal perlu ditinjau</h2>${btn('Buka jurnal', 'nav:journal', 'secondary small')}</div>${data.journals.filter(j => j.statusPersetujuan === 'menunggu').slice(0, 4).map(j => `<div class="list-row">
+      <div><strong>${esc(j.judul)}</strong>
+      <p class="muted">${esc(nameOf(j.uid))} · ${fmtDate(j.tanggal)}</p>
+      </div>${pill(j.statusPersetujuan)}</div>`).join('') || empty('Tidak ada jurnal menunggu.')}</section>`;
+}
+function studentReminder(rows) {
+    const missing = journalReminder(rows, data.journals);
+    if (!missing.length || (store.mode === 'firebase' && !data.synced))
+        return '';
+    return `<section class="card reminder no-print">
+      <div>
+      <h2>Jurnal belum diisi</h2>
+      <p>${missing.length} tanggal kehadiran bulan ini belum memiliki jurnal.</p>
+      </div>${btn('Buka jurnal', 'nav:journal', 'secondary')}</section>`;
+}
+function filters(withStatus = true) {
+    return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : ''}</div>`;
+}
+function attendance() {
+    return heading('Presensi', 'Riwayat kehadiran', 'Catatan kehadiran berdasarkan bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
+      </section>` + (own() || studentFilter ? calendar(month, data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter)), data.settings) : '');
+}
+function photo(j) {
+    return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(j.fotoBukti || '') ? `<img class="evidence" src="${esc(j.fotoBukti)}" alt="Foto bukti kegiatan" loading="lazy">` : '';
+}
+function journalList(rs, controls = true) {
+    return rs.length ? rs.map(j => `<article class="card">
+      <div class="card-head">
+      <div>
+      <h2>${esc(j.judul)}</h2>
+      <p class="muted">${own() ? '' : esc(nameOf(j.uid)) + ' · '}${fmtDate(j.tanggal)}</p>
+      </div>${pill(j.statusPersetujuan)}</div>
+      <p class="journal-text">${esc(j.uraian)}</p>${photo(j)}${j.catatanPembimbing ? `<div class="subtle">Catatan pembimbing: ${esc(j.catatanPembimbing)}</div>` : ''}${controls ? `<div class="actions spaced no-print">${own() && j.statusPersetujuan !== 'disetujui' ? btn('Ubah jurnal', 'editj:' + esc(j.id), 'secondary') : canReview() && j.statusPersetujuan === 'menunggu' ? btn('Setujui / tinjau', 'review:' + esc(j.id)) : ''}</div>` : ''}</article>`).join('') : empty('Belum ada jurnal.');
+}
+function journals() {
+    let rs = matchingJournals().filter(j => !journalFilter || j.statusPersetujuan === journalFilter);
+    return heading('Catatan harian', 'Jurnal kegiatan', 'Dokumentasikan pekerjaan dan dapatkan persetujuan pembimbing.', own() ? btn('＋ Tulis jurnal', 'newj') : '') + `<section class="card">${filters(false)}<div class="filter spaced"><label for="journalFilter">Persetujuan</label><select id="journalFilter"><option value="">Semua</option>${['menunggu', 'disetujui', 'perbaikan'].map(s => `<option value="${s}" ${journalFilter === s ? 'selected' : ''}>${cap(s)}</option>`).join('')}</select>
+      </div>
+      </section>` + journalList(rs);
+}
+function report() {
+    let rs = filtered(), js = matchingJournals(), c = counts(rs);
+    return heading('Dokumentasi', 'Rekap bulanan', 'Rekap presensi dan jurnal berdasarkan pilihan bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter angkatan dan siswa berlaku untuk presensi dan jurnal; status hanya untuk presensi.</p>
+      </section>
+      <p class="print-only">${store.mode === 'demo' ? 'SIMULASI — ' : !data.synced ? 'BELUM DIKONFIRMASI SERVER — ' : ''}Periode ${month} · ${esc(studentFilter ? nameOf(studentFilter) : own() ? me.nama : 'Semua siswa')} · ${fmtDate(day())}${cohortFilter ? ' · Angkatan ' + esc(cohortFilter) : ''}</p>
+      <div class="report-summary">${statuses.map(s => `<div class="card">${pill(s)}<strong>${c[s]}</strong>
+      </div>`).join('')}</div>${rateCard(rs)}<section class="card">
+      <div class="card-head">
+      <h2>Rekap kehadiran</h2><span class="muted">${rs.length} catatan</span>
+      </div>${table(rs)}</section>
+      <h2>Jurnal kegiatan</h2>${journalList(js, false)}`;
+}
+function users() {
+    if (me.role !== 'admin') return '';
+    const active = data.users.filter(u => u.aktif && !u.dihapus).length;
+    return heading('Administrasi / 01', 'Direktori akun', 'Daftarkan UID dari Firebase dan kelola profil pengguna.', btn('＋ Daftar profil', 'newu')) +
+        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Buat email dan kata sandi di Firebase Authentication, lalu salin UID ke formulir Daftar profil.</p><p class="note">Untuk menonaktifkan akses, edit profil dan hilangkan centang Aktif. Password dan penghapusan login dikelola di Firebase.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
+        `<div class="directory-intro"><strong>${active}</strong><span>akun aktif<br><small>${data.users.length} profil termasuk riwayat</small></span></div>
+        <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, email, peran, perusahaan"></label></section>
+        <div class="account-list">${data.users.map(u => `<article class="account-row" data-account-search="${esc([u.nama,u.email,u.role,u.tempatPKL].join(' ').toLowerCase())}">
+          <div class="avatar">${esc(u.nama?.slice(0,1).toUpperCase())}</div><div class="account-identity"><h2>${esc(u.nama || 'Profil lama')}</h2><p class="muted">${esc(u.email || 'Email dihapus')} · ${esc(cap(u.role))}</p><p class="note">${esc(u.tempatPKL || '—')}${u.instrukturUid ? ' · Instruktur: ' + esc(nameOf(u.instrukturUid)) : ''}</p></div>
+          <div>${pill(u.dihapus ? 'dihapus' : u.aktif ? 'aktif' : 'nonaktif')}</div>
+          <div class="actions">${u.role === 'admin' ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? '<span class="note">Riwayat tersimpan</span>' : btn('Edit profil', 'editu:' + esc(u.id), 'secondary small')}</div>
+        </article>`).join('')}</div>`;
+}
+function filterAccounts() {
+    for (const row of root.querySelectorAll('[data-account-search]')) row.hidden = !row.dataset.accountSearch.includes(accountSearch.toLowerCase());
+}
+function appearance() {
+    return heading('Preferensi akun', 'Edit tampilan', 'Ubah warna dan mode untuk akunmu sendiri.') + templateMarkup('theme-template');
+}
+function instructorHome() {
+    return heading('Perusahaan / Ruang instruktur', 'Bimbing dengan arah.', 'Pantau hanya siswa yang ditugaskan kepadamu.', btn('Muat ulang', 'reloadWorkspace', 'secondary')) +
+        `<div class="directory-intro"><strong>${data.users.length}</strong><span>siswa binaan<br><small>Periode ${esc(month)}</small></span></div>` +
+        stats([['Hadir', counts(data.attendance).hadir, 'Catatan bulan ini'], ['Terlambat', counts(data.attendance).terlambat, 'Catatan bulan ini'], ['Jurnal', data.journals.length, 'Kegiatan siswa'], ['Evaluasi', data.mentoring.length, 'Bulan ini']]) +
+        `<section class="card"><div class="card-head"><h2>Siswa binaan</h2>${btn('Buka pembinaan', 'nav:mentoring', 'secondary')}</div>${data.users.map(u => `<div class="list-row"><div><strong>${esc(u.nama)}</strong><p class="muted">${esc(u.kelas)} · ${esc(u.tempatPKL)}</p></div>${btn('Evaluasi', 'evaluate:' + esc(u.id), 'secondary small')}</div>`).join('') || empty('Admin belum menugaskan siswa.')}</section>`;
+}
+function mentoring() {
+    const instructor = me.role === 'instruktur';
+    const pupils = data.users;
+    const rows = instructor ? pupils.map(u => evaluationCard(data.mentoring.find(n => n.uid === u.id), u.nama, btn('Isi / ubah', 'evaluate:' + esc(u.id), 'secondary small'))) :
+        data.mentoring.map(note => evaluationCard(note, nameOf(note.uid)));
+    return heading('Ruang perusahaan', 'Pembinaan PKL', instructor ? 'Target tugas, evaluasi kompetensi, dan umpan balik per bulan.' : 'Catatan dan penilaian dari instruktur perusahaan.', instructor ? btn('Muat ulang', 'reloadWorkspace', 'secondary') : '') +
+        `<section class="card"><label for="month">Periode</label><input id="month" type="month" value="${esc(month)}"></section>` +
+        (rows.join('') || empty(instructor ? 'Belum ada siswa binaan.' : 'Belum ada evaluasi untuk periode ini.'));
+}
+function evaluationDialog(uid) {
+    if (me.role !== 'instruktur' || !data.users.some(u => u.id === uid)) return;
+    const note = data.mentoring.find(n => n.uid === uid);
+    dialog('Evaluasi · ' + esc(nameOf(uid)), templateMarkup('evaluation-template'));
+    const form = $('#evaluation-form');
+    form.elements.uid.value = uid;
+    form.elements.score.value = note?.score ?? '';
+    form.elements.target.value = note?.target ?? '';
+    form.elements.feedback.value = note?.feedback ?? '';
+}
+function settings() {
+    if (me.role !== 'admin')
+        return '';
+    const c = data.settings || defaults;
+    return heading('Administrasi', 'Pengaturan PKL', 'Konfigurasi waktu dan periode aktif. Seluruh waktu memakai WIB.') + `<section class="card">
+      <form id="settings-form" class="form">
+      <h2>Jadwal & periode</h2>
+      <div class="form-grid">${field('jamMasuk', 'Jam masuk', c.jamMasuk, 'time', 'required')}${field('batasTerlambat', 'Batas terlambat', c.batasTerlambat, 'time', 'required')}${field('jamPulang', 'Jam pulang', c.jamPulang, 'time', 'required')}${field('mulai', 'Mulai PKL', c.mulai, 'date', 'required')}${field('selesai', 'Selesai PKL', c.selesai, 'date', 'required')}</div><label>Hari kerja</label>
+      <div class="weekdays">${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((s, i) => `<label><input type="checkbox" name="hariKerja" value="${i}" ${c.hariKerja.includes(i) ? 'checked' : ''}>${s}</label>`).join('')}</div><button type="submit" class="btn">Simpan pengaturan</button>
+      </form>
+      </section>`;
+}
+function dialog(title, body) {
+    modal.innerHTML = `<h2 id="dialog-title">${title}</h2>${body}<div class="actions spaced">${btn('Tutup', 'close', 'secondary')}</div>`;
+    prepareForms(modal);
+    modal.showModal();
+}
+function journalDialog(j) {
+    let dates = sorted(data.attendance.filter(a => a.uid === me.id && ['hadir', 'terlambat'].includes(a.status) && !data.journals.some(x => x.tanggal === a.tanggal && x.id !== j?.id)));
+    if (!j && !dates.length) {
+        toast('Check-in pada hari kerja sebelum menulis jurnal.', true);
+        return;
+    }
+    dialog(j ? 'Ubah jurnal' : 'Tulis jurnal', `<form id="journal-form" class="form"><label class="field">Tanggal<select name="tanggal" ${j ? 'disabled' : ''}>${(j ? [j] : dates).map(a => `<option value="${a.tanggal}">${fmtDate(a.tanggal)}</option>`).join('')}</select></label>${field('judul', 'Judul kegiatan', j?.judul, 'text', 'required maxlength="120"')}<label class="field">Uraian kegiatan<textarea name="uraian" maxlength="4000" required>${esc(j?.uraian || '')}</textarea></label><label class="field">Foto bukti (opsional)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"><span class="note">Foto diperkecil otomatis. Jangan unggah informasi rahasia.</span></label>${j ? `<label><input name="hapusFoto" type="checkbox"> Hapus foto lama</label>` : ''}<button class="btn" type="submit">Simpan jurnal</button>
+      </form>`);
+    modal.dataset.jid = j?.id || '';
+}
+function userDialog(u) {
+    if (u?.role === 'admin' || u?.dihapus) return;
+    dialog(u ? 'Edit profil' : 'Daftar profil', templateMarkup('account-template'));
+    const form = $('#user-form');
+    for (const key of ['nama','email','role','kelas','tempatPKL','angkatan']) {
+        if (u?.[key] !== undefined) form.elements[key].value = u[key];
+    }
+    form.elements.uid.value = u?.id || '';
+    form.dataset.editing = u ? 'yes' : 'no';
+    form.elements.uid.readOnly = Boolean(u);
+    form.elements.role.disabled = Boolean(u);
+    form.elements.aktif.checked = u?.aktif !== false;
+    for (const i of data.users.filter(x => x.role === 'instruktur' && x.aktif && !x.dihapus)) {
+        form.elements.instrukturUid.add(new Option(i.nama + ' · ' + (i.tempatPKL || 'Perusahaan'), i.id));
+    }
+    form.elements.instrukturUid.value = u?.instrukturUid || '';
+    function assignment() {
+        const visible = form.elements.role.value === 'siswa';
+        form.querySelector('[data-assignment]').hidden = !visible;
+        form.elements.instrukturUid.disabled = !visible;
+    }
+    form.elements.role.addEventListener('change', assignment);
+    assignment();
+}
+async function compress(file) {
+    if (!file || !file.size)
+        return '';
+    if (file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+        throw Error('Pilih foto JPG/PNG/WebP maksimal 10 MB');
+    let bmp = await createImageBitmap(file);
+    let factor = Math.min(1, 720 / Math.max(bmp.width, bmp.height));
+    let c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * factor));
+    c.height = Math.max(1, Math.round(bmp.height * factor));
+    let ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    let result = c.toDataURL('image/jpeg', .65);
+    if (result.length > 190000)
+        result = c.toDataURL('image/jpeg', .3);
+    if (result.length > 190000)
+        throw Error('Foto terlalu kompleks. Pilih foto lebih kecil.');
+    return result;
+}
+function download(name, text, type) {
+    let url = URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function csvCell(s) {
+    let v = String(s ?? '');
+    if (/^[\s]*[=+@\-\t\r]/.test(v))
+        v = "'" + v;
+    return '"' + v.replaceAll('"', '""') + '"';
+}
+async function exportPDF() {
+    let rs = filtered(), js = matchingJournals();
+    try {
+        const { jsPDF } = await import('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm');
+        const pdf = new jsPDF();
+        let y = 18;
+        function line(t, size = 10) {
+            pdf.setFontSize(size);
+            for (let s of pdf.splitTextToSize(String(t), 180)) {
+                if (y > 278) {
+                    pdf.addPage();
+                    y = 18;
+                }
+                pdf.text(s, 15, y);
+                y += size * .48 + 2;
+            }
+        }
+        line('CerePresence | Rekap PKL', 19);
+        line((store.mode === 'demo' ? 'SIMULASI - ' : '') + 'Periode ' + month + ' / ' + (own() ? me.nama : studentFilter ? nameOf(studentFilter) : 'Semua siswa'));
+        if (cohortFilter)
+            line('Angkatan ' + cohortFilter);
+        line(statuses.map(s => s + ': ' + counts(rs)[s]).join(' | '));
+        const rate = attendanceRate(rs);
+        line('Persentase kehadiran tercatat: ' + (rate === null ? '—' : rate + '%') + ' (berdasarkan catatan).');
+        y += 4;
+        for (let r of rs)
+            line(`${r.tanggal} | ${nameOf(r.uid)} | ${r.status} | ${clock(r.checkIn)} - ${clock(r.checkOut)} | ${r.keterangan || ''}`);
+        y += 6;
+        line('Jurnal kegiatan', 15);
+        for (let j of js) {
+            line(`${j.tanggal} | ${nameOf(j.uid)} | ${j.statusPersetujuan}`, 11);
+            line(j.judul);
+            line(j.uraian);
+            if (j.catatanPembimbing)
+                line('Catatan: ' + j.catatanPembimbing);
+            if (j.fotoBukti)
+                line('Foto bukti tersedia di website. Gunakan cetak PDF untuk menyertakannya.');
+            y += 4;
+        }
+        pdf.save(`CerePresence-Rekap-${month}.pdf`);
+    }
+    catch {
+        toast('Gunakan Simpan sebagai PDF pada dialog cetak.');
+        window.print();
+    }
+}
+root.addEventListener('change', e => {
+    let t = e.target;
+    if (t.id === 'month' && /^\d{4}-(0[1-9]|1[0-2])$/.test(t.value)) {
+        month = t.value;
+        watch();
+        refresh();
+    }
+    else if (t.id === 'studentFilter') {
+        studentFilter = t.value;
+        render();
+    }
+    else if (t.id === 'statusFilter') {
+        statusFilter = t.value;
+        render();
+    }
+    else if (t.id === 'cohortFilter') {
+        cohortFilter = t.value;
+        render();
+    }
+    else if (t.id === 'journalFilter') {
+        journalFilter = t.value;
+        render();
+    }
+});
+document.addEventListener('click', async (e) => {
+    let b = e.target.closest('[data-act]');
+    if (!b || b.disabled || busy)
+        return;
+    let [act, id] = b.dataset.act.split(':');
+    if (act === 'login')
+        return run(async () => enter(await store.login(id)));
+    if (act === 'logout')
+        return run(async () => {
+            unsub?.();
+            await store.logout();
+            clearTimeout(toastTimer);
+            $("#toast").className = "";
+            $("#toast").textContent = "";
+            me = null;
+            data = null;
+            loginScreen();
+        });
+    if (act === 'nav')
+        return navigate(id);
+    if (act === 'close') {
+        modal.close();
+        refresh();
+        return;
+    }
+    if (act === 'reset') {
+        let email = $('#login-form input[name=email]').value;
+        if (!email)
+            return toast('Isi email terlebih dahulu.', true);
+        return run(async () => {
+            await store.reset(email);
+            toast('Jika akun terdaftar, periksa email reset kata sandi.');
+        });
+    }
+    if (!me)
+        return;
+    if (act === 'checkin' || act === 'checkout') {
+        if (!own())
+            return;
+        return run(async () => {
+            act === 'checkin' ? await store.attend('checkin') : await store.checkout();
+            toast('Presensi berhasil dicatat.');
+        });
+    }
+    if (act === 'leave' && own())
+        return dialog('Pengajuan ' + id, `<form id="leave-form" class="form"><input type="hidden" name="status" value="${id}"><label class="field">Keterangan<textarea name="keterangan" required maxlength="500"></textarea></label><button class="btn" type="submit">Kirim ${id}</button>
+      </form>`);
+    if (act === 'newj' && own())
+        return journalDialog(null);
+    if (act === 'editj' && own())
+        return journalDialog(data.journals.find(j => j.id === id));
+    if (act === 'review' && canReview()) {
+        modal.dataset.jid = id;
+        return dialog('Tinjau jurnal', `<form id="review-form" class="form"><label class="field">Keputusan<select name="status"><option value="disetujui">Disetujui</option><option value="perbaikan">Perlu perbaikan</option></select></label><label class="field">Catatan pembimbing<textarea name="catatan" maxlength="500"></textarea></label><button class="btn" type="submit">Simpan keputusan</button>
+      </form>`);
+    }
+    if (act === 'evaluate') return evaluationDialog(id);
+    if (act === 'reloadWorkspace' && me.role === 'instruktur') return run(async () => { await store.reloadWorkspace(); });
+    if (act === 'color' && view === 'appearance') {
+        $('#theme-form').elements.accent.value = id;
+        previewTheme();
+        return;
+    }
+    if (act === 'themeReset' && view === 'appearance') {
+        $('#theme-form').elements.mode.value = defaultTheme.mode;
+        $('#theme-form').elements.accent.value = defaultTheme.accent;
+        previewTheme();
+        return;
+    }
+    if (act === 'newu' && me.role === 'admin')
+        return userDialog();
+    if (act === 'editu' && me.role === 'admin')
+        return userDialog(data.users.find(u => u.id === id));
+    if (act === 'alfa' && me.role === 'admin')
+        return dialog('Catat alfa', `<form id="alfa-form" class="form"><label class="field">Siswa<select name="uid" required>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}">${esc(u.nama)}</option>`).join('')}</select></label>${field('tanggal', 'Tanggal', shiftDay(day(), -1), 'date', `required max="${shiftDay(day(), -1)}"`)}<p class="note">Hanya hari kerja yang sudah lewat tanpa catatan presensi.</p><button class="btn" type="submit">Catat alfa</button>
+      </form>`);
+    if (['csv', 'pdf', 'print', 'backup'].includes(act) && store.mode === 'firebase' && (!navigator.onLine || !data.synced)) {
+        return toast('Tunggu data dikonfirmasi server sebelum mengekspor.', true);
+    }
+    if (act === 'print')
+        return window.print();
+    if (act === 'csv') {
+        let rows = [['Nama', 'Tanggal', 'Masuk WIB', 'Pulang WIB', 'Status', 'Keterangan'], ...filtered().map(r => [nameOf(r.uid), r.tanggal, clock(r.checkIn), clock(r.checkOut), r.status, r.keterangan])];
+        return download(`CerePresence-${month}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+    }
+    if (act === 'pdf')
+        return exportPDF();
+    if (act === 'backup' && me.role === 'admin')
+        return download(`CerePresence-backup-${month}.json`, JSON.stringify({ format: 'hadir-v1', mode: store.mode, month, ...data }, null, 2), 'application/json');
+});
+document.addEventListener('submit', e => {
+    let form = e.target;
+    e.preventDefault();
+    let f = new FormData(form), get = k => String(f.get(k) || '').trim();
+    if (form.id === 'login-form')
+        return run(async () => { const u = await store.login(get('email'), String(f.get('password'))); form.reset(); await enter(u); });
+    if (!me)
+        return;
+    run(async () => {
+        if (form.id === 'leave-form' && own()) {
+            if (!get('keterangan'))
+                throw Error('Keterangan wajib');
+            await store.attend(get('status'), get('keterangan'));
+        }
+        else if (form.id === 'journal-form' && own()) {
+            let old = data.journals.find(j => j.id === modal.dataset.jid);
+            let pic = old?.fotoBukti || '';
+            if (f.has('hapusFoto'))
+                pic = '';
+            if (f.get('foto')?.size)
+                pic = await compress(f.get('foto'));
+            if (!get('judul') || !get('uraian'))
+                throw Error('Judul dan uraian wajib');
+            await store.journal({ tanggal: old?.tanggal || get('tanggal'), judul: get('judul'), uraian: get('uraian'), fotoBukti: pic });
+        }
+        else if (form.id === 'review-form' && canReview()) {
+            if (get('status') === 'perbaikan' && !get('catatan'))
+                throw Error('Isi catatan perbaikan');
+            await store.review(modal.dataset.jid, get('status'), get('catatan'));
+        }
+        else if (form.id === 'user-form' && me.role === 'admin') {
+            await store.userSave(get('uid'), { nama: get('nama'), email: get('email'), role: form.elements.role.value, kelas: get('kelas'), tempatPKL: get('tempatPKL'), angkatan: get('angkatan'), aktif: f.has('aktif'), instrukturUid: get('instrukturUid') }, form.dataset.editing === 'yes');
+        }
+        else if (form.id === 'evaluation-form' && me.role === 'instruktur') {
+            await store.evaluate({ uid: get('uid'), month, score: Number(get('score')), target: get('target'), feedback: get('feedback') });
+        }
+        else if (form.id === 'theme-form') {
+            const next = normalizeTheme({ mode: get('mode'), accent: get('accent') });
+            await store.themeSave(next);
+            currentTheme = applyTheme(next);
+        }
+        else if (form.id === 'settings-form' && me.role === 'admin') {
+            let c = { jamMasuk: get('jamMasuk'), batasTerlambat: get('batasTerlambat'), jamPulang: get('jamPulang'), mulai: get('mulai'), selesai: get('selesai'), hariKerja: f.getAll('hariKerja').map(Number) };
+            if (!validConfig(c))
+                throw Error('Periksa urutan jam, periode dan hari kerja.');
+            await store.settings(c);
+        }
+        else if (form.id === 'alfa-form' && me.role === 'admin') {
+            await store.alfa(get('uid'), get('tanggal'));
+        }
+        else
+            return;
+        if (modal.open)
+            modal.close();
+        toast('Data berhasil disimpan.');
+    });
+});
+modal.addEventListener('close', () => {
+    if (me && !busy)
+        refresh();
+});
+window.addEventListener('online', () => refresh());
+window.addEventListener('offline', () => refresh());
+setInterval(updateClock, 1000);
+try {
+    if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+        const { firebaseStore } = await import('./firebase-store.js?v=3.3.0');
+        store = await firebaseStore(firebaseConfig);
+        let u = await store.restore();
+        if (u)
+            await enter(u);
+        else
+            loginScreen();
+    }
+    else if (allowDemo) {
+        store = demoStore();
+        loginScreen();
+    }
+    else
+        loginScreen();
+}
+catch (e) {
+    err = 'Tidak dapat memulai Firebase: ' + (e.code || e.message);
+    loginScreen();
+}
+
+  
+})();
+</script>
+</body>
+</html>

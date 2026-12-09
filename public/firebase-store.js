@@ -1,9 +1,11 @@
-import { day, hm, monthRange, idFor } from './core.js';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=3.3.0';
+import { day, hm, monthRange, idFor } from './core.js?v=3.3.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const app = a.initializeApp(config), auth = b.getAuth(app), db = f.initializeFirestore(app, { localCache: f.memoryLocalCache() });
-    let user = null, subs = [], notify = () => { }, cache = { users: [], attendance: [], journals: [], settings: null, synced: false };
+    let user = null, subs = [], cache = emptyCache(), generation = 0, instructorRefresh = null;
+    function emptyCache() { return { users: [], attendance: [], journals: [], mentoring: [], settings: null, synced: false }; }
     const ref = (c, id) => f.doc(db, c, id);
     const online = () => {
         if (!navigator.onLine)
@@ -13,30 +15,99 @@ export async function firebaseStore(config) {
         if (!u)
             return null;
         let s = await f.getDocFromServer(ref('users', u.uid));
-        if (!s.exists() || s.data().aktif !== true) {
+        if (!s.exists() || s.data().aktif !== true || s.data().dihapus === true || (await b.getIdTokenResult(u)).claims.auth_time < (s.data().sessionAfter || 0)) {
             await b.signOut(auth);
             throw Error('Akun belum terdaftar atau tidak aktif. Hubungi admin.');
         }
         return { id: u.uid, ...s.data() };
     }
-    async function clear() {
-        subs.forEach(s => s());
+    function clear() {
+        generation++;
+        subs.forEach(stop => stop());
         subs = [];
-        cache = { users: [], attendance: [], journals: [], settings: null };
+        instructorRefresh = null;
+        cache = emptyCache();
+    }
+    function watchProfile(err) {
+        subs.push(f.onSnapshot(ref('users', user.id), { includeMetadataChanges: true }, s => {
+            const next = s.data();
+            const changed = next && ['nama','email','role','kelas','tempatPKL','angkatan','instrukturUid'].some(key => (next[key] ?? '') !== (user[key] ?? ''));
+            if (!s.metadata.fromCache && (!s.exists() || !next.aktif || next.dihapus || changed || (next.sessionAfter || 0) > (user.sessionAfter || 0))) {
+                clear();
+                b.signOut(auth).finally(() => location.reload());
+            }
+        }, err));
+    }
+    function listenInstructor(month, fn, err) {
+        const version = generation, instructorId = user.id;
+        const [start, end] = monthRange(month);
+        let pending = null, revision = 0;
+        const assigned = f.query(f.collection(db, 'users'), f.where('role', '==', 'siswa'),
+            f.where('aktif', '==', true), f.where('instrukturUid', '==', instructorId));
+        const rows = snap => snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        // Query one assigned UID at a time: never download the full student collection.
+        const load = () => {
+            if (pending) return pending;
+            const round = revision;
+            pending = (async () => {
+                try {
+                    const [pupils, settings] = await Promise.all([
+                        f.getDocsFromServer(assigned), f.getDocFromServer(ref('settings', 'config'))
+                    ]);
+                    const users = rows(pupils).filter(p => assignedTo(p, instructorId));
+                    const result = { users, attendance: [], journals: [], mentoring: [], settings: settings.data() || null, synced: true };
+                    for (let i = 0; i < users.length; i += 4) {
+                        await Promise.all(users.slice(i, i + 4).map(async pupil => {
+                            const query = c => f.query(f.collection(db, c), f.where('uid', '==', pupil.id),
+                                f.where('tanggal', '>=', start), f.where('tanggal', '<=', end));
+                            const [att, journals, notes] = await Promise.all([
+                                f.getDocsFromServer(query('attendance')), f.getDocsFromServer(query('journals')),
+                                f.getDocsFromServer(f.query(f.collection(db, 'instructorNotes'), f.where('uid', '==', pupil.id)))
+                            ]);
+                            result.attendance.push(...rows(att));
+                            result.journals.push(...rows(journals));
+                            result.mentoring.push(...rows(notes).filter(n => n.month === month));
+                        }));
+                    }
+                    if (version !== generation || round !== revision) return;
+                    cache = result;
+                    fn(true);
+                } catch (error) {
+                    if (version !== generation || round !== revision) return;
+                    cache = emptyCache(); err(error); fn();
+                } finally { pending = null; }
+            })();
+            return pending;
+        };
+        instructorRefresh = async () => { if (pending) await pending; if (version === generation) return load(); };
+        watchProfile(err);
+        // Invalidate cached data immediately when assignments change.
+        subs.push(f.onSnapshot(assigned, { includeMetadataChanges: true }, async snap => {
+            if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || version !== generation) return;
+            revision++;
+            cache = emptyCache(); fn(false);
+            if (pending) await pending;
+            if (version === generation) load();
+        }, error => { if (version === generation) { revision++; cache = emptyCache(); err(error); fn(false); } }));
+        load();
+        const timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 300000);
+        subs.push(() => clearInterval(timer));
+        return clear;
     }
     function listen(month, fn, err) {
         clear();
-        notify = fn;
+        if (user.role === 'instruktur') return listenInstructor(month, fn, err);
         const ready = new Set();
-        const needed = user.role === 'siswa' ? 3 : 4;
+        const needed = user.role === 'siswa' ? 4 : 5;
         const mark = (key, s) => {
             if (s.metadata.fromCache || s.metadata.hasPendingWrites)
                 ready.delete(key);
             else
                 ready.add(key);
             cache.synced = ready.size === needed;
-            fn();
+            fn(cache.synced);
         };
+        const onError = error => { cache.synced = false; err(error); };
         const [start, end] = monthRange(month);
         const own = user.role === 'siswa';
         function q(c) {
@@ -49,25 +120,24 @@ export async function firebaseStore(config) {
             subs.push(f.onSnapshot(q(c), { includeMetadataChanges: true }, s => {
                 cache[c] = s.docs.filter(d => !d.metadata.hasPendingWrites).map(d => ({ id: d.id, ...d.data() }));
                 mark(c, s);
-            }, err));
+            }, onError));
         if (own)
             cache.users = [user];
         else
             subs.push(f.onSnapshot(f.collection(db, 'users'), { includeMetadataChanges: true }, s => {
                 cache.users = s.docs.map(d => ({ id: d.id, ...d.data() }));
                 mark('users', s);
-            }, err));
+            }, onError));
         subs.push(f.onSnapshot(ref('settings', 'config'), { includeMetadataChanges: true }, s => {
             cache.settings = s.exists() ? s.data() : null;
             mark('settings', s);
-        }, err));
-        subs.push(f.onSnapshot(ref('users', user.id), s => {
-            if (!s.metadata.fromCache && (!s.exists() || !s.data().aktif || s.data().role !== user.role)) {
-                clear();
-                b.signOut(auth);
-                location.reload();
-            }
-        }, err));
+        }, onError));
+        const noteQuery = own ? ref('instructorNotes', user.id + '_' + month) : f.query(f.collection(db, 'instructorNotes'), f.where('month', '==', month));
+        subs.push(f.onSnapshot(noteQuery, { includeMetadataChanges: true }, s => {
+            cache.mentoring = own ? (s.exists() ? [{ id: s.id, ...s.data() }] : []) : s.docs.map(d => ({ id: d.id, ...d.data() }));
+            mark('mentoring', s);
+        }, onError));
+        watchProfile(onError);
         return () => clear();
     }
     const update = (c, id, v) => f.updateDoc(ref(c, id), v);
@@ -127,9 +197,35 @@ export async function firebaseStore(config) {
         }, async review(id, status, catatan) {
             online();
             await update('journals', id, { statusPersetujuan: status, catatanPembimbing: catatan, reviewedAt: stamp(), reviewedBy: user.id });
-        }, async userSave(id, v) {
+        }, async userSave(id, v, editing = false) {
             online();
-            await f.setDoc(ref('users', id), v);
+            if (user.role !== 'admin' || id === user.id) throw Error('Akun administrator dilindungi.');
+            const value = validateProfile(id, v);
+            await f.runTransaction(db, async tx => {
+                const target = ref('users', id), old = await tx.get(target);
+                if (editing !== old.exists()) throw Error(editing ? 'Profil tidak ditemukan.' : 'UID sudah terdaftar. Gunakan Edit profil.');
+                if (old.exists() && (old.data().role === 'admin' || old.data().dihapus || old.data().role !== value.role))
+                    throw Error('Profil dilindungi atau peran tidak dapat diubah.');
+                if (value.instrukturUid) {
+                    const instructor = await tx.get(ref('users', value.instrukturUid));
+                    if (!instructor.exists() || instructor.data().role !== 'instruktur' || !instructor.data().aktif || instructor.data().dihapus)
+                        throw Error('Pilih instruktur yang aktif.');
+                }
+                if (editing) tx.update(target, value); else tx.set(target, value);
+            });
+        }, async themeRead() {
+            const snap = await f.getDocFromServer(ref('preferences', user.id));
+            return snap.exists() ? snap.data() : null;
+        }, async themeSave(value) {
+            online();
+            await f.setDoc(ref('preferences', user.id), value);
+        }, async evaluate(value) {
+            online();
+            const note = validateEvaluation(value);
+            await f.setDoc(ref('instructorNotes', note.uid + '_' + note.month), { ...note, instructor: user.id, instructorName: user.nama, updatedAt: stamp() });
+            if (instructorRefresh) await instructorRefresh();
+        }, async reloadWorkspace() {
+            if (instructorRefresh) await instructorRefresh();
         }, async settings(v) {
             online();
             await f.setDoc(ref('settings', 'config'), v);
