@@ -44,7 +44,7 @@ export function demoStore() {
     return { mode: 'demo', get user() {
             return user;
         }, async login(role) {
-            user = data.users.find(u => u.role === role && u.aktif);
+            user = data.users.find(u => u.role === role && u.aktif && !u.dihapus);
             if (!user)
                 throw Error('Akun demo tidak tersedia');
             return user;
@@ -98,10 +98,18 @@ export function demoStore() {
             if (user.role !== 'admin' || id === user.id) throw Error('Tidak diizinkan');
             const profile = validateProfile(id, v);
             const old = data.users.find(u => u.id === id);
-            if (editing !== Boolean(old)) throw Error(editing ? 'Profil tidak ditemukan' : 'UID sudah terdaftar');
-            if (old?.role === 'admin' || old?.dihapus || (old && old.role !== profile.role)) throw Error('Profil dilindungi');
+            const restoring = old?.dihapus === true;
+            if (editing ? (!old || restoring) : (old && !restoring)) throw Error(editing ? 'Profil tidak ditemukan atau sudah dihapus' : 'UID sudah terdaftar');
+            if (old?.role === 'admin' || (old && old.role !== profile.role)) throw Error('Profil dilindungi');
+            if (restoring && !profile.aktif) throw Error('Centang Akun aktif untuk memulihkan profil.');
             if (profile.instrukturUid && !data.users.some(i => i.id === profile.instrukturUid && i.role === 'instruktur' && i.aktif && !i.dihapus)) throw Error('Instruktur tidak aktif');
-            data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, id });
+            data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, ...(restoring ? { dihapus: false } : {}), id });
+            save();
+        }, async userArchive(id) {
+            if (!user || user.role !== 'admin' || id === user.id) throw Error('Akun administrator dilindungi.');
+            const target = data.users.find(u => u.id === id);
+            if (!target || target.dihapus || !['siswa','pembimbing','instruktur'].includes(target.role)) throw Error('Profil dilindungi atau sudah dihapus.');
+            Object.assign(target, { aktif: false, dihapus: true, archivedAt: new Date().toISOString() });
             save();
         }, async themeRead() {
             return data.preferences[user.id] || null;

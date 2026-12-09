@@ -11,11 +11,12 @@ export async function firebaseStore(config) {
         if (!navigator.onLine)
             throw Error('Offline. Sambungkan internet sebelum menyimpan.');
     };
+    const archiveCutoff = value => value?.archivedAt ? Math.floor(value.archivedAt.toMillis() / 1000) + 1 : 0;
     async function profile(u) {
         if (!u)
             return null;
         let s = await f.getDocFromServer(ref('users', u.uid));
-        if (!s.exists() || s.data().aktif !== true || s.data().dihapus === true || (await b.getIdTokenResult(u)).claims.auth_time < (s.data().sessionAfter || 0)) {
+        if (!s.exists() || s.data().aktif !== true || s.data().dihapus === true || (await b.getIdTokenResult(u)).claims.auth_time < Math.max(s.data().sessionAfter || 0, archiveCutoff(s.data()))) {
             await b.signOut(auth);
             throw Error('Akun belum terdaftar atau tidak aktif. Hubungi admin.');
         }
@@ -32,7 +33,7 @@ export async function firebaseStore(config) {
         subs.push(f.onSnapshot(ref('users', user.id), { includeMetadataChanges: true }, s => {
             const next = s.data();
             const changed = next && ['nama','email','role','kelas','tempatPKL','angkatan','instrukturUid'].some(key => (next[key] ?? '') !== (user[key] ?? ''));
-            if (!s.metadata.fromCache && (!s.exists() || !next.aktif || next.dihapus || changed || (next.sessionAfter || 0) > (user.sessionAfter || 0))) {
+            if (!s.metadata.fromCache && (!s.exists() || !next.aktif || next.dihapus || changed || (next.sessionAfter || 0) > (user.sessionAfter || 0) || archiveCutoff(next) > archiveCutoff(user))) {
                 clear();
                 b.signOut(auth).finally(() => location.reload());
             }
@@ -203,15 +204,29 @@ export async function firebaseStore(config) {
             const value = validateProfile(id, v);
             await f.runTransaction(db, async tx => {
                 const target = ref('users', id), old = await tx.get(target);
-                if (editing !== old.exists()) throw Error(editing ? 'Profil tidak ditemukan.' : 'UID sudah terdaftar. Gunakan Edit profil.');
-                if (old.exists() && (old.data().role === 'admin' || old.data().dihapus || old.data().role !== value.role))
+                const restoring = old.exists() && old.data().dihapus === true;
+                if (editing ? (!old.exists() || restoring) : (old.exists() && !restoring))
+                    throw Error(editing ? 'Profil tidak ditemukan atau sudah dihapus.' : 'UID sudah terdaftar. Gunakan Edit profil.');
+                if (old.exists() && (old.data().role === 'admin' || old.data().role !== value.role))
                     throw Error('Profil dilindungi atau peran tidak dapat diubah.');
+                if (restoring && !value.aktif) throw Error('Centang Akun aktif untuk memulihkan profil.');
                 if (value.instrukturUid) {
                     const instructor = await tx.get(ref('users', value.instrukturUid));
                     if (!instructor.exists() || instructor.data().role !== 'instruktur' || !instructor.data().aktif || instructor.data().dihapus)
                         throw Error('Pilih instruktur yang aktif.');
                 }
-                if (editing) tx.update(target, value); else tx.set(target, value);
+                if (restoring) tx.update(target, { ...value, dihapus: false });
+                else if (editing) tx.update(target, value);
+                else tx.set(target, value);
+            });
+        }, async userArchive(id) {
+            online();
+            if (!user || user.role !== 'admin' || id === user.id) throw Error('Akun administrator dilindungi.');
+            await f.runTransaction(db, async tx => {
+                const target = ref('users', id), old = await tx.get(target);
+                if (!old.exists() || old.data().dihapus === true) throw Error('Profil tidak ditemukan atau sudah dihapus.');
+                if (!['siswa','pembimbing','instruktur'].includes(old.data().role)) throw Error('Profil dilindungi.');
+                tx.update(target, { aktif: false, dihapus: true, archivedAt: stamp() });
             });
         }, async themeRead() {
             const snap = await f.getDocFromServer(ref('preferences', user.id));

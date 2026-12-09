@@ -1,4 +1,4 @@
-import {test,before,after} from 'node:test';import fs from 'node:fs';import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';import {doc,setDoc,getDoc,updateDoc,serverTimestamp,collection,query,where,getDocs} from 'firebase/firestore';import {day,hm,idFor} from '../public/core.js';
+import {test,before,after} from 'node:test';import fs from 'node:fs';import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';import {doc,setDoc,getDoc,updateDoc,serverTimestamp,collection,query,where,getDocs,deleteDoc} from 'firebase/firestore';import {day,hm,idFor} from '../public/core.js';
 let env;const today=day();const profile=(role)=>({nama:role,email:role+'@test.invalid',role,kelas:'XI RPL',tempatPKL:'Test',angkatan:'2026',aktif:true});
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-hadir-pkl',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});await env.clearFirestore();await env.withSecurityRulesDisabled(async ctx=>{const db=ctx.firestore();for(let [uid,role] of [['s1','siswa'],['s2','siswa'],['p1','pembimbing'],['a1','admin']])await setDoc(doc(db,'users',uid),profile(role));await setDoc(doc(db,'settings','config'),{jamMasuk:'00:00',batasTerlambat:'23:59',jamPulang:'23:59',mulai:'2020-01-01',selesai:'2099-12-31',hariKerja:[0,1,2,3,4,5,6]})})});after(async()=>env?.cleanup());
 const db=uid=>env.authenticatedContext(uid).firestore();const att=(uid)=>({uid,tanggal:today,angkatan:'2026',checkIn:serverTimestamp(),checkOut:null,status:'hadir',keterangan:'',createdAt:serverTimestamp()});
@@ -55,4 +55,30 @@ test('staff profiles can omit cohort; students must have cohort', async () => {
     await assertSucceeds(setDoc(doc(a,'users','instructor34'),{...profile('instruktur'),kelas:'',angkatan:'',instrukturUid:''}));
     await assertFails(setDoc(doc(a,'users','instructorBlank34'),{...profile('instruktur'),tempatPKL:'',kelas:'',angkatan:'',instrukturUid:''}));
     await assertFails(setDoc(doc(a,'users','student34'),{...profile('siswa'),angkatan:'',instrukturUid:''}));
+});
+
+
+test('archive and restore preserve UID/history and reject old sessions', async () => {
+    const a=db('a1'), uid='archive35';
+    const original={...profile('siswa'),instrukturUid:''};
+    const ref=doc(a,'users',uid);
+    const old=env.authenticatedContext(uid,{auth_time:1}).firestore();
+    await assertSucceeds(setDoc(ref,original));
+    await assertSucceeds(setDoc(doc(old,'attendance',idFor(uid,today)),att(uid)));
+    await assertFails(updateDoc(doc(old,'users',uid),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(updateDoc(doc(db('p1'),'users',uid),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(updateDoc(doc(a,'users','a1'),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(deleteDoc(ref));
+    await assertFails(updateDoc(ref,{aktif:true,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertSucceeds(updateDoc(ref,{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
+    await assertFails(getDoc(doc(old,'settings','config')));
+    await assertFails(updateDoc(ref,{aktif:true,dihapus:false,role:'instruktur'}));
+    await assertFails(updateDoc(ref,{aktif:true,dihapus:false,archivedAt:null}));
+    await assertSucceeds(updateDoc(ref,{...original,aktif:true,dihapus:false}));
+    await assertFails(getDoc(doc(old,'settings','config')));
+    const snapshot=await getDoc(ref);
+    const fresh=env.authenticatedContext(uid,{auth_time:Math.floor(snapshot.data().archivedAt.toMillis()/1000)+1}).firestore();
+    await assertSucceeds(getDoc(doc(fresh,'settings','config')));
+    await assertSucceeds(getDoc(doc(fresh,'attendance',idFor(uid,today))));
+    await assertSucceeds(getDoc(doc(a,'attendance',idFor(uid,today))));
 });

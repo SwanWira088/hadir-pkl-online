@@ -1,7 +1,7 @@
 import { firebaseConfig, allowDemo } from './firebase-config.js?v=3.4.0';
 import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=3.4.0';
 import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=3.4.0';
-import { demoStore } from './store.js?v=3.4.0';
+import { demoStore } from './store.js?v=3.4.1';
 import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=3.4.0';
 import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=3.4.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
@@ -345,15 +345,19 @@ function report() {
 function users() {
     if (me.role !== 'admin') return '';
     const active = data.users.filter(u => u.aktif && !u.dihapus).length;
-    return heading('Administrasi / 01', 'Direktori akun', 'Daftarkan UID dari Firebase dan kelola profil pengguna.', btn('＋ Daftar profil', 'newu')) +
-        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Buat email dan kata sandi di Firebase Authentication, lalu salin UID ke formulir Daftar profil.</p><p class="note">Untuk menonaktifkan akses, edit profil dan hilangkan centang Aktif. Password dan penghapusan login dikelola di Firebase.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
-        `<div class="directory-intro"><strong>${active}</strong><span>akun aktif<br><small>${data.users.length} profil termasuk riwayat</small></span></div>
-        <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, email, peran, perusahaan"></label></section>
-        <div class="account-list">${data.users.map(u => `<article class="account-row" data-account-search="${esc([u.nama,u.email,u.role,u.tempatPKL].join(' ').toLowerCase())}">
-          <div class="avatar">${esc(u.nama?.slice(0,1).toUpperCase())}</div><div class="account-identity"><h2>${esc(u.nama || 'Profil lama')}</h2><p class="muted">${esc(u.email || 'Email dihapus')} · ${esc(cap(u.role))}</p><p class="note">${esc(u.tempatPKL || '—')}${u.instrukturUid ? ' · Instruktur: ' + esc(nameOf(u.instrukturUid)) : ''}</p></div>
+    const registered = data.users.filter(u => !u.dihapus);
+    const archived = data.users.filter(u => u.dihapus);
+    const accountRow = u => `<article class="account-row" data-account-search="${esc([u.nama,u.email,u.role,u.tempatPKL,u.id].join(' ').toLowerCase())}">
+          <div class="avatar">${esc(u.nama?.slice(0,1).toUpperCase())}</div><div class="account-identity"><h2>${esc(u.nama || 'Profil lama')}</h2><p class="muted">${esc(u.email || 'Email belum diisi')} · ${esc(cap(u.role))}</p><p class="note">${esc(u.tempatPKL || '—')}${u.instrukturUid ? ' · Instruktur: ' + esc(nameOf(u.instrukturUid)) : ''}</p></div>
           <div>${pill(u.dihapus ? 'dihapus' : u.aktif ? 'aktif' : 'nonaktif')}</div>
-          <div class="actions">${u.role === 'admin' ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? '<span class="note">Riwayat tersimpan</span>' : btn('Edit profil', 'editu:' + esc(u.id), 'secondary small')}</div>
-        </article>`).join('')}</div>`;
+          <div class="actions">${u.role === 'admin' || u.id === me.id ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? btn('Pulihkan profil', 'restoreu:' + esc(u.id), 'secondary small') : btn('Edit profil', 'editu:' + esc(u.id), 'secondary small') + btn('Hapus', 'archiveu:' + esc(u.id), 'danger small')}</div>
+        </article>`;
+    return heading('Administrasi / 01', 'Direktori akun', 'Daftarkan UID dari Firebase dan kelola profil pengguna.', btn('＋ Daftar profil', 'newu')) +
+        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Buat email dan kata sandi di Firebase Authentication, lalu salin UID ke formulir Daftar profil.</p><p class="note">Hapus memindahkan profil ke arsip dan mencabut akses CerePresence. Akun Firebase Authentication dan riwayat PKL tetap ada. Pulihkan profil atau daftarkan UID yang sama untuk mengaktifkan kembali.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
+        `<div class="directory-intro"><strong>${active}</strong><span>akun aktif<br><small>${registered.length} profil terdaftar · ${archived.length} dihapus</small></span></div>
+        <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, email, peran, perusahaan"></label></section>
+        <div class="account-list">${registered.map(accountRow).join('') || empty('Belum ada profil.')}</div>
+        <section class="card spaced"><h2>Profil dihapus (${archived.length})</h2><p class="note">Riwayat tetap tersimpan. Pulihkan jika UID masih terdaftar di Firebase Authentication.</p><div class="account-list">${archived.map(accountRow).join('') || empty('Tidak ada profil dihapus.')}</div></section>`;
 }
 function filterAccounts() {
     for (const row of root.querySelectorAll('[data-account-search]')) row.hidden = !row.dataset.accountSearch.includes(accountSearch.toLowerCase());
@@ -414,17 +418,19 @@ function journalDialog(j) {
     modal.dataset.jid = j?.id || '';
 }
 function userDialog(u) {
-    if (u?.role === 'admin' || u?.dihapus) return;
-    dialog(u ? 'Edit profil' : 'Daftar profil', templateMarkup('account-template'));
+    if (u?.role === 'admin') return;
+    const restoring = u?.dihapus === true;
+    dialog(restoring ? 'Pulihkan profil' : u ? 'Edit profil' : 'Daftar profil', templateMarkup('account-template'));
     const form = $('#user-form');
     for (const key of ['nama','email','role','kelas','tempatPKL','angkatan']) {
         if (u?.[key] !== undefined) form.elements[key].value = u[key];
     }
     form.elements.uid.value = u?.id || '';
-    form.dataset.editing = u ? 'yes' : 'no';
+    form.dataset.editing = u && !restoring ? 'yes' : 'no';
     form.elements.uid.readOnly = Boolean(u);
     form.elements.role.disabled = Boolean(u);
-    form.elements.aktif.checked = u?.aktif !== false;
+    form.elements.aktif.checked = restoring || u?.aktif !== false;
+    if (restoring) form.querySelector('button[type=submit]').textContent = 'Pulihkan profil';
     for (const i of data.users.filter(x => x.role === 'instruktur' && x.aktif && !x.dihapus)) {
         form.elements.instrukturUid.add(new Option(i.nama + ' · ' + (i.tempatPKL || 'Perusahaan'), i.id));
     }
@@ -627,8 +633,28 @@ document.addEventListener('click', async (e) => {
     }
     if (act === 'newu' && me.role === 'admin')
         return userDialog();
-    if (act === 'editu' && me.role === 'admin')
-        return userDialog(data.users.find(u => u.id === id));
+    if (act === 'editu' && me.role === 'admin') {
+        const target = data.users.find(u => u.id === id && !u.dihapus);
+        if (target) return userDialog(target);
+        return;
+    }
+    if (act === 'restoreu' && me.role === 'admin') {
+        const target = data.users.find(u => u.id === id && u.dihapus);
+        if (target) return userDialog(target);
+        return;
+    }
+    if (act === 'archiveu' && me.role === 'admin') {
+        const target = data.users.find(u => u.id === id);
+        if (!target || target.role === 'admin' || target.id === me.id || target.dihapus) return;
+        return dialog('Hapus profil?', `<p>Hapus akses CerePresence untuk <strong>${esc(target.nama)}</strong>?</p><p class="note">Akun login Firebase, tema dan riwayat PKL tetap tersimpan. Profil dapat didaftarkan kembali dengan UID yang sama.</p>${btn('Ya, hapus profil', 'confirmArchiveu:' + esc(target.id), 'danger')}`);
+    }
+    if (act === 'confirmArchiveu' && me.role === 'admin') {
+        return run(async () => {
+            await store.userArchive(id);
+            if (modal.open) modal.close();
+            toast('Profil dihapus dari daftar aktif. Riwayat tetap tersimpan.');
+        });
+    }
     if (act === 'alfa' && me.role === 'admin')
         return dialog('Catat alfa', `<form id="alfa-form" class="form"><label class="field">Siswa<select name="uid" required>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}">${esc(u.nama)}</option>`).join('')}</select></label>${field('tanggal', 'Tanggal', shiftDay(day(), -1), 'date', `required max="${shiftDay(day(), -1)}"`)}<p class="note">Hanya hari kerja yang sudah lewat tanpa catatan presensi.</p><button class="btn" type="submit">Catat alfa</button>
       </form>`);
@@ -712,7 +738,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=3.4.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=3.4.1');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)
