@@ -1,4 +1,4 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=3.3.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=3.4.0';
 
 const paths = {
   home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',

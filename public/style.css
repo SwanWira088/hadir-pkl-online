@@ -294,17 +294,42 @@ input[type=color] { height:48px; padding:5px; }
   .print-hide { display:none!important; }
 }
 
-/* Release-to-select navigation. A preview never changes the current page. */
-.nav, .bottom-nav { position: relative; isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+/* Sliding navigation: only horizontal overflow, stable hit targets. */
+.workspace-navigation { min-width: 0; }
+.nav, .bottom-nav {
+  isolation: isolate; min-width: 0; max-width: 100%; align-items: center;
+  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  scroll-behavior: auto; scroll-snap-type: none;
+}
+.nav { position: relative; flex: 1 1 auto; padding: 5px 4px; }
 .bottom-nav { position: fixed; }
-.nav button, .bottom-nav button { position: relative; z-index: 1; touch-action: pan-y; }
-.nav-glider { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 11px; background: var(--accent); pointer-events: none; transition: transform 260ms var(--ease), width 260ms var(--ease), height 260ms var(--ease), opacity 160ms; }
-.nav:has(.nav-glider:not([hidden])) button[aria-current=page], .bottom-nav:has(.nav-glider:not([hidden])) button[aria-current=page] { background: transparent; }
-[data-dragging] { cursor: grabbing; }
-[data-dragging] button { cursor: grabbing; }
-[data-dragging] button[aria-current=page]:not(.nav-preview) { color: var(--muted); }
-.nav button.nav-preview, .bottom-nav button.nav-preview { color: var(--on-accent); background: transparent; transform: scale(.97); }
+.nav::-webkit-scrollbar, .bottom-nav::-webkit-scrollbar { display: none; }
+.nav button, .bottom-nav button {
+  position: relative; z-index: 1; touch-action: none; white-space: nowrap;
+  transition: color 120ms ease, background-color 180ms ease;
+}
+.nav button:not(:disabled):active, .bottom-nav button:not(:disabled):active { transform: none; }
+.nav button:focus-visible, .bottom-nav button:focus-visible { outline-offset: -3px; }
+.nav-glider {
+  position: absolute; top: 0; left: 0; z-index: 0; border-radius: 11px;
+  background: var(--accent); pointer-events: none;
+  transition: transform 270ms cubic-bezier(.22,1,.36,1), width 270ms cubic-bezier(.22,1,.36,1), height 180ms ease;
+}
+.nav:has(.nav-glider:not([hidden])) button[aria-current=page],
+.bottom-nav:has(.nav-glider:not([hidden])) button[aria-current=page] { background: transparent; color: var(--muted); }
+.nav button.nav-lit, .bottom-nav button.nav-lit,
+.nav:has(.nav-glider:not([hidden])) button.nav-lit[aria-current=page],
+.bottom-nav:has(.nav-glider:not([hidden])) button.nav-lit[aria-current=page] { color: var(--on-accent); background: transparent; }
+.nav[data-dragging] button, .bottom-nav[data-dragging] button { cursor: grabbing; background: transparent; }
+[data-dragging] .nav-glider { transition-duration: 70ms; transition-timing-function: ease-out; }
 .nav[data-dragging] button:hover, .bottom-nav[data-dragging] button:hover { background: transparent; }
+.nav button.nav-lit:not([aria-current]):hover, .bottom-nav button.nav-lit:hover { background: transparent; }
+.nav button.nav-lit:focus-visible, .bottom-nav button.nav-lit:focus-visible { outline-color: var(--on-accent); }
+.role-field { animation: field-arrival 230ms var(--ease) both; }
+.role-hint { padding: 10px 12px; border-radius: 8px; background: var(--subtle); }
+@keyframes field-arrival { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 /* Gentle, finite motion — no moving content during typing or data refresh. */
 .view-enter > :where(.card, .stat-ledger, .directory-intro, .account-list, .heading) { animation: soft-arrival 540ms var(--ease) both; }
 .view-enter > :nth-child(2) { animation-delay: 45ms; }

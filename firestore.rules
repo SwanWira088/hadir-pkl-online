@@ -25,7 +25,7 @@ service cloud.firestore {
    return uid.matches('^[A-Za-z0-9_-]{1,128}$') && d.keys().hasAll(profileFields())
     && d.role in ['siswa','pembimbing','instruktur'] && d.aktif is bool
     && bounded(d.nama,100) && d.nama.size()>0 && bounded(d.email,150) && d.email.matches('^[^ @]+@[^ @]+[.][^ @]+$')
-    && bounded(d.kelas,80) && bounded(d.tempatPKL,150) && bounded(d.angkatan,20) && d.angkatan.size()>0
+    && bounded(d.kelas,80) && bounded(d.tempatPKL,150) && bounded(d.angkatan,20) && (d.role=='siswa' ? d.angkatan.size()>0 : d.tempatPKL.size()>0)
     && d.instrukturUid is string && (d.instrukturUid=='' || (d.role=='siswa' && d.instrukturUid!=uid
        && d.instrukturUid.matches('^[A-Za-z0-9_-]{1,128}$')
        && get(/databases/$(database)/documents/users/$(d.instrukturUid)).data.role=='instruktur'

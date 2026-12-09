@@ -1,9 +1,9 @@
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=3.3.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=3.3.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=3.3.0';
-import { demoStore } from './store.js?v=3.3.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=3.3.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=3.3.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=3.4.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=3.4.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=3.4.0';
+import { demoStore } from './store.js?v=3.4.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=3.4.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=3.4.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
 let cohortFilter = "", renderedView = "", currentTheme = { ...defaultTheme }, accountSearch = "";
@@ -67,6 +67,7 @@ function loginScreen() {
         '<div class="subtle">Firebase belum dikonfigurasi atau gagal dimuat. Periksa konfigurasi dan koneksi.</div>';
     root.replaceChildren(fillTemplate('login-template', { brand: brand(), auth, error: err ? `<div class="error">${esc(err)}</div>` : '' }));
     prepareForms(root);
+    bindSlidingNav(root, navigate);
     if (animate) {
         root.querySelector('.login-card')?.classList.add('view-enter');
         typewriter(root.querySelector('.type-line'));
@@ -111,10 +112,33 @@ function render() {
     const person = `<span class="pill" role="status">${status}</span><span class="avatar">${esc(me.nama.slice(0,1).toUpperCase())}</span>
         <span class="profile-name">${esc(me.nama)}<small>${esc(cap(me.role))}</small></span>
         ${btn('Tema', 'nav:appearance', 'secondary small', view === 'appearance' ? 'aria-current="page"' : '')}${btn('Keluar', 'logout', 'secondary small')}`;
-    root.replaceChildren(fillTemplate('workspace-template', { brand: brand(), person, role: esc(cap(me.role)), nav: nav(),
-        crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page }));
-    root.querySelector('.page').dataset.page = view;
-    ['.nav', '.bottom-nav'].forEach((selector, i) => { const bar = root.querySelector(selector); if (bar) bar.scrollLeft = oldNavScroll[i]; });
+    const slots = { brand: brand(), person, role: esc(cap(me.role)), nav: nav(),
+        crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page };
+    const layout = root.querySelector('.layout');
+    const menuKey = menus().map(([id, label]) => `${id}:${label}`).join('|');
+    if (layout?.dataset.menuKey === menuKey) {
+        // Keep both nav DOM nodes alive. Only update their active state and page content.
+        for (const node of layout.querySelectorAll('[data-slot]')) {
+            if (node.dataset.slot === 'nav') {
+                for (const button of node.querySelectorAll('button[data-act]')) {
+                    if (button.dataset.act === 'nav:' + view) button.setAttribute('aria-current', 'page');
+                    else button.removeAttribute('aria-current');
+                }
+            } else if (slots[node.dataset.slot] !== undefined) {
+                node.innerHTML = slots[node.dataset.slot];
+            }
+        }
+    } else {
+        root.replaceChildren(fillTemplate('workspace-template', slots));
+        root.querySelector('.layout').dataset.menuKey = menuKey;
+        ['.nav', '.bottom-nav'].forEach((selector, i) => {
+            const bar = root.querySelector(selector);
+            if (bar) bar.scrollLeft = oldNavScroll[i];
+        });
+    }
+    const pageNode = root.querySelector('.page');
+    pageNode.dataset.page = view;
+    pageNode.classList.remove('view-enter');
     bindSlidingNav(root, navigate);
     prepareForms(root);
     if (view === 'appearance') {
@@ -154,7 +178,7 @@ async function refresh() {
     }
     catch (e) {
         err = e.message;
-        render();
+        if (!modal.open && !root.querySelector('[data-dragging], form :focus')) render();
     }
 }
 function watch() {
@@ -187,6 +211,7 @@ root.addEventListener('input', e => {
     if (e.target.closest('#theme-form')) previewTheme();
 });
 function navigate(v) {
+    if (busy || !me) return;
     if (view === 'appearance' && v !== 'appearance') applyTheme(currentTheme);
     if (v !== 'appearance' && !menus().some(m => m[0] === v))
         return;
@@ -404,13 +429,27 @@ function userDialog(u) {
         form.elements.instrukturUid.add(new Option(i.nama + ' · ' + (i.tempatPKL || 'Perusahaan'), i.id));
     }
     form.elements.instrukturUid.value = u?.instrukturUid || '';
-    function assignment() {
-        const visible = form.elements.role.value === 'siswa';
-        form.querySelector('[data-assignment]').hidden = !visible;
-        form.elements.instrukturUid.disabled = !visible;
+    function updateRoleFields() {
+        const role = form.elements.role.value;
+        for (const group of form.querySelectorAll('[data-roles]')) {
+            const visible = group.dataset.roles.split(' ').includes(role);
+            group.hidden = !visible;
+            for (const control of group.querySelectorAll('input, select, textarea')) {
+                control.disabled = !visible;
+                control.required = visible && (control.dataset.requiredFor || '').split(' ').includes(role);
+            }
+        }
+        const labels = { siswa: 'Tempat PKL / perusahaan', pembimbing: 'Nama sekolah / instansi', instruktur: 'Nama perusahaan' };
+        form.querySelector('[data-organization-label]').textContent = labels[role] || 'Instansi';
+        form.querySelector('[data-cohort-label]').textContent = role === 'pembimbing' ? 'Angkatan binaan (opsional)' : 'Angkatan';
+        form.querySelector('[data-role-hint]').textContent = {
+            siswa: 'Lengkapi identitas akademik dan penempatan PKL.',
+            pembimbing: 'Isi sekolah dan angkatan binaan jika diperlukan. Angkatan ini hanya informasi profil, bukan batas hak akses.',
+            instruktur: 'Isi perusahaan tempat membina siswa. Penugasan siswa dilakukan pada profil siswa.'
+        }[role] || 'Pilih peran untuk menampilkan kolom yang sesuai.';
     }
-    form.elements.role.addEventListener('change', assignment);
-    assignment();
+    form.elements.role.addEventListener('change', updateRoleFields);
+    updateRoleFields();
 }
 async function compress(file) {
     if (!file || !file.size)
@@ -673,7 +712,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=3.3.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=3.4.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)

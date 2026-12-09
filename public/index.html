@@ -7,7 +7,7 @@
   <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
   <title>CerePresence | Ruang kerja PKL</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=3.3.0">
+  <link rel="stylesheet" href="style.css?v=3.4.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -78,12 +78,11 @@
       <label class="field">Nama lengkap<input name="nama" required maxlength="100"></label>
       <label class="field">Email<input name="email" type="email" required maxlength="150"></label>
       <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
-      <div class="form-grid">
-        <label class="field">Kelas<input name="kelas" maxlength="80"></label>
-        <label class="field">Angkatan<input name="angkatan" required maxlength="20"></label>
-      </div>
-      <label class="field">Tempat PKL / perusahaan<input name="tempatPKL" maxlength="150"></label>
-      <label class="field" data-assignment>Instruktur perusahaan<select name="instrukturUid"><option value="">Belum ditugaskan</option></select></label>
+      <p class="note role-hint" data-role-hint aria-live="polite">Pilih peran untuk menampilkan kolom yang sesuai.</p>
+      <label class="field role-field" data-roles="siswa" hidden>Kelas<input name="kelas" maxlength="80" disabled></label>
+      <label class="field role-field" data-roles="siswa pembimbing" hidden><span data-cohort-label>Angkatan</span><input name="angkatan" maxlength="20" data-required-for="siswa" disabled></label>
+      <label class="field role-field" data-roles="siswa pembimbing instruktur" hidden><span data-organization-label>Instansi</span><input name="tempatPKL" maxlength="150" data-required-for="pembimbing instruktur" disabled></label>
+      <label class="field role-field" data-roles="siswa" hidden>Instruktur perusahaan<select name="instrukturUid" disabled><option value="">Belum ditugaskan</option></select></label>
       <label><input name="aktif" type="checkbox" checked> Akun aktif</label>
       <button class="btn" type="submit">Simpan profil</button>
     </form>
@@ -118,6 +117,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=3.3.0"></script>
+  <script type="module" src="app.js?v=3.4.0"></script>
 </body>
 </html>

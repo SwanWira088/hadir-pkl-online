@@ -48,3 +48,11 @@ test('manual UID registration, protected profiles and instructor isolation', asy
     await assertFails(getDoc(doc(instructor,'attendance',idFor('s3',today))));
     await assertFails(setDoc(doc(instructor,'instructorNotes','s3_'+month),note));
 });
+
+test('staff profiles can omit cohort; students must have cohort', async () => {
+    const a=db('a1');
+    await assertSucceeds(setDoc(doc(a,'users','teacher34'),{...profile('pembimbing'),kelas:'',angkatan:'',instrukturUid:''}));
+    await assertSucceeds(setDoc(doc(a,'users','instructor34'),{...profile('instruktur'),kelas:'',angkatan:'',instrukturUid:''}));
+    await assertFails(setDoc(doc(a,'users','instructorBlank34'),{...profile('instruktur'),tempatPKL:'',kelas:'',angkatan:'',instrukturUid:''}));
+    await assertFails(setDoc(doc(a,'users','student34'),{...profile('siswa'),angkatan:'',instrukturUid:''}));
+});

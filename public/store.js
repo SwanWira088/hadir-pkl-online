@@ -1,5 +1,5 @@
-import { validateProfile, validateEvaluation } from './profile.js?v=3.3.0';
-import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=3.3.0';
+import { validateProfile, validateEvaluation } from './profile.js?v=3.4.0';
+import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=3.4.0';
 const KEY = 'cerepresence-demo-v3';
 function seed() {
     const users = [{ id: 's1', nama: 'Wira (Demo)', email: 'siswa@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 's2', nama: 'Siswa Contoh', email: 'siswa2@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 'p1', nama: 'Pembimbing Demo', email: 'pembimbing@demo.test', role: 'pembimbing', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }, { id: 'a1', nama: 'Admin Demo', email: 'admin@demo.test', role: 'admin', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }];

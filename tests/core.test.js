@@ -102,3 +102,14 @@ test('invalid calendar dates and weekdays rejected before submitting', () => {
     assert.equal(validConfig({...defaults,hariKerja:[9]}),false);
     assert.equal(validConfig({...defaults,hariKerja:[1,1]}),false);
 });
+
+test('role-specific profile fields preserve existing schema', () => {
+    const teacher = validateProfile('t1', {...account, role:'pembimbing', angkatan:'', tempatPKL:'Sekolah A'});
+    assert.equal(teacher.kelas,''); assert.equal(teacher.angkatan,''); assert.equal(teacher.instrukturUid,'');
+    assert.equal(teacher.tempatPKL,'Sekolah A');
+    const instructor = validateProfile('i2', {...account, role:'instruktur', tempatPKL:'PT A'});
+    assert.equal(instructor.kelas,''); assert.equal(instructor.angkatan,''); assert.equal(instructor.instrukturUid,'');
+    assert.equal(instructor.tempatPKL,'PT A');
+    assert.throws(()=>validateProfile('s1',{...account,angkatan:''}));
+    assert.throws(()=>validateProfile('i2',{...account,role:'instruktur',tempatPKL:''}));
+});
