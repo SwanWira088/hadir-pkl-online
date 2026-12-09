@@ -29,12 +29,13 @@ function inlineModule(name) {
 }
 
 const iconData = 'data:image/svg+xml;base64,' + Buffer.from(read('icon.svg')).toString('base64');
-const scripts = ['core.js', 'profile.js', 'store.js', 'ui.js', 'theme.js', 'workspace.js', 'app.js']
+const scripts = ['core.js', 'profile.js', 'expansion-core.js', 'expansion-store.js', 'excel.js', 'expansion-ui.js', 'pwa.js', 'store.js', 'ui.js', 'theme.js', 'workspace.js', 'app.js']
   .map(inlineModule)
   .join('\n');
 
 const html = read('index.html')
   .replace(/<link rel="stylesheet" href="style.css[^"]*">/, () => `<style>${read('style.css')}</style>`)
+  .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g,'')
   .replace('href="icon.svg"', `href="${iconData}"`)
   .replace(
     /<script type="module" src="app.js[^"]*"><\/script>/,
@@ -42,4 +43,4 @@ const html = read('index.html')
   );
 
 fs.writeFileSync('Hadir-PKL-Demo.html', html);
-console.log('Demo CerePresence V3.4 berhasil diperbarui.');
+console.log('Demo CerePresence V4.0 berhasil diperbarui.');

@@ -1,5 +1,6 @@
-import { validateProfile, validateEvaluation } from './profile.js?v=3.4.0';
-import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=3.4.0';
+import { demoExpansion } from './expansion-store.js?v=4.0.0';
+import { validateProfile, validateEvaluation } from './profile.js?v=4.0.0';
+import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=4.0.0';
 const KEY = 'cerepresence-demo-v3';
 function seed() {
     const users = [{ id: 's1', nama: 'Wira (Demo)', email: 'siswa@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 's2', nama: 'Siswa Contoh', email: 'siswa2@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 'p1', nama: 'Pembimbing Demo', email: 'pembimbing@demo.test', role: 'pembimbing', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }, { id: 'a1', nama: 'Admin Demo', email: 'admin@demo.test', role: 'admin', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }];
@@ -41,7 +42,8 @@ export function demoStore() {
             listener();
         }
     });
-    return { mode: 'demo', get user() {
+    const expansion = demoExpansion(() => user, () => data);
+    return { expansion, mode: 'demo', get user() {
             return user;
         }, async login(role) {
             user = data.users.find(u => u.role === role && u.aktif && !u.dihapus);
@@ -49,6 +51,7 @@ export function demoStore() {
                 throw Error('Akun demo tidak tersedia');
             return user;
         }, async logout() {
+            expansion.stop();
             user = null;
         }, watch(fn, month) {
             selectedMonth = month;
@@ -63,6 +66,7 @@ export function demoStore() {
                 journals: data.journals.filter(r => r.tanggal.startsWith(selectedMonth) && ids.has(r.uid)),
                 mentoring: data.mentoring.filter(r => r.month === selectedMonth && ids.has(r.uid)) };
         }, async attend(status, keterangan = '') {
+            if (status !== 'checkin') throw Error('Gunakan pengajuan izin.');
             let tanggal = day(), id = idFor(user.id, tanggal);
             if (user.role !== 'siswa' || !isWorkDate(tanggal, data.settings))
                 throw Error('Di luar periode/hari kerja');
@@ -104,12 +108,14 @@ export function demoStore() {
             if (restoring && !profile.aktif) throw Error('Centang Akun aktif untuk memulihkan profil.');
             if (profile.instrukturUid && !data.users.some(i => i.id === profile.instrukturUid && i.role === 'instruktur' && i.aktif && !i.dihapus)) throw Error('Instruktur tidak aktif');
             data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, ...(restoring ? { dihapus: false } : {}), id });
+            expansion.auditProfile(id,restoring?'restored':editing?'edited':'created');
             save();
         }, async userArchive(id) {
             if (!user || user.role !== 'admin' || id === user.id) throw Error('Akun administrator dilindungi.');
             const target = data.users.find(u => u.id === id);
             if (!target || target.dihapus || !['siswa','pembimbing','instruktur'].includes(target.role)) throw Error('Profil dilindungi atau sudah dihapus.');
             Object.assign(target, { aktif: false, dihapus: true, archivedAt: new Date().toISOString() });
+            expansion.auditProfile(id,'archived');
             save();
         }, async themeRead() {
             return data.preferences[user.id] || null;

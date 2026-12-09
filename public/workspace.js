@@ -1,5 +1,5 @@
 // Layout helpers. The editable templates live in index.html.
-import { esc } from './core.js?v=3.4.0';
+import { esc } from './core.js?v=4.0.0';
 
 export function fillTemplate(id, slots = {}) {
   const fragment = document.getElementById(id).content.cloneNode(true);

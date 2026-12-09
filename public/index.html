@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#171717">
   <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
   <title>CerePresence | Ruang kerja PKL</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=3.4.0">
+  <link rel="stylesheet" href="style.css?v=4.0.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -35,6 +37,7 @@
           <p class="muted">Masuk ke ruang kerja sesuai akunmu. Gunakan perangkat tepercaya; jangan gunakan kata sandi yang sama di situs lain.</p>
           <div data-slot="error"></div>
           <div data-slot="auth"></div>
+          <button class="btn secondary" type="button" data-act="install">Instal CerePresence</button>
           <p class="note">Cerebrum Edukanesia Nusantara</p>
         </div>
       </main>
@@ -117,6 +120,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=3.4.1"></script>
+  <script type="module" src="app.js?v=4.0.0"></script>
 </body>
 </html>

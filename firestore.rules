@@ -40,24 +40,34 @@ service cloud.firestore {
        && get(/databases/$(database)/documents/users/$(d.instrukturUid)).data.aktif==true
        && get(/databases/$(database)/documents/users/$(d.instrukturUid)).data.get('dihapus',false)==false));
   }
+  // New clients attach an audit marker to profile writes. Legacy clients remain compatible.
+  function profileAuditFields(){return ['activityId','activityAt'];}
+  function profileAudit(d,uid,state){
+   let log=getAfter(/databases/$(database)/documents/activityLog/$(d.activityId)).data;
+   return d.activityId is string && d.activityId.matches('^[A-Za-z0-9_-]{1,128}$') && d.activityAt==request.time
+     && log.collection=='users' && log.target==uid && log.state==state && log.actor==request.auth.uid && log.updatedAt==request.time;
+  }
+  function profileAuditCreate(d,uid){return !d.keys().hasAny(profileAuditFields()) || profileAudit(d,uid,'created');}
+  function profileAuditUpdate(d,uid,state){return !d.diff(resource.data).affectedKeys().hasAny(profileAuditFields())
+    || (d.activityId!=resource.data.get('activityId','') && profileAudit(d,uid,state));}
   match /users/{uid}{
    allow get: if signed() && (request.auth.uid==uid || staff() || (instructor() && pupil(resource.data)));
    allow list: if staff() || (instructor() && pupil(resource.data));
-   allow create: if admin() && uid!=request.auth.uid && request.resource.data.keys().hasOnly(profileFields()) && validProfile(request.resource.data,uid);
+   allow create: if admin() && uid!=request.auth.uid && request.resource.data.keys().hasOnly(profileFields().concat(profileAuditFields())) && validProfile(request.resource.data,uid) && profileAuditCreate(request.resource.data,uid);
    // Archive keeps the UID and history, and invalidates sessions older than archivedAt.
    allow update: if admin() && uid!=request.auth.uid && resource.data.role in ['siswa','pembimbing','instruktur']
      && request.resource.data.role==resource.data.role && (
        (resource.data.get('dihapus',false)==false
-         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(profileFields())
-         && validProfile(request.resource.data,uid))
+         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(profileFields().concat(profileAuditFields()))
+         && validProfile(request.resource.data,uid) && profileAuditUpdate(request.resource.data,uid,'edited'))
        || (resource.data.get('dihapus',false)==false
-         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aktif','dihapus','archivedAt'])
+         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aktif','dihapus','archivedAt','activityId','activityAt'])
          && request.resource.data.aktif==false && request.resource.data.dihapus==true
-         && request.resource.data.archivedAt==request.time)
+         && request.resource.data.archivedAt==request.time && profileAuditUpdate(request.resource.data,uid,'archived'))
        || (resource.data.get('dihapus',false)==true
-         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama','email','role','kelas','tempatPKL','angkatan','aktif','instrukturUid','dihapus'])
+         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama','email','role','kelas','tempatPKL','angkatan','aktif','instrukturUid','dihapus','activityId','activityAt'])
          && request.resource.data.dihapus==false && request.resource.data.aktif==true
-         && validProfile(request.resource.data,uid))
+         && validProfile(request.resource.data,uid) && profileAuditUpdate(request.resource.data,uid,'restored'))
      );
    allow delete: if false;
   }
@@ -66,7 +76,7 @@ service cloud.firestore {
   match /attendance/{id}{
    allow get: if active() && (staff() || ownId(id) || assigned(resource.data.uid));
    allow list: if active() && (staff() || resource.data.uid==request.auth.uid || assigned(resource.data.uid));
-   allow create: if validAtt(request.resource.data,id) && ((student() && request.resource.data.uid==request.auth.uid && request.resource.data.angkatan==me().angkatan && request.resource.data.tanggal==today() && ((request.resource.data.status==statusNow() && request.resource.data.checkIn==request.time && request.resource.data.keterangan=='') || (request.resource.data.status in ['izin','sakit'] && request.resource.data.checkIn==null && request.resource.data.keterangan.size()>0))) || (admin() && request.resource.data.status=='alfa' && request.resource.data.checkIn==null && dateNum(request.resource.data.tanggal)<dateNum(today()) && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role=='siswa' && request.resource.data.angkatan==get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.angkatan));
+   allow create: if validAtt(request.resource.data,id) && ((student() && request.resource.data.uid==request.auth.uid && request.resource.data.angkatan==me().angkatan && request.resource.data.tanggal==today() && ((request.resource.data.status==statusNow() && request.resource.data.checkIn==request.time && request.resource.data.keterangan==''))) || (admin() && request.resource.data.status=='alfa' && request.resource.data.checkIn==null && dateNum(request.resource.data.tanggal)<dateNum(today()) && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role=='siswa' && request.resource.data.angkatan==get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.angkatan) || leaveAttendance(request.resource.data,id));
    allow update: if student() && resource.data.uid==request.auth.uid && resource.data.tanggal==today() && resource.data.status in ['hadir','terlambat'] && resource.data.checkIn is timestamp && resource.data.checkOut==null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOut']) && request.resource.data.checkOut==request.time && request.time>=resource.data.checkIn;
    allow delete: if false;
   }
@@ -115,6 +125,102 @@ service cloud.firestore {
    allow list: if active() && (staff() || (student() && resource.data.uid == request.auth.uid) || assigned(resource.data.uid));
    allow create,update: if signed() && instructorWrite(request.resource.data,id);
    allow delete: if false;
+  }
+  // V4: only scoped reads; immutable audit entries accompany every module write.
+  function liveStudent(p){return p.role=='siswa' && p.aktif==true && p.get('dihapus',false)==false;}
+  function studentDoc(uid){return get(/databases/$(database)/documents/users/$(uid)).data;}
+  function newScope(uid){return staff() || (student() && uid==request.auth.uid) || assigned(uid);}
+  function leaveScope(uid){return staff() || (student() && uid==request.auth.uid);}
+  function taskManager(uid){return admin() || assigned(uid);}
+  function newId(id){return id is string && id.matches('^[A-Za-z0-9_-]{1,128}$');}
+  function meta(d,c,id){
+   let log=getAfter(/databases/$(database)/documents/activityLog/$(d.eventId)).data;
+   return newId(d.eventId) && d.actor==request.auth.uid && d.updatedAt==request.time
+     && log.collection==c && log.target==id && log.state==d.state && log.actor==request.auth.uid && log.updatedAt==request.time;
+  }
+  function changedMeta(d){return d.eventId!=resource.data.eventId;}
+  function taskValid(d,id){return newId(id) && d.keys().hasAll(['uid','title','description','due','state','creator','feedback','actor','eventId','updatedAt'])
+    && d.keys().hasOnly(['uid','title','description','due','state','creator','feedback','actor','eventId','updatedAt'])
+    && newId(d.uid) && newId(d.creator) && bounded(d.title,120) && d.title.size()>0 && bounded(d.description,2000) && d.description.size()>0
+    && validDate(d.due) && d.state in ['todo','doing','review','done'] && bounded(d.feedback,500) && meta(d,'tasks',id);}
+  match /tasks/{id}{
+   allow get,list: if active() && newScope(resource.data.uid);
+   allow create: if taskManager(request.resource.data.uid) && liveStudent(studentDoc(request.resource.data.uid))
+     && taskValid(request.resource.data,id) && request.resource.data.creator==request.auth.uid && request.resource.data.state=='todo' && request.resource.data.feedback=='';
+   allow update: if taskValid(request.resource.data,id) && changedMeta(request.resource.data)
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','feedback','actor','eventId','updatedAt'])
+     && ((student() && resource.data.uid==request.auth.uid && request.resource.data.feedback==resource.data.feedback
+       && ((resource.data.state=='todo' && request.resource.data.state=='doing') || (resource.data.state=='doing' && request.resource.data.state=='review')))
+       || (taskManager(resource.data.uid) && resource.data.state=='review' && (request.resource.data.state=='done' || (request.resource.data.state=='doing' && request.resource.data.feedback.size()>0))));
+   allow delete: if false;
+  }
+  function leaveValid(d,id){return d.keys().hasAll(['uid','date','kind','reason','state','reviewNote','actor','eventId','updatedAt'])
+    && d.keys().hasOnly(['uid','date','kind','reason','state','reviewNote','actor','eventId','updatedAt'])
+    && newId(d.uid) && id==d.uid+'_'+d.date && validDate(d.date) && d.kind in ['izin','sakit']
+    && bounded(d.reason,500) && d.reason.size()>0 && d.state in ['pending','approved','rejected'] && bounded(d.reviewNote,500)
+    && meta(d,'leaveRequests',id);}
+  function approvalAttendance(d,id){
+   let a=getAfter(/databases/$(database)/documents/attendance/$(id)).data;
+   return !exists(/databases/$(database)/documents/attendance/$(id)) && workDate(d.date) && dateNum(d.date)<=dateNum(today())
+     && a.uid==d.uid && a.tanggal==d.date && a.status==d.kind && a.createdAt==request.time;
+  }
+  function leaveAttendance(d,id){
+   let old=get(/databases/$(database)/documents/leaveRequests/$(id)).data;
+   let next=getAfter(/databases/$(database)/documents/leaveRequests/$(id)).data;
+   let p=studentDoc(d.uid);
+   return staff() && liveStudent(p) && d.angkatan==p.angkatan && d.status in ['izin','sakit'] && d.checkIn==null
+    && d.keterangan==(d.status=='izin'?'Izin disetujui':'Sakit disetujui') && dateNum(d.tanggal)<=dateNum(today())
+    && old.state=='pending' && next.state=='approved' && next.uid==d.uid && next.date==d.tanggal && next.kind==d.status && next.updatedAt==request.time && next.actor==request.auth.uid;
+  }
+  match /leaveRequests/{id}{
+   allow get: if active() && (staff() || (student() && ownId(id)));
+   allow list: if active() && leaveScope(resource.data.uid);
+   allow create: if student() && request.resource.data.uid==request.auth.uid && leaveValid(request.resource.data,id)
+    && request.resource.data.state=='pending' && request.resource.data.reviewNote=='' && workDate(request.resource.data.date)
+    && dateNum(request.resource.data.date)<=dateNum(today()) && !exists(/databases/$(database)/documents/attendance/$(id));
+   allow update: if staff() && resource.data.state=='pending' && leaveValid(request.resource.data,id) && changedMeta(request.resource.data)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reviewNote','actor','eventId','updatedAt'])
+    && ((request.resource.data.state=='approved' && approvalAttendance(request.resource.data,id)) || (request.resource.data.state=='rejected' && request.resource.data.reviewNote.size()>0));
+   allow delete: if false;
+  }
+  function companyValid(d,id){return newId(id) && d.keys().hasAll(['name','location','state','actor','eventId','updatedAt'])
+    && d.keys().hasOnly(['name','location','state','actor','eventId','updatedAt']) && bounded(d.name,150) && d.name.size()>0
+    && bounded(d.location,250) && d.state in ['active','inactive'] && meta(d,'companies',id);}
+  match /companies/{id}{
+   allow read: if staff();
+   allow create: if admin() && companyValid(request.resource.data,id);
+   allow update: if admin() && companyValid(request.resource.data,id) && changedMeta(request.resource.data);
+   allow delete: if false;
+  }
+  function placementValid(d,id){
+   let s=getAfter(/databases/$(database)/documents/users/$(id)).data;
+   let i=studentDoc(d.instructorUid);
+   let c=get(/databases/$(database)/documents/companies/$(d.companyId)).data;
+   return d.keys().hasAll(['uid','companyId','companyName','instructorUid','state','actor','eventId','updatedAt'])
+     && d.keys().hasOnly(['uid','companyId','companyName','instructorUid','state','actor','eventId','updatedAt'])
+     && newId(id) && d.uid==id && newId(d.companyId) && newId(d.instructorUid) && d.state=='placed'
+     && liveStudent(s) && i.role=='instruktur' && i.aktif==true && i.get('dihapus',false)==false
+     && c.state=='active' && d.companyName==c.name && i.tempatPKL==c.name && s.tempatPKL==c.name && s.instrukturUid==d.instructorUid
+     && meta(d,'placements',id);
+  }
+  match /placements/{id}{
+   allow get,list: if active() && newScope(resource.data.uid);
+   allow create: if admin() && placementValid(request.resource.data,id);
+   allow update: if admin() && placementValid(request.resource.data,id) && changedMeta(request.resource.data);
+   allow delete: if false;
+  }
+  function validActivity(d,id){
+   let target=getAfter(/databases/$(database)/documents/$(d.collection)/$(d.target)).data;
+   return d.keys().hasAll(['collection','target','state','actor','updatedAt']) && d.keys().hasOnly(['collection','target','state','actor','updatedAt'])
+     && d.target is string && d.target.matches('^[A-Za-z0-9_-]{1,160}$') && newId(id)
+     && d.actor==request.auth.uid && d.updatedAt==request.time
+     && ((d.collection in ['tasks','leaveRequests','companies','placements'] && target.eventId==id && target.actor==d.actor && target.updatedAt==request.time && target.state==d.state)
+       || (d.collection=='users' && admin() && d.state in ['created','edited','archived','restored'] && target.activityId==id && target.activityAt==request.time));
+  }
+  match /activityLog/{id}{
+   allow read: if admin();
+   allow create: if active() && validActivity(request.resource.data,id);
+   allow update,delete: if false;
   }
   match /{doc=**}{allow read,write: if false;}
  }

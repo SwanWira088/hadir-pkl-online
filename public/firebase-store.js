@@ -1,5 +1,6 @@
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=3.4.0';
-import { day, hm, monthRange, idFor } from './core.js?v=3.4.0';
+import { firebaseExpansion } from './expansion-store.js?v=4.0.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.0.0';
+import { day, hm, monthRange, idFor } from './core.js?v=4.0.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -34,6 +35,7 @@ export async function firebaseStore(config) {
             const next = s.data();
             const changed = next && ['nama','email','role','kelas','tempatPKL','angkatan','instrukturUid'].some(key => (next[key] ?? '') !== (user[key] ?? ''));
             if (!s.metadata.fromCache && (!s.exists() || !next.aktif || next.dihapus || changed || (next.sessionAfter || 0) > (user.sessionAfter || 0) || archiveCutoff(next) > archiveCutoff(user))) {
+                expansion.stop();
                 clear();
                 b.signOut(auth).finally(() => location.reload());
             }
@@ -143,7 +145,13 @@ export async function firebaseStore(config) {
     }
     const update = (c, id, v) => f.updateDoc(ref(c, id), v);
     const stamp = () => f.serverTimestamp();
-    return { mode: 'firebase', get user() {
+    function auditProfile(tx,id,state){
+        const log=f.doc(f.collection(db,'activityLog')), time=stamp();
+        tx.set(log,{collection:'users',target:id,state,actor:user.id,updatedAt:time});
+        return {activityId:log.id,activityAt:time};
+    }
+    const expansion = firebaseExpansion(f, db, () => user);
+    return { expansion, mode: 'firebase', get user() {
             return user;
         }, async restore() {
             await auth.authStateReady();
@@ -156,6 +164,7 @@ export async function firebaseStore(config) {
             user = await profile(x.user);
             return user;
         }, async logout() {
+            expansion.stop();
             clear();
             await b.signOut(auth);
             user = null;
@@ -167,6 +176,7 @@ export async function firebaseStore(config) {
             return cache;
         }, async attend(status, keterangan = '') {
             online();
+            if (status !== 'checkin') throw Error('Gunakan pengajuan izin.');
             let tanggal = day(), id = idFor(user.id, tanggal);
             await f.runTransaction(db, async (tx) => {
                 let [r, c] = await Promise.all([tx.get(ref('attendance', id)), tx.get(ref('settings', 'config'))]);
@@ -215,9 +225,10 @@ export async function firebaseStore(config) {
                     if (!instructor.exists() || instructor.data().role !== 'instruktur' || !instructor.data().aktif || instructor.data().dihapus)
                         throw Error('Pilih instruktur yang aktif.');
                 }
-                if (restoring) tx.update(target, { ...value, dihapus: false });
-                else if (editing) tx.update(target, value);
-                else tx.set(target, value);
+                const audit=auditProfile(tx,id,restoring?'restored':editing?'edited':'created');
+                if (restoring) tx.update(target, { ...value, dihapus: false, ...audit });
+                else if (editing) tx.update(target, {...value,...audit});
+                else tx.set(target, {...value,...audit});
             });
         }, async userArchive(id) {
             online();
@@ -226,7 +237,7 @@ export async function firebaseStore(config) {
                 const target = ref('users', id), old = await tx.get(target);
                 if (!old.exists() || old.data().dihapus === true) throw Error('Profil tidak ditemukan atau sudah dihapus.');
                 if (!['siswa','pembimbing','instruktur'].includes(old.data().role)) throw Error('Profil dilindungi.');
-                tx.update(target, { aktif: false, dihapus: true, archivedAt: stamp() });
+                tx.update(target, { aktif: false, dihapus: true, archivedAt: stamp(), ...auditProfile(tx,id,'archived') });
             });
         }, async themeRead() {
             const snap = await f.getDocFromServer(ref('preferences', user.id));

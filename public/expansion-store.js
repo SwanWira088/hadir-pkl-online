@@ -1,0 +1,84 @@
+import { taskInput, leaveInput, companyInput, taskNext, safeUid, cleanText, millis } from './expansion-core.js?v=4.0.0';
+import { day, idFor } from './core.js?v=4.0.0';
+export const expansionCollections=['tasks','leaveRequests','companies','placements','activityLog'];
+const blank=()=>Object.fromEntries(expansionCollections.map(c=>[c,[]]));
+const staff=u=>['admin','pembimbing'].includes(u.role);
+const pupil=(u,i)=>u?.role==='siswa'&&u.aktif===true&&!u.dihapus&&u.instrukturUid===i;
+const activeStudent=u=>u?.role==='siswa'&&u.aktif===true&&!u.dihapus;
+const uid=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+const MAX=100;
+// All new operations are atomic, and each carries an immutable audit event.
+export function firebaseExpansion(f,db,getUser){
+  let stops=[],childStops=[],generation=0;
+  const ref=(c,id)=>f.doc(db,c,id), stamp=()=>f.serverTimestamp();
+  function stop(){generation++;stops.forEach(s=>s());childStops.forEach(s=>s());stops=[];childStops=[];}
+  function watch(change,error){
+    stop();const version=generation,u=getUser();if(!u)return stop;
+    let values=blank(), slots=new Map(), expected=u.role==='admin'?5:u.role==='pembimbing'?4:u.role==='siswa'?3:Infinity;
+    const notify=()=>{if(version===generation)change(values,slots.size===expected);};
+    const attach=(c,owner,bag,key=c)=>{
+      const base=f.collection(db,c), filters=owner?[f.where('uid','==',owner)]:[];
+      const q=f.query(base,...filters,f.orderBy('updatedAt','desc'),f.limit(MAX));
+      bag.push(f.onSnapshot(q,{includeMetadataChanges:true},s=>{
+        if(version!==generation||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+        slots.set(key,{c,rows:s.docs.map(d=>({id:d.id,...d.data()}))});
+        values[c]=[...slots.values()].filter(x=>x.c===c).flatMap(x=>x.rows).sort((a,b)=>millis(b.updatedAt)-millis(a.updatedAt));notify();
+      },e=>{if(version!==generation)return;slots.delete(key);values[c]=[...slots.values()].filter(x=>x.c===c).flatMap(x=>x.rows);notify();error(e);}));
+    };
+    if(staff(u)){
+      for(const c of ['tasks','leaveRequests','placements','companies'])attach(c,null,stops);
+      if(u.role==='admin')attach('activityLog',null,stops);
+    }else if(u.role==='siswa'){
+      for(const c of ['tasks','leaveRequests','placements'])attach(c,u.id,stops);
+    }else if(u.role==='instruktur'){
+      const q=f.query(f.collection(db,'users'),f.where('role','==','siswa'),f.where('aktif','==',true),f.where('instrukturUid','==',u.id));
+      let assignmentVersion=0, previous=null;
+      stops.push(f.onSnapshot(q,{includeMetadataChanges:true},s=>{
+        if(version!==generation||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+        const ids=s.docs.filter(d=>pupil(d.data(),u.id)).map(d=>d.id).sort();
+        if(ids.join('|')===previous)return;previous=ids.join('|');assignmentVersion++;expected=ids.length*2;
+        childStops.forEach(fn=>fn());childStops=[];slots.clear();values=blank();notify();
+        for(const id of ids){
+          // Per-student queries are required by Rules. Old listeners are guarded on removal.
+          const av=assignmentVersion;
+          for(const c of ['tasks','placements']){
+            const q=f.query(f.collection(db,c),f.where('uid','==',id),f.orderBy('updatedAt','desc'),f.limit(MAX));
+            childStops.push(f.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+              if(version!==generation||av!==assignmentVersion||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+              slots.set(c+':'+id,{c,rows:snap.docs.map(d=>({id:d.id,...d.data()}))});values[c]=[...slots.values()].filter(x=>x.c===c).flatMap(x=>x.rows).sort((a,b)=>millis(b.updatedAt)-millis(a.updatedAt));notify();
+            },e=>{if(version===generation&&av===assignmentVersion){slots.delete(c+':'+id);values[c]=[...slots.values()].filter(x=>x.c===c).flatMap(x=>x.rows);notify();error(e);}}));
+          }
+        }
+      },e=>{if(version===generation){assignmentVersion++;expected=Infinity;childStops.forEach(fn=>fn());childStops=[];slots.clear();values=blank();notify();error(e);}}));
+    }
+    notify();return stop;
+  }
+  const online=()=>{const u=getUser();if(!u||!navigator.onLine)throw Error('Masuk kembali dan sambungkan internet.');return u;};
+  function write(tx,c,id,row,u){
+    const eventId=uid(), time=stamp();
+    tx.set(ref(c,id),{...row,actor:u.id,eventId,updatedAt:time});
+    tx.set(ref('activityLog',eventId),{collection:c,target:id,state:row.state,actor:u.id,updatedAt:time});
+  }
+  return {watch,stop,
+    async createTask(input){const u=online(),v=taskInput(input),id=uid();await f.runTransaction(db,async tx=>{const s=await tx.get(ref('users',v.uid));if(!activeStudent(s.data())||!(u.role==='admin'||u.role==='instruktur'&&pupil(s.data(),u.id)))throw Error('Siswa bukan binaan aktif.');write(tx,'tasks',id,{...v,state:'todo',creator:u.id,feedback:''},u);});},
+    async moveTask(id,state,feedback=''){const u=online();await f.runTransaction(db,async tx=>{const s=await tx.get(ref('tasks',id));if(!s.exists()||!taskNext(s.data().state,u.role).includes(state))throw Error('Status tugas sudah berubah atau tidak diizinkan.');const r=s.data();if(u.role==='siswa'&&r.uid!==u.id)throw Error('Bukan tugasmu.');write(tx,'tasks',id,{...r,state,feedback:u.role==='siswa'?r.feedback:cleanText(feedback,500,state==='doing')},u);});},
+    async requestLeave(input){const u=online();if(u.role!=='siswa')throw Error('Khusus siswa.');await f.runTransaction(db,async tx=>{const cfg=await tx.get(ref('settings','config')),v=leaveInput(input,cfg.data()),id=idFor(u.id,v.date);const [old,att]=await Promise.all([tx.get(ref('leaveRequests',id)),tx.get(ref('attendance',id))]);if(old.exists()||att.exists())throw Error('Pengajuan atau presensi tanggal ini sudah ada.');write(tx,'leaveRequests',id,{...v,uid:u.id,state:'pending',reviewNote:''},u);});},
+    async reviewLeave(id,state,note){const u=online();if(!staff(u)||!['approved','rejected'].includes(state))throw Error('Tidak diizinkan.');await f.runTransaction(db,async tx=>{const r=await tx.get(ref('leaveRequests',id));if(!r.exists()||r.data().state!=='pending')throw Error('Pengajuan sudah ditinjau.');const v=r.data();if(state==='approved'){const [s,a,cfg]=await Promise.all([tx.get(ref('users',v.uid)),tx.get(ref('attendance',id)),tx.get(ref('settings','config'))]);if(!activeStudent(s.data())||a.exists())throw Error('Siswa tidak aktif atau presensi sudah ada. Tolak pengajuan jika perlu.');leaveInput(v,cfg.data());tx.set(ref('attendance',id),{uid:v.uid,tanggal:v.date,angkatan:s.data().angkatan,status:v.kind,checkIn:null,checkOut:null,keterangan:v.kind==='izin'?'Izin disetujui':'Sakit disetujui',createdAt:stamp()});}write(tx,'leaveRequests',id,{...v,state,reviewNote:cleanText(note,500,state==='rejected')},u);});},
+    async saveCompany(input,id=''){const u=online();if(u.role!=='admin')throw Error('Khusus admin.');const v=companyInput(input);const key=id||uid();await f.runTransaction(db,async tx=>{if(id&&!(await tx.get(ref('companies',id))).exists())throw Error('Perusahaan tidak ditemukan.');write(tx,'companies',key,v,u);});},
+    async place(input){const u=online();if(u.role!=='admin')throw Error('Khusus admin.');const student=safeUid(input.uid),instructor=safeUid(input.instructorUid),company=safeUid(input.companyId);await f.runTransaction(db,async tx=>{const [s,i,c]=await Promise.all([tx.get(ref('users',student)),tx.get(ref('users',instructor)),tx.get(ref('companies',company))]);if(!activeStudent(s.data())||i.data()?.role!=='instruktur'||!i.data()?.aktif||i.data()?.dihapus||c.data()?.state!=='active')throw Error('Pilih siswa, instruktur dan perusahaan aktif.');if(i.data().tempatPKL!==c.data().name)throw Error('Nama perusahaan instruktur harus sama dengan perusahaan terpilih. Edit profil instruktur dahulu.');tx.update(ref('users',student),{tempatPKL:c.data().name,instrukturUid:instructor});write(tx,'placements',student,{uid:student,companyId:company,companyName:c.data().name,instructorUid:instructor,state:'placed'},u);});}
+  };
+}
+// Demo only. No connection to production or persistent storage of personal data.
+export function demoExpansion(getUser,readData){
+  const rows=blank();let cb=()=>{};
+  const write=(c,id,row)=>{const actor=getUser().id,updatedAt=new Date().toISOString(),eventId=uid();rows[c]=rows[c].filter(r=>r.id!==id).concat({...row,id,actor,updatedAt,eventId});rows.activityLog.unshift({id:eventId,collection:c,target:id,state:row.state,actor,updatedAt});cb();};
+  const raw=()=>readData();
+  return {auditProfile(id,state){rows.activityLog.unshift({id:uid(),collection:'users',target:id,state,actor:getUser().id,updatedAt:new Date().toISOString()});cb();},watch(fn){cb=()=>{const u=getUser();if(!u)return;const ids=new Set(raw().users.filter(s=>pupil(s,u.id)).map(s=>s.id));fn(Object.fromEntries(expansionCollections.map(c=>[c,rows[c].filter(r=>u.role==='admin'||u.role==='pembimbing'&&c!=='activityLog'||u.role==='siswa'&&r.uid===u.id||u.role==='instruktur'&&['tasks','placements'].includes(c)&&ids.has(r.uid))])));};cb();return ()=>{cb=()=>{};};},stop(){cb=()=>{};},
+    async createTask(input){const u=getUser(),v=taskInput(input),s=raw().users.find(x=>x.id===v.uid);if(!activeStudent(s)||!(u.role==='admin'||u.role==='instruktur'&&pupil(s,u.id)))throw Error('Bukan siswa binaan aktif.');write('tasks',uid(),{...v,state:'todo',creator:u.id,feedback:''});},
+    async moveTask(id,state,feedback=''){const u=getUser(),r=rows.tasks.find(x=>x.id===id);if(!r||!taskNext(r.state,u.role).includes(state)||u.role==='siswa'&&r.uid!==u.id||u.role==='instruktur'&&!pupil(raw().users.find(s=>s.id===r.uid),u.id))throw Error('Tidak diizinkan.');write('tasks',id,{...r,state,feedback:u.role==='siswa'?r.feedback:cleanText(feedback,500,state==='doing')});},
+    async requestLeave(input){const u=getUser();if(u.role!=='siswa')throw Error('Khusus siswa.');const v=leaveInput(input,raw().settings),id=idFor(u.id,v.date);if(rows.leaveRequests.some(x=>x.id===id)||raw().attendance.some(x=>x.id===id))throw Error('Data sudah ada.');write('leaveRequests',id,{...v,uid:u.id,state:'pending',reviewNote:''});},
+    async reviewLeave(id,state,note){const u=getUser(),r=rows.leaveRequests.find(x=>x.id===id);if(!staff(u)||r?.state!=='pending'||!['approved','rejected'].includes(state))throw Error('Tidak diizinkan.');const reviewNote=cleanText(note,500,state==='rejected');if(state==='approved'){const s=raw().users.find(s=>s.id===r.uid);if(!activeStudent(s)||raw().attendance.some(a=>a.id===id))throw Error('Presensi sudah ada atau siswa tidak aktif.');raw().attendance.push({id,uid:r.uid,tanggal:r.date,angkatan:s.angkatan,status:r.kind,checkIn:null,checkOut:null,keterangan:r.kind==='izin'?'Izin disetujui':'Sakit disetujui'});}write('leaveRequests',id,{...r,state,reviewNote});},
+    async saveCompany(v,id=''){if(getUser().role!=='admin')throw Error('Khusus admin.');write('companies',id||uid(),companyInput(v));},
+    async place(v){if(getUser().role!=='admin')throw Error('Khusus admin.');const s=raw().users.find(x=>x.id===v.uid),i=raw().users.find(x=>x.id===v.instructorUid),c=rows.companies.find(x=>x.id===v.companyId);if(!activeStudent(s)||i?.role!=='instruktur'||!i.aktif||i.dihapus||c?.state!=='active'||i.tempatPKL!==c.name)throw Error('Periksa penempatan dan nama perusahaan instruktur.');s.tempatPKL=c.name;s.instrukturUid=i.id;write('placements',s.id,{uid:s.id,companyId:c.id,companyName:c.name,instructorUid:i.id,state:'placed'});}
+  };
+}
