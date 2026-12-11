@@ -1,6 +1,6 @@
 // Theme preferences use the existing Firestore {mode, accent} schema.
 // Derived surfaces are computed locally; never store CSS or HTML in preferences.
-export const defaultTheme = { mode: 'light', accent: '#365bdb' };
+export const defaultTheme = { mode: 'light', accent: '#6b1f2e' };
 
 export function normalizeTheme(value) {
   return {
@@ -38,18 +38,19 @@ export function themePalette(value) {
   const dark = mode === 'dark';
   const monochrome = accent === '#171717';
   const tint = monochrome ? (dark ? '#929292' : '#716e69') : accent;
-  const background = mix(dark ? '#171717' : '#f5f7fb', tint, dark ? .08 : .035);
-  const surface = mix(dark ? '#242424' : '#ffffff', tint, dark ? .10 : .015);
-  const panel = mix(dark ? '#252525' : '#eff3fa', tint, dark ? .19 : .065);
-  const subtle = mix(dark ? '#303030' : '#e8eef8', tint, .15);
-  const input = mix(dark ? '#1d1d1d' : '#ffffff', tint, .09);
+  const signature=accent==='#6b1f2e';
+  const background = signature&&!dark?'#f4e6d2':mix(dark ? '#0b1a2b' : '#f7f3ed', tint, dark ? .25 : .17);
+  const surface = mix(dark ? '#172333' : '#fffdf8', tint, dark ? .23 : .09);
+  const panel = mix(dark ? '#1a2938' : '#f4e6d2', tint, dark ? .32 : .18);
+  const subtle = mix(dark ? '#263443' : '#f4e6d2', tint, .24);
+  const input = mix(dark ? '#0b1a2b' : '#fffdf8', tint, .15);
   const surfaces = [background, surface, panel, subtle, input];
   const fallback = dark ? '#f0eeea' : '#1c1c1c';
   const ink = readable(dark ? '#dfdfdb' : '#242424', surfaces, fallback);
   const muted = readable(dark ? '#b8b8b4' : '#62605b', surfaces, fallback);
   const action = monochrome && dark ? '#d2d1cd' : accent;
   const accentInk = readable(action, surfaces, fallback);
-  const secondary = mix(action, dark ? '#57d8b5' : '#0e9f83', .68);
+  const secondary = signature?'#0b1a2b':mix(action, dark ? '#c6a9d9' : '#0b1a2b', .45);
   return {
     background, surface, panel, subtle, input, secondary,
     text: ink, muted, 'panel-ink': ink, accent: action,
@@ -65,6 +66,6 @@ export function applyTheme(value) {
   root.dataset.theme = theme.mode;
   const palette = themePalette(theme);
   for (const [key, color] of Object.entries(palette)) root.style.setProperty(`--${key}`, color);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette.background);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0B1A2B');
   return theme;
 }

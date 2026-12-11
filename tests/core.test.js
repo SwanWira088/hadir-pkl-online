@@ -49,7 +49,7 @@ test('calendar renders the correct month, status and empty date label', () => {
 import { normalizeTheme, contrastText, contrastRatio } from '../public/theme.js';
 import { validateProfile, validateEvaluation, assignedTo } from '../public/profile.js';
 test('theme input is constrained and readable', () => {
-    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#365bdb' });
+    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#6b1f2e' });
     assert.equal(contrastText('#ffffff'), '#000000');
     assert.equal(contrastText('#171717'), '#ffffff');
     assert.ok(contrastRatio('#171717', '#ffffff') > 4.5);
@@ -122,7 +122,10 @@ test('V4.3 company schedule and minute boundaries WIB',()=>{
  assert.equal(scheduleFor(c,{tempatPKL:'A'}),base);assert.equal(scheduleFor(c,{tempatPKL:'B'}),other);assert.equal(scheduleFor(c,{tempatPKL:'C'}),null);
  assert.equal(scheduleFor(base,{tempatPKL:'C'}),base);
  const at=t=>new Date('2026-12-11T'+t+':00+07:00');
- assert.equal(attendancePhase(base,at('08:15')),'open');assert.equal(attendancePhase(base,at('08:16')),'late');assert.equal(attendancePhase(base,at('16:59')),'late');assert.equal(attendancePhase(base,at('17:00')),'closed');assert.equal(attendancePhase(other,at('15:00')),'closed');
+ assert.equal(attendancePhase(base,at('08:15')),'open');assert.equal(attendancePhase(base,at('08:16')),'late');assert.equal(attendancePhase(base,at('16:59')),'late');assert.equal(attendancePhase(base,at('17:00')),'late');assert.equal(attendancePhase(base,at('17:14')),'late');assert.equal(attendancePhase(base,at('17:15')),'closed');assert.equal(attendancePhase(other,at('15:00')),'late');assert.equal(attendancePhase(other,at('15:15')),'closed');
  assert.equal(attendancePhase(base,new Date('2026-12-12T10:00:00+07:00')),'off');assert.equal(attendancePhase(null,at('08:00')),'unset');
 });
 test('V4.3 pending review is not accepted attendance',()=>{const p={status:'terlambat',lateReview:'pending'};assert.equal(isAcceptedAttendance(p),false);assert.equal(counts([p]).terlambat,0);assert.equal(counts([p]).pendingLate,1);assert.equal(lateLabel(p),'Terlambat · menunggu');assert.equal(isAcceptedAttendance({...p,lateReview:'approved'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:null,keterangan:'Alfa otomatis'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:'x',keterangan:'Alfa otomatis'}),false);});
+
+import {checkoutDue,closeMinute} from '../public/core.js';
+test('V5.1 checkout reminder and 15 minute grace',()=>{const c={...defaults,jamPulang:'17:00',batasTerlambat:'08:15',hariKerja:[0,1,2,3,4,5,6]};const at=t=>new Date('2026-12-11T'+t+':00+07:00');assert.equal(checkoutDue(c,at('16:59')),false);assert.equal(checkoutDue(c,at('17:00')),true);assert.equal(closeMinute(c),1035);assert.equal(attendancePhase(c,at('17:14')),'late');assert.equal(attendancePhase(c,at('17:15')),'closed');});

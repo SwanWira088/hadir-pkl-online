@@ -1,5 +1,5 @@
 // Layout helpers. The editable templates live in index.html.
-import { esc } from './core.js?v=5.0.0';
+import { esc } from './core.js?v=5.1.0';
 
 export function fillTemplate(id, slots = {}) {
   const fragment = document.getElementById(id).content.cloneNode(true);
@@ -41,8 +41,9 @@ export function evaluationCard(note, name, editButton = '') {
 
 // Ordinary forms do not retain drafts. Browser autofill can override this hint.
 export function prepareForms(container) {
-    for (const form of container.querySelectorAll('form')) form.autocomplete = 'off';
+    for (const form of container.querySelectorAll('form:not(#login-form)')) form.autocomplete = 'off';
     for (const input of container.querySelectorAll('input, textarea')) {
+        if (input.closest('#login-form')) continue;
         if (['text', 'search', 'email', 'password', 'number', 'textarea'].includes(input.type)) input.autocomplete = 'off';
     }
 }

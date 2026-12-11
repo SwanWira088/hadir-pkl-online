@@ -175,12 +175,12 @@ test('V4.2 feedback is private, daily, immutable and admin-readable',async()=>{
 // These cases use the emulator's actual server minute. Skip only at the midnight edge.
 test('V4.3 per-company time, late review and automatic alfa permissions',async(t)=>{
  const now=hm(),minute=Number(now.slice(0,2))*60+Number(now.slice(3));
- if(minute<3||minute>1436){t.skip('Jendela uji terlalu dekat tengah malam WIB');return;}
+ if(minute<20||minute>1436){t.skip('Jendela uji terlalu dekat tengah malam WIB');return;}
  const format=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
  const a=db('a1'),cfgRef=doc(a,'settings','config'),base=(await getDoc(cfgRef)).data();
  const late={...base,jamMasuk:'00:00',batasTerlambat:format(minute-2),jamPulang:format(Math.min(1439,minute+3))};
  const open={...base,jamMasuk:'00:00',batasTerlambat:format(minute+2),jamPulang:format(Math.min(1439,minute+3))};
- const closed={...base,jamMasuk:'00:00',batasTerlambat:format(minute-3),jamPulang:format(minute-1)};
+ const closed={...base,jamMasuk:'00:00',batasTerlambat:format(minute-18),jamPulang:format(minute-16)};
  const users=[['late43','Late43'],['lateReject43','Late43'],['open43','Open43'],['closed43','Closed43'],['missing43','Missing43']];
  await env.withSecurityRulesDisabled(async ctx=>{const d=ctx.firestore();for(const [uid,company] of users)await setDoc(doc(d,'users',uid),v4profile('siswa',{tempatPKL:company,instrukturUid:'v4i'}));});
  await assertSucceeds(setDoc(cfgRef,{...base,jadwalPerusahaan:{Late43:late,Open43:open,Closed43:closed}}));
@@ -205,6 +205,11 @@ test('V4.3 per-company time, late review and automatic alfa permissions',async(t
  await assertFails(setDoc(row('closed43'),pending('closed43')));
  await assertFails(setDoc(row('closed43','late43'),alpha('closed43')));
  await assertSucceeds(setDoc(row('closed43'),alpha('closed43')));
+ await assertFails(updateDoc(row('open43','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
+ await env.withSecurityRulesDisabled(async ctx=>{const d=ctx.firestore();await setDoc(doc(d,'users','auto51'),v4profile('siswa',{tempatPKL:'Closed43',instrukturUid:'v4i'}));await setDoc(doc(d,'attendance',idFor('auto51',today)),{...att('auto51'),checkIn:new Date(Date.now()-3600000),createdAt:new Date(Date.now()-3600000)});});
+ await assertFails(updateDoc(row('auto51','late43'),{checkOut:serverTimestamp(),autoCheckout:true}));
+ await assertSucceeds(updateDoc(row('auto51','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
+ await assertFails(updateDoc(row('auto51','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
  await assertFails(setDoc(row('missing43'),att('missing43')));
  // A valid later leave review can replace only the automatic absence, never an actual check-in.
  const uid='closed43',id=idFor(uid,today),v={uid,date:today,kind:'sakit',reason:'Sakit',state:'pending',reviewNote:''};
@@ -213,7 +218,7 @@ test('V4.3 per-company time, late review and automatic alfa permissions',async(t
 });
 
 // V5 additions: test privacy, editing scope, irreversible hiding, photo lock, and support contact.
-test('V5 personal profile, presence, and public support contact are scoped',async()=>{
+test('V5.1 personal profile, presence, and retired public contact are scoped',async()=>{
  const a=db('a1'),s=db('s1'),other=db('s2'),anon=env.unauthenticatedContext().firestore();
  const pp={nickname:'Nama',bio:'Bio',avatar:''};
  await assertSucceeds(setDoc(doc(s,'personalProfiles','s1'),pp));
@@ -227,8 +232,8 @@ test('V5 personal profile, presence, and public support contact are scoped',asyn
  await assertFails(setDoc(doc(s,'presence','s2'),{lastSeen:serverTimestamp()}));
  await assertFails(getDoc(doc(other,'presence','s1')));
  await assertSucceeds(getDocs(collection(a,'presence')));
- await assertSucceeds(setDoc(doc(a,'publicConfig','loginSupport'),{email:'support@example.test'}));
- await assertSucceeds(getDoc(doc(anon,'publicConfig','loginSupport')));
+ await assertFails(setDoc(doc(a,'publicConfig','loginSupport'),{email:'support@example.test'}));
+ await assertFails(getDoc(doc(anon,'publicConfig','loginSupport')));
  await assertFails(setDoc(doc(anon,'publicConfig','loginSupport'),{email:'x@example.test'}));
  await assertFails(setDoc(doc(s,'publicConfig','loginSupport'),{email:'x@example.test'}));
  await assertFails(setDoc(doc(a,'publicConfig','loginSupport'),{email:'support@example.test',password:'secret'}));
@@ -283,3 +288,5 @@ test('V5 only admin can respond to feedback, owner can read response',async()=>{
  await assertSucceeds(getDoc(doc(s,'feedback',id)));
  await assertFails(getDoc(doc(db('s2'),'feedback',id)));
 });
+
+test('V5.1 anonymous login tickets are create-only and admin inbox is private',async()=>{const guest=env.authenticatedContext('guest51',{firebase:{sign_in_provider:'anonymous'}}).firestore(),a=db('a1'),s=db('s1'),anon=env.unauthenticatedContext().firestore();const id=idFor('guest51',today),v={uid:'guest51',date:today,category:'password',name:'Guest',message:'Lupa sandi akun',createdAt:serverTimestamp(),handled:false};await assertFails(setDoc(doc(anon,'loginTickets',id),v));await assertFails(setDoc(doc(s,'loginTickets',id),v));await assertFails(setDoc(doc(guest,'loginTickets',id),{...v,handled:true}));await assertSucceeds(setDoc(doc(guest,'loginTickets',id),v));await assertFails(getDoc(doc(guest,'loginTickets',id)));await assertFails(setDoc(doc(guest,'loginTickets',id),v));await assertFails(getDoc(doc(s,'loginTickets',id)));await assertSucceeds(getDocs(query(collection(a,'loginTickets'),where('handled','==',false),limit(50))));await assertSucceeds(updateDoc(doc(a,'loginTickets',id),{handled:true,handledAt:serverTimestamp(),handledBy:'a1'}));});

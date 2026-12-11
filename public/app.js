@@ -1,19 +1,21 @@
-import { workspaceUI } from './expansion-ui.js?v=5.0.0';
-import { excelWorkbook } from './excel.js?v=5.0.0';
-import { installCerePresence, startPWA } from './pwa.js?v=5.0.0';
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=5.0.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=5.0.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.0.0';
-import { demoStore } from './store.js?v=5.0.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=5.0.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow } from './core.js?v=5.0.0';
+import { workspaceUI } from './expansion-ui.js?v=5.1.0';
+import { excelWorkbook } from './excel.js?v=5.1.0';
+import { installCerePresence, startPWA } from './pwa.js?v=5.1.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=5.1.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=5.1.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.1.0';
+import { demoStore } from './store.js?v=5.1.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=5.1.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue } from './core.js?v=5.1.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
 let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}, extraError='', extraReady=false;
+let attendanceNoticeKey='';
 let stopExtra, selectedCompany='', clockKey='', autoRunning=false;
 let personal={}, presence={}, stopPresence, heartbeatTimer, classFilter='';
 let feedbackCursor=null, feedbackRows=[];
-let noticeCount=null, noticeEnabled=false, supportContact='';
+let noticeCount=null, noticeEnabled=false, ticketCount=0, stopTickets, ticketRows=[],ticketCursor=null;
+const ticketLabels={password:'Lupa sandi',account:'Lupa akun',new:'Belum punya akun',login:'Kendala masuk',other:'Lainnya'};
 const roleNames={admin:'Administrator',siswa:'Siswa',pembimbing:'Pembimbing sekolah',instruktur:'Instruktur perusahaan'};
 const presenceText=uid=>{const t=presence[uid];const ms=t?.toMillis?.()??Date.parse(t||'');return Number.isFinite(ms)&&Date.now()-ms<300000?'Aktif baru-baru ini':'Tidak aktif / belum terdeteksi';};
 const presenceBadge=uid=>`<span class="presence ${presenceText(uid).startsWith('Aktif')?'on':''}">${presenceText(uid)}</span>`;
@@ -43,6 +45,8 @@ function toast(s, e = false) {
     }, 6000);
 }
 async function loadFeedback(){const page=await store.feedbackPage(feedbackCursor);feedbackRows.push(...page.rows);feedbackCursor=page.cursor;const html=`<div class="feedback-list">${feedbackRows.map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${esc(nameOf(r.uid))}</strong><span class="pill ${r.reply?'disetujui':'menunggu'}">${r.reply?'Terjawab':'Belum dijawab'}</span></div><small>${esc(r.date)} · ${esc(r.category)}</small><p>${esc(r.message)}</p>${r.reply?`<p class="note">Jawaban: ${esc(r.reply)}</p>`:''}${btn(r.reply?'Ubah jawaban':'Balas','feedback-reply:'+esc(r.id),'secondary small')}</article>`).join('')||empty('Belum ada pengaduan.')}</div>${feedbackCursor?btn('Muat berikutnya','feedback-more','secondary'):''}`;if(modal.open)modal.close();dialog('Pengaduan pengguna',html);}
+function ticketPage(){return heading('', 'Bantuan akun','',btn('Muat ulang','tickets-reload','secondary'))+`<section class="card ticket-inbox"><div class="card-head"><h2>Pengaduan sebelum masuk</h2><span class="pill menunggu"><span data-ticket-count>${ticketCount>=50?'50+':ticketCount}</span> baru</span></div>${ticketRows.map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${esc(r.name)}</strong><span class="pill ${r.handled?'disetujui':'menunggu'}">${r.handled?'Ditangani':'Baru'}</span></div><small>${esc(r.date)} · ${esc(ticketLabels[r.category]||r.category)}</small><p>${esc(r.message)}</p>${r.handled?'':btn('Tandai ditangani','ticket-handle:'+esc(r.id),'secondary small')}</article>`).join('')||empty('Belum ada pengaduan.')}${ticketCursor?btn('Muat berikutnya','tickets-more','secondary'):''}</section>`;}
+async function loadTickets(){const page=await store.loginTicketPage(ticketCursor);ticketRows.push(...page.rows);ticketCursor=page.cursor;}
 function showError(e) {
     const code = e?.code || '';
     toast(code.includes('permission-denied') ? 'Akses ditolak. Periksa jadwal dan izin akun.' : code.startsWith('auth/') ? 'Login gagal. Periksa data dan koneksi.' : e.message || String(e), true);
@@ -90,14 +94,14 @@ function loginScreen() {
 }
 function menus() {
     const byRole={
-      admin:[['home','Dashboard'],['users','Akun'],['attendance','Presensi'],['journal','Jurnal'],['report','Rekap'],['work','Ruang kerja'],['mentoring','Evaluasi'],['settings','Atur']],
+      admin:[['home','Dashboard'],['users','Akun'],['attendance','Presensi'],['journal','Jurnal'],['report','Rekap'],['work','Ruang kerja'],['mentoring','Evaluasi'],['settings','Atur'],['support','Bantuan akun']],
       siswa:[['home','Beranda'],['attendance','Presensi'],['journal','Jurnal saya'],['work','Tugas'],['mentoring','Evaluasi'],['report','Rekap saya']],
       pembimbing:[['home','Binaan'],['attendance','Presensi'],['journal','Tinjau jurnal'],['report','Rekap kelas'],['mentoring','Evaluasi'],['work','Koordinasi']],
       instruktur:[['home','Tim PKL'],['work','Tugas'],['attendance','Presensi'],['journal','Jurnal'],['mentoring','Penilaian'],['report','Rekap']]
     };return [...byRole[me.role],['profile','Profil']];
 }
 function canReview() { return ['admin', 'pembimbing'].includes(me?.role); }
-const nav = () => menus().map(([id, t]) => `<button data-act="nav:${id}" ${view === id ? 'aria-current="page"' : ''}><span class="symbol" aria-hidden="true">${icon(id)}</span><span>${t}</span></button>`).join('');
+const nav = () => menus().map(([id, t]) => `<button data-act="nav:${id}" ${view === id ? 'aria-current="page"' : ''}><span class="symbol" aria-hidden="true">${icon(id)}</span><span>${t}${id==='support'?` <span class="notification-count" data-ticket-count>${ticketCount>=50?'50+':ticketCount}</span>`:''}</span></button>`).join('');
 const nameOf = uid => data.users.find(u => u.id === uid)?.nama || uid;
 const sorted = rs => [...rs].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || String(a.uid).localeCompare(String(b.uid)));
 const own = () => me.role === 'siswa';
@@ -118,7 +122,7 @@ function render() {
     const navAction = focus?.dataset?.act;
     const navParent = focus?.closest(".bottom-nav") ? ".bottom-nav" : ".nav";
     const oldNavScroll = ['.nav', '.bottom-nav'].map(selector => root.querySelector(selector)?.scrollLeft || 0);
-    const page = ({ home, attendance, journal: journals, report, users, settings, mentoring, appearance, profile:profilePage, work:()=>productivity.render() }[view] || home)();
+    const page = ({ home, attendance, journal: journals, report, users, settings, mentoring, appearance, profile:profilePage, support:ticketPage, work:()=>productivity.render() }[view] || home)();
     const status = store.mode === 'demo' ? 'Demo lokal' : !navigator.onLine ? 'Offline' : data.synced ? (me.role === 'instruktur' ? 'Data server' : '● Sinkron') : 'Belum sinkron';
     const banners = [
         store.mode === 'demo' ? '<div class="banner no-print">Mode demo · Data simulasi.</div>' : '',
@@ -127,7 +131,7 @@ function render() {
         !data.settings ? '<div class="banner">Jadwal PKL belum tersedia.</div>' : ''
     ].filter(Boolean).join('');
     const n=productivity.unread();if(noticeEnabled&&noticeCount!==null&&n>noticeCount&&window.Notification?.permission==='granted'){void (async()=>{try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification('CerePresence',{body:'Ada pemberitahuan baru.'});else new Notification('CerePresence',{body:'Ada pemberitahuan baru.'});}catch{}})();}noticeCount=n;
-    const person = `<div class="header-identity"><span class="avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="">`:esc(me.nama.slice(0,1).toUpperCase())}</span><span class="profile-name">${esc(me.nama)}<small>${roleNames[me.role]}</small></span><span class="role-chip">${roleNames[me.role]}</span></div><div class="header-tools">${btn('Cari','x-palette','secondary small')}${btn('Notifikasi <span class="notification-count">'+productivity.unread()+'</span>','x-tab:notifications','secondary small notification-button')}${btn('↓ Instal','install','small install-button')}${btn('Profil','nav:profile','secondary small')}${btn('Keluar','logout','secondary small')}</div>`;
+    const person = `<div class="header-identity"><span class="avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="">`:esc(me.nama.slice(0,1).toUpperCase())}</span><span class="profile-name">${esc(me.nama)}<small>${roleNames[me.role]}</small></span><span class="role-chip">${roleNames[me.role]}</span></div><div class="header-tools">${btn('Cari','x-palette','secondary small')}${btn('Notifikasi <span class="notification-count">'+productivity.unread()+'</span>','x-tab:notifications','secondary small notification-button')}${me.role==='admin'?btn('Bantuan akun <span class="notification-count" data-ticket-count>'+ (ticketCount>=50?'50+':ticketCount)+'</span>','nav:support','secondary small'):''}${btn('↓ Instal','install','small install-button')}${btn('Profil','nav:profile','secondary small')}${btn('Keluar','logout','secondary small')}</div>`;
     const slots = { brand: brand(), person, role: roleNames[me.role], nav: nav(), crumb: esc(menus().find(item => item[0] === view)?.[1] || 'Tema'), today: esc(fmtDate(day())), banners, page, help: `<span>Absensi PKL</span><button type="button" class="help-link" data-act="feedback">${me.role==='admin'?'✉ Pengaduan pengguna':'✉ Pengaduan'}</button>` };
     const layout = root.querySelector('.layout');
     const menuKey = menus().map(([id, label]) => `${id}:${label}`).join('|');
@@ -187,6 +191,7 @@ function updateClock() {
             if(!modal.open&&!busy&&!root.querySelector('[data-dragging],form :focus,#account-search:focus')&&view!=='settings')refresh();
         }
     }
+    if(me?.role==='siswa'&&data?.synced){const cfg=scheduleFor(data.settings,me),r=data.attendance.find(x=>x.uid===me.id&&x.tanggal===day());const phase=attendancePhase(cfg),kind=r?.status==='alfa'?'alfa':r?.checkIn&&!r.checkOut&&checkoutDue(cfg)&&phase!=='closed'&&['hadir','terlambat'].includes(r.status)?'checkout':'';if(kind){const key=me.id+'_'+day()+'_'+kind;if(attendanceNoticeKey!==key){attendanceNoticeKey=key;const msg=kind==='alfa'?'Presensi hari ini tercatat alfa.':'Jam pulang tiba. Silakan check-out.';toast(msg,kind==='alfa');if(noticeEnabled&&window.Notification?.permission==='granted')void(async()=>{try{const sw=await navigator.serviceWorker?.getRegistration();if(sw)await sw.showNotification('CerePresence',{body:msg});else new Notification('CerePresence',{body:msg});}catch{}})();}}}
     let el = $('#live-clock');
     if (el)
         el.textContent = hm();
@@ -212,14 +217,13 @@ async function refresh() {
 // Firebase Spark: reconcile the current day only while an authorised client is open.
 async function syncAutoAlfa(){
     if(autoRunning||busy||!me||!data?.synced||!navigator.onLine||document.visibilityState==='hidden'||month!==day().slice(0,7)||!['admin','siswa'].includes(me.role))return;
-    if(!data.settings?.jadwalPerusahaan)return; // avoid using legacy global schedule to create absences
-    const date=day(), session=me.id, occupied=new Set(data.attendance.filter(a=>a.tanggal===date).map(a=>a.uid));
+    const date=day(), session=me.id, rows=new Map(data.attendance.filter(a=>a.tanggal===date).map(a=>[a.uid,a]));
     const pending=new Set(extra.leaveRequests.filter(a=>a.date===date&&a.state!=='rejected').map(a=>a.uid));
-    const targets=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus&&!occupied.has(u.id)&&!pending.has(u.id)&&attendancePhase(scheduleFor(data.settings,u))==='closed'&&(me.role==='admin'||u.id===me.id));
+    const targets=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus&&(me.role==='admin'||u.id===me.id)&&attendancePhase(scheduleFor(data.settings,u))==='closed').filter(u=>{const r=rows.get(u.id);return r? r.checkIn&&!r.checkOut&&['hadir','terlambat'].includes(r.status):data.settings?.jadwalPerusahaan&&!pending.has(u.id);});
     const batch=targets.filter(u=>Date.now()-(autoAttempts.get(session+'_'+u.id+'_'+date)||0)>120000).slice(0,20);
     if(!batch.length)return;
     autoRunning=true;
-    try{for(const u of batch){if(me?.id!==session||day()!==date||!navigator.onLine)break;autoAttempts.set(session+'_'+u.id+'_'+date,Date.now());try{await store.alfa(u.id,date,true);}catch(e){console.warn('Alfa otomatis:',e.code||e.message);}}}
+    try{for(const u of batch){if(me?.id!==session||day()!==date||!navigator.onLine)break;autoAttempts.set(session+'_'+u.id+'_'+date,Date.now());try{if(rows.has(u.id))await store.autoCheckout(u.id,date);else await store.alfa(u.id,date,true);}catch(e){console.warn('Finalisasi presensi:',e.code||e.message);}}}
     finally{autoRunning=false;if(me?.id===session)refresh();}
 }
 function watch() {
@@ -233,7 +237,7 @@ function watch() {
 async function enter(u) {
     me = u;
     personal={};presence={};noticeCount=null;noticeEnabled=false;stopPresence?.();clearInterval(heartbeatTimer);
-    try{supportContact=(await store.supportRead())?.email||'';}catch{supportContact='';}
+    stopTickets?.();ticketCount=0;ticketRows=[];ticketCursor=null;if(u.role==='admin')stopTickets=store.loginTicketWatch(n=>{if(n>ticketCount&&root.querySelector('.layout'))toast('Ada pengaduan akun baru.');ticketCount=n;for(const el of root.querySelectorAll('[data-ticket-count]'))el.textContent=n>=50?'50+':n;},e=>console.warn('Bantuan:',e.code||e.message));
     try {personal=await store.personalRead(u.id)||{};} catch(e){console.warn('Profil:',e.message);}
     const beat=()=>{if(me?.id===u.id&&navigator.onLine&&document.visibilityState==='visible')store.heartbeat().catch(e=>console.warn('Status:',e.code||e.message));};
     try{stopPresence=store.presenceWatch(values=>{if(me?.id===u.id){presence=values;for(const el of root.querySelectorAll('[data-presence]')){el.innerHTML=presenceBadge(el.dataset.presence);} }},e=>console.warn('Status:',e.message));beat();heartbeatTimer=setInterval(beat,120000);}catch(e){console.warn(e);}
@@ -255,7 +259,7 @@ function previewTheme() {
     if (form) applyTheme({ mode: form.elements.mode.value, accent: form.elements.accent.value });
 }
 root.addEventListener('input', e => {
-    if(e.target.id!=='schedule-company'&&e.target.closest('#settings-form,#theme-form,#support-contact-form'))e.target.closest('form').dataset.dirty='true';
+    if(e.target.id!=='schedule-company'&&e.target.closest('#settings-form,#theme-form'))e.target.closest('form').dataset.dirty='true';
     if (e.target.id === 'account-search') { accountSearch = e.target.value; filterAccounts(); }
     if (e.target.closest('#theme-form')) previewTheme();
 });
@@ -268,6 +272,7 @@ function navigate(v) {
     if(root.querySelector('form[data-dirty=true]')&&!confirm('Tinggalkan perubahan yang belum disimpan?'))return;
     view = v;
     accountSearch = '';
+    if(v==='support'&&me.role==='admin'){ticketRows=[];ticketCursor=null;void run(loadTickets);}
     if (v === 'home' && month !== day().slice(0, 7)) {
         month = day().slice(0, 7);
         watch();
@@ -288,7 +293,7 @@ function table(rows, limit = Infinity) {
       <tr>${own() ? '' : '<th>Siswa</th>'}<th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th><th>Keterangan</th>
       </tr>
       </thead>
-      <tbody>${rows.slice(0, limit).map(a => `<tr>${own() ? '' : `<td>${esc(nameOf(a.uid))}</td>`}<td>${fmtDate(a.tanggal)}</td><td>${clock(a.checkIn)}</td><td>${clock(a.checkOut)}</td><td>${pill(lateLabel(a))}</td><td>${esc(a.keterangan || '—')}${a.lateReviewNote ? '<p class="note">'+esc(a.lateReviewNote)+'</p>' : ''}${a.lateReview==='pending'&&!own() ? `<div class="actions no-print">${btn('Tinjau','late-review:'+esc(a.id),'small secondary')}</div>` : ''}</td>
+      <tbody>${rows.slice(0, limit).map(a => `<tr>${own() ? '' : `<td>${esc(nameOf(a.uid))}</td>`}<td>${fmtDate(a.tanggal)}</td><td>${clock(a.checkIn)}</td><td>${clock(a.checkOut)}${a.autoCheckout?' <small>Otomatis</small>':''}</td><td>${pill(lateLabel(a))}</td><td>${esc(a.keterangan || '—')}${a.lateReviewNote ? '<p class="note">'+esc(a.lateReviewNote)+'</p>' : ''}${a.lateReview==='pending'&&!own() ? `<div class="actions no-print">${btn('Tinjau','late-review:'+esc(a.id),'small secondary')}</div>` : ''}</td>
       </tr>`).join('')}</tbody>
       </table>
       </div>` : empty('Belum ada catatan presensi.');
@@ -301,21 +306,23 @@ function chart(rows) {
       </div><span>${d.slice(8)}</span>
       </div>`).join('')}</div>`;
 }
+function attendancePanel(){
+    const today=day(),cur=data.attendance.find(a=>a.uid===me.id&&a.tanggal===today),cfg=scheduleFor(data.settings,me),phase=attendancePhase(cfg),due=checkoutDue(cfg),closed=phase==='closed',pending=extra.leaveRequests.some(r=>r.uid===me.id&&r.date===today&&r.state==='pending');
+    const unavailable=store.mode==='firebase'&&(!navigator.onLine||!data.synced),lock=unavailable?'disabled':'';
+    const state=cur?lateLabel(cur):pending?'Izin/sakit menunggu':closed?(data.settings?.jadwalPerusahaan?'Alfa · finalisasi':'Presensi ditutup'):phase==='late'?'Terlambat':phase==='off'?'Libur':phase==='unset'?'Jadwal belum diatur':'Belum check-in';
+    const accepted=cur?.checkIn&&['hadir','terlambat'].includes(cur.status),complete=accepted&&cur.checkOut;
+    const checkIn=accepted?btn('✓ Check-in tercatat','verify-attendance','secondary recorded',lock):cur||closed?btn('Check-in','checkin','secondary','disabled'):phase==='late'?btn('Alasan terlambat','late-checkin','',lock):btn('Check-in','checkin','',phase==='open'?lock:'disabled');
+    const checkOut=complete?btn('✓ Check-out tercatat','verify-attendance:out','secondary recorded',lock):accepted?btn(closed?'Finalisasi check-out':due?'Check-out sekarang':'Check-out','checkout',due?'checkout-due':'secondary',lock):btn('Check-out','checkout','secondary','disabled');
+    return `<section class="card hero attendance-panel"><div class="card-head"><h2>Presensi hari ini</h2><span class="pill ${cur?.status==='alfa'||closed&&!cur&&!pending?'alfa-indicator':phase==='late'&&!cur||cur?.lateReview==='pending'?'late-indicator':accepted?'hadir':''}">${esc(state)}</span></div><div class="clock" id="live-clock">${hm()}</div><div class="schedule-line"><span>WIB</span><span>${cfg?esc(cfg.jamMasuk+' – '+cfg.jamPulang):'—'}</span></div><div class="attendance-times"><div><small>Masuk</small><strong>${clock(cur?.checkIn)}</strong></div><div><small>Pulang${cur?.autoCheckout?' · otomatis':''}</small><strong>${clock(cur?.checkOut)}</strong></div></div>${accepted&&!complete&&due?`<p class="attendance-alert" role="status">${closed?'Check-out otomatis sedang diproses.':'Jam pulang tiba. Silakan check-out.'}</p>`:''}${!cur&&closed&&!pending?`<p class="attendance-alert" role="status">${data.settings?.jadwalPerusahaan?'Presensi ditutup. Alfa menunggu sinkronisasi.':'Presensi ditutup. Hubungi admin.'}</p>`:''}${cur?.status==='alfa'?'<p class="attendance-alert" role="status">Alfa · presensi terkunci.</p>':''}${cur?.lateReview==='pending'?'<p class="note">Menunggu penilai.</p>':''}<div class="actions attendance-actions">${checkIn}${checkOut}</div>${(!cur||autoAlfaRow(cur))&&!pending?`<div class="actions">${btn('Ajukan izin','x-leave:izin','secondary',lock)}${btn('Ajukan sakit','x-leave:sakit','secondary',lock)}</div>`:''}</section>`;
+}
 function home() {
     if (me.role === 'instruktur') return instructorHome();
+    if (me.role === 'pembimbing') return schoolHome();
     let today = day(), rows = sorted(data.attendance), now = rows.filter(a => a.tanggal === today), c = counts(own() ? rows : now), pending = data.journals.filter(j => j.statusPersetujuan === 'menunggu').length, cur = now.find(a => a.uid === me.id), cfg = own()?scheduleFor(data.settings,me):data.settings, phase = attendancePhase(cfg), work = cfg && isWorkDate(today, cfg), disabled = !work || store.mode === 'firebase' && (!navigator.onLine || !data.synced) ? 'disabled' : '';
     const pendingLeave=extra.leaveRequests.some(r=>r.uid===me.id&&r.date===today&&r.state==='pending');
-    const state=cur?(autoAlfaRow(cur)&&pendingLeave?'Alfa · izin/sakit menunggu':lateLabel(cur)):pendingLeave?'Izin/sakit menunggu':phase==='closed'?(data.settings?.jadwalPerusahaan?'Alfa · menunggu sinkron':'Check-in ditutup'):phase==='late'?'Terlambat':phase==='unset'?'Jadwal belum diatur':phase==='off'?'Libur':'Belum check-in';
     if (own())
-        return heading('Beranda siswa', `Halo, ${esc(me.nama.split(' ')[0])}.`, 'Presensi dan kegiatan hari ini.') + studentReminder(rows) + `<div class="two">
-      <section class="card hero">
-      <div class="eyebrow">Presensi hari ini · ${fmtDate(today)}</div>
-      <div class="clock" id="live-clock">${hm()}</div>
-      <p class="muted">WIB</p>
-      <div><span class="pill ${phase==='late'||cur?.status==='terlambat'?'late-indicator':phase==='closed'||cur?.status==='alfa'?'alfa-indicator':''}">${esc(cap(state))}</span></div>
-      <p>${cur?.checkIn ? 'Masuk ' + clock(cur.checkIn) + ' · Pulang ' + clock(cur.checkOut) : phase==='closed'?'Check-in ditutup.':phase==='late'?'Isi alasan sebelum presensi.':phase==='unset'?'Hubungi admin.':''}</p>
-      ${cur?.lateReview==='pending'?'<p class="note">Menunggu keputusan penilai.</p>':cur?.lateReviewNote?'<p class="note">'+esc(cur.lateReviewNote)+'</p>':''}<div class="actions">${!cur ? (phase==='late'?btn('Berikan alasan terlambat','late-checkin','',disabled):btn('Check-in','checkin','',phase==='open'?disabled:'disabled')) : cur.checkIn && !cur.checkOut && ['hadir','terlambat'].includes(cur.status) ? btn('Check-out', 'checkout', '', store.mode==='firebase'&&(!navigator.onLine||!data.synced)?'disabled':'') : ''}${(!cur||autoAlfaRow(cur))&&!pendingLeave ? btn('Ajukan izin','x-leave:izin','secondary',disabled)+btn('Ajukan sakit','x-leave:sakit','secondary',disabled):''}</div>
-      </section>
+        return heading('Beranda siswa', `Halo, ${esc(me.nama.split(' ')[0])}.`, 'Presensi dan kegiatan hari ini.') + `<div class="two">
+      ${attendancePanel()}
       <section class="card">
       <div class="card-head">
       <h2>Jadwal perusahaan</h2><span class="pill">WIB</span>
@@ -323,15 +330,15 @@ function home() {
       <div class="list">${[['Jam masuk', cfg?.jamMasuk], ['Batas terlambat', cfg?.batasTerlambat], ['Jam pulang', cfg?.jamPulang], ['Tempat PKL', me.tempatPKL]].map(([k, v]) => `<div class="list-row"><span class="muted">${k}</span><strong>${esc(v || '—')}</strong>
       </div>`).join('')}</div>
       </section>
-      </div>` + stats([['Hadir', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Terlambat menunggu',c.pendingLate,'']]) + rateCard(rows) + `<section class="card">
+      </div>` + studentReminder(rows) + stats([['Hadir', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Menunggu penilai',c.pendingLate,'']]) + rateCard(rows) + `<section class="card">
       <div class="card-head">
       <h2>Riwayat terbaru</h2>${btn('Lihat semua', 'nav:attendance', 'secondary small')}</div>${table(rows, 5)}</section>`;
-    return heading('Monitoring PKL / Ikhtisar', me.role==='pembimbing'?'Binaan sekolah':'Dashboard kehadiran', fmtDate(today) + ' · data bulan berjalan', btn('Buka rekap', 'nav:report', 'secondary')) + stats([['Hadir hari ini', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Terlambat menunggu',c.pendingLate,'']]) + rateCard(rows) + `<div class="two">
+    return heading('Monitoring PKL / Ikhtisar', me.role==='pembimbing'?'Binaan sekolah':'Dashboard kehadiran', fmtDate(today) + ' · data bulan berjalan', btn('Buka rekap', 'nav:report', 'secondary')) + stats([['Hadir hari ini', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Menunggu penilai',c.pendingLate,'']]) + rateCard(rows) + `<div class="two">
       <section class="card">
       <div class="card-head">
       <h2>Kehadiran 7 hari</h2><span class="pill">Bulan ini</span>
       </div>
-      <p class="muted">Hadir + terlambat · jumlah catatan</p>${chart(rows)}</section>
+      ${chart(rows)}</section>
       <section class="card">
       <div class="card-head">
       <h2>Check-in hari ini</h2><span class="pill live">${store.mode === 'demo' ? 'Demo' : data.synced && navigator.onLine ? 'Real-time' : 'Belum sinkron'}</span>
@@ -358,10 +365,10 @@ function studentReminder(rows) {
       </div>${btn('Buka jurnal', 'nav:journal', 'secondary')}</section>`;
 }
 function filters(withStatus = true) {
-    return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${own()?'':`<label for="classFilter">Kelas</label><select id="classFilter"><option value="">Semua kelas</option>${[...new Set(data.users.filter(u=>u.role==='siswa').map(u=>u.kelas).filter(Boolean))].sort().map(k=>`<option ${classFilter===k?'selected':''} value="${esc(k)}">${esc(k)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}<option value="pendingLate" ${statusFilter==='pendingLate'?'selected':''}>Terlambat menunggu</option></select>` : ''}</div>`;
+    return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${own()?'':`<label for="classFilter">Kelas</label><select id="classFilter"><option value="">Semua kelas</option>${[...new Set(data.users.filter(u=>u.role==='siswa').map(u=>u.kelas).filter(Boolean))].sort().map(k=>`<option ${classFilter===k?'selected':''} value="${esc(k)}">${esc(k)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}<option value="pendingLate" ${statusFilter==='pendingLate'?'selected':''}>Menunggu penilai</option></select>` : ''}</div>`;
 }
 function attendance() {
-    return heading('Presensi', 'Riwayat kehadiran', 'Filter bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
+    return heading('Presensi', 'Riwayat kehadiran', 'Filter bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + (own()?attendancePanel():'') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
       </section>` + (me.role!=='instruktur'?`<section class="card">${productivity.renderLeaves()}</section>`:'') + (own() || studentFilter ? calendar(month, data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter)), scheduleFor(data.settings,own()?me:data.users.find(u=>u.id===studentFilter))) : '');
 }
 function journalPhotos(j){return [j?.fotoBukti,...(Array.isArray(j?.fotoTambahan)?j.fotoTambahan:[])].filter(v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v));}
@@ -389,7 +396,7 @@ function report() {
     return heading('Dokumentasi', 'Rekap bulanan', 'Presensi dan jurnal per bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('Excel .xlsx', 'xlsx', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter status hanya untuk presensi.</p>
       </section>
       <p class="print-only">${store.mode === 'demo' ? 'SIMULASI — ' : !data.synced ? 'BELUM DIKONFIRMASI SERVER — ' : ''}Periode ${month} · ${esc(studentFilter ? nameOf(studentFilter) : own() ? me.nama : 'Semua siswa')} · ${fmtDate(day())}${cohortFilter ? ' · Angkatan ' + esc(cohortFilter) : ''}</p>
-      <div class="report-summary">${[...statuses,'pendingLate'].map(s => `<div class="card">${pill(s==='pendingLate'?'Terlambat menunggu':s)}<strong>${c[s]}</strong>
+      <div class="report-summary">${[...statuses,'pendingLate'].map(s => `<div class="card">${pill(s==='pendingLate'?'Menunggu penilai':s)}<strong>${c[s]}</strong>
       </div>`).join('')}</div>${rateCard(rs)}<section class="card">
       <div class="card-head">
       <h2>Rekap kehadiran</h2><span class="muted">${rs.length} catatan</span>
@@ -419,6 +426,7 @@ function filterAccounts() {
 function appearance() {
     return heading('Preferensi akun', 'Edit tampilan', 'Warna dan mode akunmu.') + templateMarkup('theme-template');
 }
+function schoolHome(){const pupils=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus),groups=new Map();for(const u of pupils){const k=(u.kelas||'Belum ada kelas')+' · '+(u.angkatan||'—');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(u);}const pending=data.journals.filter(j=>j.statusPersetujuan==='menunggu').length,late=data.attendance.filter(a=>a.lateReview==='pending').length;return heading('','Binaan sekolah','')+`<section class="card school-overview"><div><span class="eyebrow">Siswa binaan</span><strong>${pupils.length}</strong></div><div class="actions">${btn('Tinjau jurnal · '+pending,'nav:journal')}${btn('Presensi · '+late,'nav:attendance','secondary')}</div></section><section class="card"><div class="card-head"><h2>Kelas dan angkatan</h2>${btn('Rekap kelas','nav:report','secondary')}</div><div class="school-groups">${[...groups].map(([name,us])=>`<article class="school-group"><h3>${esc(name)}</h3><strong>${us.length}</strong><span class="muted">siswa</span><div class="school-names">${us.slice(0,4).map(u=>`<span>${esc(u.nama)}</span>`).join('')}${us.length>4?`<span>+${us.length-4} lainnya</span>`:''}</div></article>`).join('')||empty('Belum ada siswa.')}</div></section>${rateCard(data.attendance)}`;}
 function instructorHome() {
     return heading('Perusahaan / Ruang instruktur', 'Tim PKL', 'Pantau hanya siswa yang ditugaskan kepadamu.', btn('Muat ulang', 'reloadWorkspace', 'secondary')) +
         `<div class="directory-intro"><strong>${data.users.length}</strong><span>siswa binaan<br><small>Periode ${esc(month)}</small></span></div>` +
@@ -458,7 +466,7 @@ function settings() {
       <div class="weekdays">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((n,i)=>`<label><input type="checkbox" name="hariKerja" value="${i}" ${c.hariKerja.includes(i)?'checked':''}>${n}</label>`).join('')}</div>
       <p class="note">Atur seluruh perusahaan sebelum presensi. Jadwal baru tidak mengubah riwayat lama.</p>
       <button class="btn" type="submit" ${!selectedCompany?'disabled':''}>Simpan jadwal</button></form></section>
-      <section class="card"><h2>Jadwal perusahaan</h2>${names.map(n=>{const j=data.settings?.jadwalPerusahaan?.[n];return `<div class="list-row"><strong>${esc(n)}</strong><span class="muted">${j?esc(j.jamMasuk+' – '+j.jamPulang+' · toleransi '+j.batasTerlambat):'Belum diatur'}</span></div>`}).join('')||empty()}</section><section class="card"><h2>Bantuan sebelum masuk</h2><form id="support-contact-form" class="form spaced">${field('email','Email layanan publik',supportContact,'email','maxlength="150"')}<p class="note">Email ini publik. Gunakan email layanan; kosongkan untuk menonaktifkan.</p><button class="btn" type="submit">Simpan kontak</button></form></section>`;
+      <section class="card"><h2>Jadwal perusahaan</h2>${names.map(n=>{const j=data.settings?.jadwalPerusahaan?.[n];return `<div class="list-row"><strong>${esc(n)}</strong><span class="muted">${j?esc(j.jamMasuk+' – '+j.jamPulang+' · toleransi '+j.batasTerlambat):'Belum diatur'}</span></div>`}).join('')||empty()}</section>`;
 }
 function dialog(title, body, closeLabel = 'Tutup') {
     modal.innerHTML = `<h2 id="dialog-title">${title}</h2>${body}<div class="actions spaced">${btn(closeLabel, 'close', 'secondary')}</div>`;
@@ -634,6 +642,10 @@ document.addEventListener('click', async (e) => {
     if (!b || b.disabled || busy)
         return;
     let [act, id, ...rest] = b.dataset.act.split(':');
+    if(act==='toggle-password'&&!me){const input=root.querySelector('[name=password]');if(input){const visible=input.type==='password';input.type=visible?'text':'password';b.textContent=visible?'Sembunyi':'Lihat';b.setAttribute('aria-pressed',String(visible));}return;}
+    if(act==='tickets-reload'&&me?.role==='admin')return run(async()=>{ticketRows=[];ticketCursor=null;await loadTickets();});
+    if(act==='tickets-more'&&me?.role==='admin')return run(loadTickets);
+    if(act==='ticket-handle'&&me?.role==='admin')return run(async()=>{await store.loginTicketHandle(id);const r=ticketRows.find(x=>x.id===id);if(r)r.handled=true;toast('Ditandai ditangani.');});
     if(act==='install') return installCerePresence(toast);
     if(act.startsWith('x-') && me) return productivity.click(act,[id,...rest],menus());
     if (act === 'login')
@@ -653,7 +665,7 @@ document.addEventListener('click', async (e) => {
     if (act === 'confirm-logout')
         return run(async () => {
             await store.logout();
-            unsub?.(); stopExtra?.(); stopPresence?.();clearInterval(heartbeatTimer);personal={};presence={}; productivity.reset();
+            unsub?.(); stopExtra?.(); stopPresence?.();stopTickets?.();clearInterval(heartbeatTimer);personal={};presence={}; productivity.reset();
             if (modal.open) modal.close();
             clearTimeout(toastTimer);
             $("#toast").className = "";
@@ -669,16 +681,7 @@ document.addEventListener('click', async (e) => {
         refresh();
         return;
     }
-    if(act==='reset'&&!modal.open)return run(async()=>{try{supportContact=(await store.supportRead())?.email||'';}catch{supportContact='';}dialog('Bantuan akun',`<form id="reset-form" class="form"><h3>Reset kata sandi</h3>${field('email','Email akun',$('#login-form input[name=email]')?.value||'','email','required')}<button class="btn" type="submit">Kirim tautan reset</button></form><hr><form id="login-support-form" class="form"><h3>Pengaduan sebelum masuk</h3><label class="field">Kendala<select name="category"><option>Lupa email / akun</option><option>Belum memiliki akun</option><option>Tidak dapat masuk</option><option>Lainnya</option></select></label>${field('name','Nama','','text','required maxlength="100"')}<label class="field">Pesan<textarea name="message" required maxlength="1000" rows="3"></textarea></label><p class="note">Jangan tulis kata sandi. ${supportContact?'Dikirim melalui aplikasi email perangkat.':'Kontak layanan belum dipublikasikan. Hubungi admin sekolah/PKL.'}</p><button class="btn secondary" type="submit" ${supportContact?'':'disabled'}>Buka email pengaduan</button></form>`,'Batal');});
-    if (act === 'reset') {
-        let email = $('#login-form input[name=email]').value;
-        if (!email)
-            return toast('Isi email terlebih dahulu.', true);
-        return run(async () => {
-            await store.reset(email);
-            toast('Jika akun terdaftar, periksa email reset kata sandi.');
-        });
-    }
+    if(act==='reset'&&!modal.open){return dialog('Bantuan akun',`<form id="login-support-form" class="form"><label class="field">Kendala<select name="category">${Object.entries(ticketLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>${field('name','Nama','','text','required maxlength="100"')}<label class="field">Pesan<textarea name="message" required minlength="5" maxlength="1000" rows="4"></textarea></label><p class="note">Jangan tulis kata sandi. Pesan hanya dibaca admin.</p><p id="ticket-error" role="alert" hidden></p><button class="btn" type="submit">Kirim ke admin</button></form>`,'Kembali');}
     if (!me)
         return;
     if(act==='admin-photo'&&me.role==='admin'){const j=data.journals.find(x=>x.id===id);if(!j)return;dialog('Kelola foto jurnal',`<form id="admin-photo-form" class="form">${photoFields(j)}<button class="btn" type="submit">Simpan foto</button></form>`,'Batal');modal.dataset.jid=id;return;}
@@ -691,13 +694,14 @@ document.addEventListener('click', async (e) => {
         const r=data.attendance.find(a=>a.id===id&&a.lateReview==='pending');if(!r)return;
         return dialog('Tinjau keterlambatan',`<p><strong>${esc(nameOf(r.uid))}</strong> · ${fmtDate(r.tanggal)} · ${clock(r.checkIn)}</p><p class="journal-text">${esc(r.keterangan)}</p><form id="late-review-form" class="form"><input type="hidden" name="id" value="${esc(id)}"><label class="field">Keputusan<select name="decision"><option value="approved">Terima (terlambat)</option><option value="rejected">Tolak (alfa)</option></select></label><label class="field">Catatan (wajib jika ditolak)<textarea name="note" maxlength="500" rows="3"></textarea></label><button class="btn" type="submit">Simpan keputusan</button></form>`,'Batal');
     }
+    if(act==='verify-attendance'&&own())return run(async()=>{const r=await store.verifyAttendance();const ok=id==='out'?r?.checkOut:r?.checkIn;toast(ok?'Presensi tersimpan.':'Presensi belum tercatat. Muat ulang dan coba lagi.',!ok);});
     if (act === 'checkin' || act === 'checkout') {
         if (!own())
             return;
         if(act==='checkin'&&attendancePhase(scheduleFor(data.settings,me))==='late')return document.querySelector('[data-act=late-checkin]')?.click()||render();
         return run(async () => {
-            act === 'checkin' ? await store.attend('checkin') : await store.checkout();
-            toast('Presensi berhasil dicatat.');
+            if(act==='checkin')await store.attend('checkin');else if(attendancePhase(scheduleFor(data.settings,me))==='closed')await store.autoCheckout(me.id,day());else await store.checkout();
+            const row=await store.verifyAttendance();if(!(act==='checkin'?row?.checkIn:row?.checkOut))throw Error('Presensi belum terkonfirmasi. Coba lagi.');toast('Presensi berhasil dicatat.');
         });
     }
     if (act === 'leave' && own()) return productivity.click('x-leave',[id],menus());
@@ -763,7 +767,7 @@ document.addEventListener('click', async (e) => {
     }
     if (act === 'xlsx') {
         const rs=filtered(), js=matchingJournals(), c=counts(rs);
-        const sheets=[{name:'Ringkasan',widths:[34,65],rows:[['CerePresence — Rekap PKL','Keterangan'],['Periode',month],['Sumber',store.mode==='demo'?'SIMULASI':'Data terkonfirmasi server'],['Siswa',studentFilter?nameOf(studentFilter):own()?me.nama:'Sesuai hak akses'],['Angkatan',cohortFilter||'Semua'],['Filter presensi',statusFilter||'Semua'],...statuses.map(x=>[cap(x),c[x]]),['Terlambat menunggu',c.pendingLate],['Kehadiran tercatat (%)',attendanceRate(rs)??'Belum ada data'],['Jurnal',js.length]]},
+        const sheets=[{name:'Ringkasan',widths:[34,65],rows:[['CerePresence — Rekap PKL','Keterangan'],['Periode',month],['Sumber',store.mode==='demo'?'SIMULASI':'Data terkonfirmasi server'],['Siswa',studentFilter?nameOf(studentFilter):own()?me.nama:'Sesuai hak akses'],['Angkatan',cohortFilter||'Semua'],['Filter presensi',statusFilter||'Semua'],...statuses.map(x=>[cap(x),c[x]]),['Menunggu penilai',c.pendingLate],['Kehadiran tercatat (%)',attendanceRate(rs)??'Belum ada data'],['Jurnal',js.length]]},
         {name:'Presensi',widths:[28,15,14,14,16,50],rows:[['Nama','Tanggal','Masuk WIB','Pulang WIB','Status','Keterangan'],...rs.map(r=>[nameOf(r.uid),r.tanggal,clock(r.checkIn),clock(r.checkOut),lateLabel(r),[r.keterangan,r.lateReviewNote].filter(Boolean).join(' | ')])]},
         {name:'Jurnal',widths:[28,15,34,65,22,50],rows:[['Nama','Tanggal','Judul','Uraian','Status','Catatan'],...js.map(j=>[nameOf(j.uid),j.tanggal,j.judul,j.uraian,j.statusPersetujuan,j.catatanPembimbing||''])]}];
         return download(`CerePresence-${month}.xlsx`,excelWorkbook(sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -773,20 +777,18 @@ document.addEventListener('click', async (e) => {
     if (act === 'backup' && me.role === 'admin')
         return download(`CerePresence-backup-${month}.json`, JSON.stringify({ format: 'hadir-v1', mode: store.mode, month, ...data }, null, 2), 'application/json');
 });
-document.addEventListener('submit', e => {
+document.addEventListener('submit', async e => {
     let form = e.target;
     const formId = form.getAttribute('id') || '';
     e.preventDefault();
     let f = new FormData(form), get = k => String(f.get(k) || '').trim();
-    if(formId==='login-support-form'&&!me){if(!supportContact)return toast('Kontak layanan belum tersedia.',true);const subject='[CerePresence • Bantuan login] '+get('category'),body='Nama: '+get('name')+'\n\n'+get('message');window.location.href='mailto:'+encodeURIComponent(supportContact).replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);return;}
-    if(formId==='reset-form'&&!me)return run(async()=>{if(store.mode==='demo'){modal.close();toast('Demo: tidak mengirim email.');return;}await store.reset(get('email'));modal.close();toast('Jika terdaftar, periksa email reset.');});
+    if(formId==='login-support-form'&&!me){const submit=form.querySelector('button[type=submit]'),error=form.querySelector('#ticket-error');submit.disabled=true;error.hidden=true;try{await store.loginTicketSend(get('category'),get('name'),get('message'));if(modal.open&&form.isConnected){modal.close();toast('Pengaduan terkirim ke admin.');}}catch(e){if(form.isConnected){error.hidden=false;error.textContent=e.code==='auth/operation-not-allowed'?'Layanan bantuan belum diaktifkan admin.':e.code==='permission-denied'?'Pengaduan ditolak atau sudah dikirim hari ini.':'Belum terkirim. '+(e.message||'Coba lagi.');}}finally{submit.disabled=false;}return;}
     if (formId === 'login-form')
         return run(async () => { const u = await store.login(get('email'), String(f.get('password')), f.has('remember')); form.reset(); await enter(u); });
     if (!me)
         return;
     run(async () => {
-        if(formId==='support-contact-form'&&me.role==='admin'){await store.supportSave(get('email'));supportContact=get('email');delete form.dataset.dirty;toast('Kontak layanan disimpan.');return;}
-        else if(formId==='feedback-history-form'&&me.role!=='admin'){const r=await store.feedbackOwn(get('date'));$('#feedback-history-result').innerHTML=r?`<section class="feedback-item"><p>${esc(r.message)}</p><h3>Jawaban admin</h3><p>${esc(r.reply||'Menunggu tanggapan')}</p></section>`:empty('Tidak ada pengaduan.');return;}
+        if(formId==='feedback-history-form'&&me.role!=='admin'){const r=await store.feedbackOwn(get('date'));$('#feedback-history-result').innerHTML=r?`<section class="feedback-item"><p>${esc(r.message)}</p><h3>Jawaban admin</h3><p>${esc(r.reply||'Menunggu tanggapan')}</p></section>`:empty('Tidak ada pengaduan.');return;}
         if(formId==='feedback-reply-form'&&me.role==='admin'){await store.feedbackReply(get('id'),get('reply'));}
         else if(formId==='personal-form'){let avatar=personal.avatar||'';if(f.has('removeAvatar'))avatar='';if(f.get('avatar')?.size)avatar=await compress(f.get('avatar'));const value={nickname:get('nickname'),bio:get('bio'),avatar};await store.personalSave(value);personal=value;}
         else if (formId === 'feedback-form' && me.role !== 'admin') {
@@ -850,7 +852,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=5.0.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=5.1.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)

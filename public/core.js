@@ -58,7 +58,7 @@ export function scheduleFor(config, pupil) {
 export function attendancePhase(cfg, now = new Date()) {
     if (!cfg) return 'unset';
     if (!isWorkDate(day(now), cfg)) return 'off';
-    if (hm(now) >= cfg.jamPulang) return 'closed';
+    if (minuteOf(hm(now)) >= closeMinute(cfg)) return 'closed';
     return hm(now) > cfg.batasTerlambat ? 'late' : 'open';
 }
 export function lateLabel(row) {
@@ -70,3 +70,7 @@ export function isAcceptedAttendance(row) {
 export function autoAlfaRow(row) {
     return row?.status === 'alfa' && row.checkIn == null && row.keterangan === 'Alfa otomatis';
 }
+
+export function minuteOf(value){const [h,m]=value.split(':').map(Number);return h*60+m;}
+export function closeMinute(cfg){return Math.min(1440,minuteOf(cfg.jamPulang)+15);}
+export function checkoutDue(cfg,now=new Date()){return !!cfg && isWorkDate(day(now),cfg) && minuteOf(hm(now))>=minuteOf(cfg.jamPulang);}

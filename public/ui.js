@@ -1,6 +1,7 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=5.0.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=5.1.0';
 
 const paths = {
+  support: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   work: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16M5 8h2m4 4h2m4-3h2"/>',
   home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',

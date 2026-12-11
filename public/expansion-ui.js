@@ -1,5 +1,5 @@
-import { esc, day, fmtDate, asDate } from './core.js?v=5.0.0';
-import { taskStates, stateLabels, taskNext, timeline, millis } from './expansion-core.js?v=5.0.0';
+import { esc, day, fmtDate, asDate } from './core.js?v=5.1.0';
+import { taskStates, stateLabels, taskNext, timeline, millis } from './expansion-core.js?v=5.1.0';
 const E=esc, label=s=>E(stateLabels[s]||s), active=u=>u?.aktif===true&&!u.dihapus;
 const btn=(text,act,cls='secondary')=>`<button class="btn ${cls}" type="button" data-act="${E(act)}">${E(text)}</button>`;
 const field=(name,title,value='',type='text',attrs='')=>`<label class="field">${title}<input name="${name}" type="${type}" value="${E(value)}" ${attrs}></label>`;

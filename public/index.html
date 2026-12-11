@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#171717">
+  <meta name="theme-color" content="#0B1A2B">
   <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
   <title>CerePresence</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=5.0.0">
+  <link rel="stylesheet" href="style.css?v=5.1.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -19,39 +19,27 @@
 
   <!-- Edit layout login here. Dynamic elements use data-slot. -->
   <template id="login-template">
-    <div class="login">
-      <section class="login-hero">
-        <div data-slot="brand"></div>
-        <div class="login-editorial">
-          
-          <h1>Hadir.<br><span>Melangkah.</span></h1>
-          <div class="login-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="art-card art-check">✓</div><div class="art-card art-clock">08:00<span>Presensi</span></div><div class="art-card art-dot">✦</div></div>
-        </div>
-        <div class="motion-mark" aria-hidden="true"><i></i><i></i><i></i></div>
-        <footer>Absensi PKL <span>© CerePresence</span></footer>
-      </section>
-      <main id="main" class="login-main">
-        <div class="login-card">
-          
-          <h2>Selamat datang.</h2>
-          <p class="muted">Masuk ke akunmu.</p>
-          <div data-slot="error"></div>
-          <div data-slot="auth"></div>
-          <button class="btn secondary" type="button" data-act="install">↓ Instal aplikasi</button>
-          
-        </div>
+    <div class="login signature-login">
+      <header class="signature-header"><div data-slot="brand"></div><button class="link" type="button" data-act="reset">Bantuan akun ↗</button></header>
+      <main id="main" class="signature-stage">
+        <section class="signature-story" aria-label="CerePresence">
+          <div class="signature-visual" aria-hidden="true"><div class="signature-ring"></div><div class="signature-ticket"><div class="ticket-top"><span>CP / 01</span><span>●</span></div><div class="ticket-check">✓</div><div class="ticket-bottom"><span>Presence</span><span>WIB</span></div></div><div class="signature-stamp">CP</div></div>
+          <div><p class="signature-kicker">CEREPRESENCE / PKL</p><h1>Setiap hadir,<br><em>berarti.</em></h1></div>
+        </section>
+        <section class="login-main"><div class="login-card"><p class="signature-kicker">RUANG PRIBADI</p><h2>Masuk.</h2><div data-slot="error"></div><div data-slot="auth"></div><button class="btn secondary" type="button" data-act="install">↓ Instal CerePresence</button></div></section>
       </main>
+      <footer class="signature-footer"><span>Absensi PKL</span><span>© CerePresence</span></footer>
     </div>
   </template>
 
   <!-- Login form for the online application. -->
   <template id="auth-form-template">
-    <form id="login-form" class="form" autocomplete="off">
-      <label class="field">Email<input name="email" type="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-      <label class="field">Kata sandi<input name="password" type="password" required autocomplete="off"></label>
+    <form id="login-form" class="form" autocomplete="on">
+      <label class="field">Email<input name="email" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="field">Kata sandi<span class="password-wrap"><input name="password" type="password" required autocomplete="current-password"><button type="button" class="password-toggle" data-act="toggle-password" aria-pressed="false">Lihat</button></span></label>
       <label class="remember-login"><input type="checkbox" name="remember" checked> Tetap masuk di perangkat ini</label>
       <button class="btn" type="submit">Masuk <span aria-hidden="true">↗</span></button>
-      <button class="link" type="button" data-act="reset">Bantuan akun / lupa sandi?</button>
+      <button class="link" type="button" data-act="reset">Lupa sandi / akun?</button>
     </form>
   </template>
 
@@ -63,11 +51,11 @@
         <div class="masthead-person" data-slot="person"></div>
       </header>
       <div class="workspace-navigation">
-        <div class="nav-caption">RUANG KERJA <span data-slot="role"></span></div>
+        <div class="nav-caption"><span data-slot="role"></span></div>
         <nav class="nav" aria-label="Navigasi utama; geser untuk menggulir; tahan untuk memilih" data-slot="nav"></nav>
       </div>
       <main id="main" class="content">
-        <div class="workspace-meta"><span data-slot="crumb"></span><span data-slot="today"></span></div>
+        <div class="workspace-meta"><span data-slot="role"></span><span data-slot="today"></span></div>
         <div data-slot="banners"></div>
         <div class="page" data-slot="page"></div>
         <footer class="help-footer no-print" data-slot="help"></footer>
@@ -95,10 +83,10 @@
 
   <template id="theme-template">
     <section class="card theme-panel">
-      <div class="theme-copy"><p class="eyebrow">PERSONALISASI / 01</p><h2>Ruangmu, warnamu.</h2><p class="muted">Tema akunmu.</p></div>
+      <div class="theme-copy"><p class="eyebrow">TEMA AKUN</p><h2>Warna ruang kerja</h2><p class="muted">Tema akunmu.</p></div>
       <form id="theme-form" class="form">
         <label class="field">Mode<select name="mode"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
-        <label class="field">Warna dasar ruang kerja<input name="accent" type="color" value="#171717"></label>
+        <label class="field">Warna dasar ruang kerja<input name="accent" type="color" value="#6B1F2E"></label>
         <div class="theme-samples" aria-label="Pilihan palet">
           <button type="button" data-act="color:#365bdb" style="--sample:#365bdb;--companion:#0e9f83" aria-label="Ocean"></button>
           <button type="button" data-act="color:#a54e26" style="--sample:#a54e26;--companion:#0e9f83" aria-label="Terracotta"></button>
@@ -111,7 +99,7 @@
         </div>
         <div class="actions"><button class="btn" type="submit">Simpan tema</button><button class="btn secondary" type="button" data-act="themeReset">Reset tema</button></div>
       </form>
-      <div class="theme-preview"><span>PREVIEW PALET</span><strong>Make it yours.</strong><i aria-hidden="true"></i><div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
+      <div class="theme-preview"><span>PREVIEW PALET</span><strong>CerePresence</strong><i aria-hidden="true"></i><div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
     </section>
   </template>
 
@@ -125,6 +113,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=5.0.0"></script>
+  <script type="module" src="app.js?v=5.1.0"></script>
 </body>
 </html>

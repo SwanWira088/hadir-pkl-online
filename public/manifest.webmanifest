@@ -1,5 +1,32 @@
 {
-  "id": "/", "name": "CerePresence", "short_name": "CerePresence", "lang": "id", "description": "Presensi, jurnal, tugas dan pembinaan PKL.",
-  "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#f5f7fb", "theme_color": "#365bdb",
-  "icons": [{"src":"pwa-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"pwa-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"pwa-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]
+  "id": "/",
+  "name": "CerePresence",
+  "short_name": "CerePresence",
+  "lang": "id",
+  "description": "Presensi, jurnal, tugas dan pembinaan PKL.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4E6D2",
+  "theme_color": "#0B1A2B",
+  "icons": [
+    {
+      "src": "pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
