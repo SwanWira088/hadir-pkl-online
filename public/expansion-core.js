@@ -1,5 +1,5 @@
 // Pure functions: shared by demo, Firebase client and tests.
-import { day, validDate, isWorkDate } from './core.js?v=4.0.0';
+import { day, validDate, isWorkDate } from './core.js?v=4.2.0';
 export const taskStates = ['todo','doing','review','done'];
 export const stateLabels = {todo:'Belum dikerjakan',doing:'Dikerjakan',review:'Menunggu tinjauan',done:'Selesai',pending:'Menunggu',approved:'Disetujui',rejected:'Ditolak',active:'Aktif',inactive:'Nonaktif',placed:'Ditempatkan',created:'Dibuat',edited:'Diedit',archived:'Diarsipkan',restored:'Dipulihkan'};
 export function cleanText(value,max,required=true){

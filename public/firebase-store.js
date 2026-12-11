@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=4.0.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.0.0';
-import { day, hm, monthRange, idFor } from './core.js?v=4.0.0';
+import { firebaseExpansion } from './expansion-store.js?v=4.2.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.2.0';
+import { day, hm, monthRange, idFor } from './core.js?v=4.2.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -151,23 +151,44 @@ export async function firebaseStore(config) {
         return {activityId:log.id,activityAt:time};
     }
     const expansion = firebaseExpansion(f, db, () => user);
-    return { expansion, mode: 'firebase', get user() {
+    let explicitLogout = false;
+    b.onAuthStateChanged(auth, next => {
+        if (!explicitLogout && user && next?.uid !== user.id) {
+            expansion.stop(); clear(); user = null; location.reload();
+        }
+    });
+    return { expansion, mode: 'firebase', async feedbackSend(category,message) {
+            online();
+            if (!user || !['siswa','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
+            if (!['web','akun','lainnya'].includes(category) || typeof message !== 'string' || message.trim().length < 5 || message.length > 1000) throw Error('Isi masukan 5–1000 karakter.');
+            const date = day(), target = ref('feedback', idFor(user.id,date));
+            await f.runTransaction(db, async tx => {
+                if ((await tx.get(target)).exists()) throw Error('Kamu sudah mengirim masukan hari ini.');
+                tx.set(target,{uid:user.id,date,category,message:message.trim(),createdAt:f.serverTimestamp()});
+            });
+        }, async feedbackList() {
+            online();
+            if (user?.role !== 'admin') throw Error('Tidak diizinkan.');
+            const rows=await f.getDocsFromServer(f.query(f.collection(db,'feedback'),f.orderBy('createdAt','desc'),f.limit(50)));
+            return rows.docs.map(d=>({id:d.id,...d.data()}));
+        }, get user() {
             return user;
         }, async restore() {
             await auth.authStateReady();
             user = await profile(auth.currentUser);
             return user;
-        }, async login(email, password) {
+        }, async login(email, password, remember = true) {
             online();
-            await b.setPersistence(auth, b.browserSessionPersistence);
+            await b.setPersistence(auth, remember ? b.browserLocalPersistence : b.browserSessionPersistence);
             let x = await b.signInWithEmailAndPassword(auth, email, password);
             user = await profile(x.user);
             return user;
         }, async logout() {
-            expansion.stop();
-            clear();
-            await b.signOut(auth);
-            user = null;
+            explicitLogout = true;
+            try {
+                await b.signOut(auth);
+                expansion.stop(); clear(); user = null;
+            } finally { explicitLogout = false; }
         }, async reset(email) {
             await b.sendPasswordResetEmail(auth, email);
         }, watch(fn, month, err) {

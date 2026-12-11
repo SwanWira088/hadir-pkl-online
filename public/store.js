@@ -1,6 +1,6 @@
-import { demoExpansion } from './expansion-store.js?v=4.0.0';
-import { validateProfile, validateEvaluation } from './profile.js?v=4.0.0';
-import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=4.0.0';
+import { demoExpansion } from './expansion-store.js?v=4.2.0';
+import { validateProfile, validateEvaluation } from './profile.js?v=4.2.0';
+import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=4.2.0';
 const KEY = 'cerepresence-demo-v3';
 function seed() {
     const users = [{ id: 's1', nama: 'Wira (Demo)', email: 'siswa@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 's2', nama: 'Siswa Contoh', email: 'siswa2@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 'p1', nama: 'Pembimbing Demo', email: 'pembimbing@demo.test', role: 'pembimbing', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }, { id: 'a1', nama: 'Admin Demo', email: 'admin@demo.test', role: 'admin', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }];
@@ -43,7 +43,18 @@ export function demoStore() {
         }
     });
     const expansion = demoExpansion(() => user, () => data);
-    return { expansion, mode: 'demo', get user() {
+    return { expansion, mode: 'demo', async feedbackSend(category,message) {
+            if (!user || !['siswa','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
+            if (!['web','akun','lainnya'].includes(category) || typeof message !== 'string' || message.trim().length < 5 || message.length > 1000) throw Error('Isi masukan 5–1000 karakter.');
+            const date=day(), id=idFor(user.id,date);
+            data.feedback ||= [];
+            if (data.feedback.some(r=>r.id===id)) throw Error('Kamu sudah mengirim masukan hari ini.');
+            data.feedback.push({id,uid:user.id,date,category,message:message.trim(),createdAt:new Date().toISOString()});
+            save();
+        }, async feedbackList() {
+            if (user?.role !== 'admin') throw Error('Tidak diizinkan.');
+            return [...(data.feedback||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,50);
+        }, get user() {
             return user;
         }, async login(role) {
             user = data.users.find(u => u.role === role && u.aktif && !u.dihapus);

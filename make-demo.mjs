@@ -43,4 +43,4 @@ const html = read('index.html')
   );
 
 fs.writeFileSync('Hadir-PKL-Demo.html', html);
-console.log('Demo CerePresence V4.0 berhasil diperbarui.');
+console.log('Demo CerePresence V4.2 berhasil diperbarui.');

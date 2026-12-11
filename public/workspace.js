@@ -1,5 +1,5 @@
 // Layout helpers. The editable templates live in index.html.
-import { esc } from './core.js?v=4.0.0';
+import { esc } from './core.js?v=4.2.0';
 
 export function fillTemplate(id, slots = {}) {
   const fragment = document.getElementById(id).content.cloneNode(true);
@@ -69,7 +69,8 @@ function createRail(bar, navigate) {
   bar.prepend(indicator);
   const events = new AbortController();
   const on = (name, fn, options = {}) => bar.addEventListener(name, fn, { ...options, signal: events.signal });
-  let drag = null, frame = 0;
+  let drag = null, frame = 0, holdTimer = 0, lastActive = null;
+  const HOLD_MS = 380, SLOP = 8;
   const current = () => buttons.find(b => b.getAttribute('aria-current') === 'page');
   const geometry = b => ({ left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight });
   const center = b => b.offsetLeft + b.offsetWidth / 2;
@@ -88,6 +89,11 @@ function createRail(bar, navigate) {
     const b = current();
     highlight(b);
     position(b && geometry(b));
+    if (b && bar.clientWidth && b !== lastActive) {
+      if (b.offsetLeft < bar.scrollLeft) bar.scrollLeft = b.offsetLeft;
+      else if (b.offsetLeft + b.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = b.offsetLeft + b.offsetWidth - bar.clientWidth;
+      lastActive = b;
+    }
   }
   function inside(x,y) {
     const r = bar.getBoundingClientRect();
@@ -116,9 +122,9 @@ function createRail(bar, navigate) {
     position({left:blend('left'), top:blend('top'), width:blend('width'), height:blend('height')});
   }
   function tick() {
-    if (!drag || !bar.isConnected) return;
+    if (drag?.mode !== 'select' || !bar.isConnected) return;
     const r = bar.getBoundingClientRect();
-    if (inside(drag.x,drag.y)) {
+    if (drag.moved && inside(drag.x,drag.y)) {
       const edge = Math.min(38, bar.clientWidth / 5);
       const speed = drag.x < r.left + edge ? -Math.min(10,(r.left+edge-drag.x)/4) : drag.x > r.right-edge ? Math.min(10,(drag.x-r.right+edge)/4) : 0;
       if (speed) {
@@ -129,34 +135,61 @@ function createRail(bar, navigate) {
     }
     frame = requestAnimationFrame(tick);
   }
+  function activateHold() {
+    if (drag?.mode !== 'pending' || !drag.button || drag.button.disabled) return;
+    drag.mode = 'select';
+    drag.grab = localX(drag.x) - center(drag.button);
+    drag.target = drag.button;
+    bar.dataset.dragging = 'select';
+    highlight(drag.button); position(geometry(drag.button));
+    frame = requestAnimationFrame(tick);
+  }
+  function move(e) {
+    if (drag?.id !== e.pointerId) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    const dx = drag.x - drag.startX, dy = drag.y - drag.startY;
+    if (drag.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) {
+      clearTimeout(holdTimer);
+      // Motion before the hold threshold is scrolling, not navigation.
+      drag.mode = Math.abs(dx) >= Math.abs(dy) ? 'scroll' : 'cancel';
+      bar.dataset.dragging = drag.mode;
+    }
+    if (drag.mode === 'scroll') {
+      bar.scrollLeft = drag.startScroll - dx;
+    } else if (drag.mode === 'select') {
+      drag.moved ||= Math.abs(dx) >= SLOP;
+      if (inside(drag.x,drag.y)) preview();
+    }
+  }
   function finish(commit, e) {
-    if (!drag) return;
-    const id = drag.id;
-    if (e && e.pointerId !== id) return;
-    if (commit && e && inside(e.clientX,e.clientY)) { drag.x=e.clientX; drag.y=e.clientY; preview(); }
-    const chosen = commit && e && inside(e.clientX,e.clientY) ? drag.target : null;
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    if (commit && e) move(e);
+    const d = drag, within = commit && e && inside(e.clientX,e.clientY);
+    const chosen = within && (d.mode === 'pending' || d.mode === 'select')
+      ? (d.mode === 'select' ? d.target : d.button) : null;
     drag = null;
-    cancelAnimationFrame(frame);
+    clearTimeout(holdTimer); cancelAnimationFrame(frame);
     delete bar.dataset.dragging;
-    if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
-    // Commit the preview directly; do not animate back to the old page first.
-    if (chosen) {
+    if (bar.hasPointerCapture(d.id)) bar.releasePointerCapture(d.id);
+    if (chosen && !chosen.disabled) {
       highlight(chosen); position(geometry(chosen));
       navigate(chosen.dataset.act.slice(4));
     }
+    // sync only reveals a newly selected menu; ordinary scrolling stays where released.
     sync();
   }
   on('pointerdown', e => {
     const b = e.target.closest(selector);
-    if (!b || b.disabled || drag || !e.isPrimary || e.button !== 0) return;
+    if (drag || e.isPrimary === false || e.button !== 0 || b?.disabled) return;
     e.preventDefault();
-    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, target:b, grab:localX(e.clientX)-center(b) };
-    bar.dataset.dragging = 'true';
-    bar.setPointerCapture(e.pointerId);
-    highlight(b); position(geometry(b));
-    frame = requestAnimationFrame(tick);
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, startX:e.clientX,
+      startY:e.clientY, startScroll:bar.scrollLeft, button:b, target:b,
+      mode:'pending', moved:false, grab:0 };
+    bar.dataset.dragging = 'pending';
+    try { bar.setPointerCapture(e.pointerId); } catch { finish(false); return; }
+    if (b) holdTimer = setTimeout(activateHold, HOLD_MS);
   });
-  on('pointermove', e => { if (drag?.id === e.pointerId) { drag.x=e.clientX; drag.y=e.clientY; if (inside(drag.x,drag.y)) preview(); } });
+  on('pointermove', move);
   on('pointerup', e => finish(true,e));
   on('pointercancel', e => finish(false,e));
   on('lostpointercapture', e => finish(false,e));
@@ -173,7 +206,10 @@ function createRail(bar, navigate) {
     else if (next.offsetLeft+next.offsetWidth>bar.scrollLeft+bar.clientWidth) bar.scrollLeft=next.offsetLeft+next.offsetWidth-bar.clientWidth;
   });
   // Keyboard and assistive technology clicks are left to the app's click handler.
-  on('click', e => { if (e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, {capture:true});
+  on('click', e => {
+    if (e.detail > 0) { e.preventDefault(); e.stopPropagation(); }
+  }, {capture:true});
+  on('contextmenu', e => e.preventDefault());
   const observer = new ResizeObserver(sync);
   observer.observe(bar); buttons.forEach(b=>observer.observe(b));
   return { sync, destroy() { finish(false); events.abort(); observer.disconnect(); indicator.remove(); } };
