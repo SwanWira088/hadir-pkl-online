@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=4.1.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.1.0';
-import { day, hm, monthRange, idFor } from './core.js?v=4.1.0';
+import { firebaseExpansion } from './expansion-store.js?v=4.2.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.2.0';
+import { day, hm, monthRange, idFor } from './core.js?v=4.2.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -157,7 +157,21 @@ export async function firebaseStore(config) {
             expansion.stop(); clear(); user = null; location.reload();
         }
     });
-    return { expansion, mode: 'firebase', get user() {
+    return { expansion, mode: 'firebase', async feedbackSend(category,message) {
+            online();
+            if (!user || !['siswa','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
+            if (!['web','akun','lainnya'].includes(category) || typeof message !== 'string' || message.trim().length < 5 || message.length > 1000) throw Error('Isi masukan 5–1000 karakter.');
+            const date = day(), target = ref('feedback', idFor(user.id,date));
+            await f.runTransaction(db, async tx => {
+                if ((await tx.get(target)).exists()) throw Error('Kamu sudah mengirim masukan hari ini.');
+                tx.set(target,{uid:user.id,date,category,message:message.trim(),createdAt:f.serverTimestamp()});
+            });
+        }, async feedbackList() {
+            online();
+            if (user?.role !== 'admin') throw Error('Tidak diizinkan.');
+            const rows=await f.getDocsFromServer(f.query(f.collection(db,'feedback'),f.orderBy('createdAt','desc'),f.limit(50)));
+            return rows.docs.map(d=>({id:d.id,...d.data()}));
+        }, get user() {
             return user;
         }, async restore() {
             await auth.authStateReady();

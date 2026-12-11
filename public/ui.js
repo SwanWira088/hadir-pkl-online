@@ -1,4 +1,4 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=4.1.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=4.2.0';
 
 const paths = {
   work: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16M5 8h2m4 4h2m4-3h2"/>',

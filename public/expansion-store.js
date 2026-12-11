@@ -1,5 +1,5 @@
-import { taskInput, leaveInput, companyInput, taskNext, safeUid, cleanText, millis } from './expansion-core.js?v=4.1.0';
-import { day, idFor } from './core.js?v=4.1.0';
+import { taskInput, leaveInput, companyInput, taskNext, safeUid, cleanText, millis } from './expansion-core.js?v=4.2.0';
+import { day, idFor } from './core.js?v=4.2.0';
 export const expansionCollections=['tasks','leaveRequests','companies','placements','activityLog'];
 const blank=()=>Object.fromEntries(expansionCollections.map(c=>[c,[]]));
 const staff=u=>['admin','pembimbing'].includes(u.role);

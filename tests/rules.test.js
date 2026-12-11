@@ -146,3 +146,28 @@ test('V4 profile audit markers bind actor and operation; archive remains reversi
  const restore=writeBatch(a);restore.update(doc(a,'users',id),{...v,aktif:true,dihapus:false,activityId:'prof-restored',activityAt:serverTimestamp()});restore.set(doc(a,'activityLog','prof-restored'),{collection:'users',target:id,state:'restored',actor:'a1',updatedAt:serverTimestamp()});await assertSucceeds(restore.commit());
  await assertFails(updateDoc(doc(a,'users',id),{activityId:'bad',activityAt:serverTimestamp()}));
 });
+
+
+test('V4.2 feedback is private, daily, immutable and admin-readable',async()=>{
+ const s=db('s1'),a=db('a1'),p=db('p1'),i=db('v4i'),other=db('s2');
+ const row=uid=>({uid,date:today,category:'web',message:'Uji masukan pribadi',createdAt:serverTimestamp()});
+ const key=uid=>idFor(uid,today);
+ await assertFails(setDoc(doc(s,'feedback',key('s2')),row('s2')));
+ await assertFails(setDoc(doc(s,'feedback','other-id'),row('s1')));
+ await assertFails(setDoc(doc(s,'feedback',key('s1')),{...row('s1'),category:'invalid'}));
+ await assertFails(setDoc(doc(s,'feedback',key('s1')),{...row('s1'),message:'x'}));
+ await assertFails(setDoc(doc(s,'feedback',key('s1')),{...row('s1'),createdAt:new Date(0)}));
+ await assertSucceeds(getDoc(doc(s,'feedback',key('s1'))));
+ for(const [client,uid] of [[s,'s1'],[p,'p1'],[i,'v4i']]) await assertSucceeds(setDoc(doc(client,'feedback',key(uid)),row(uid)));
+ await assertFails(setDoc(doc(a,'feedback',key('a1')),row('a1')));
+ await assertFails(setDoc(doc(s,'feedback',key('s1')),row('s1')));
+ await assertSucceeds(getDoc(doc(s,'feedback',key('s1'))));
+ for(const client of [other,p,i,env.unauthenticatedContext().firestore()]) await assertFails(getDoc(doc(client,'feedback',key('s1'))));
+ await assertFails(getDocs(query(collection(s,'feedback'),limit(50))));
+ await assertSucceeds(getDocs(query(collection(a,'feedback'),orderBy('createdAt','desc'),limit(50))));
+ await assertFails(getDocs(collection(a,'feedback')));
+ await assertFails(updateDoc(doc(a,'feedback',key('s1')),{message:'changed'}));
+ await assertFails(deleteDoc(doc(a,'feedback',key('s1'))));
+ await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'users','feedbackInactive'),{...profile('siswa'),aktif:false});});
+ const inactive=db('feedbackInactive');await assertFails(setDoc(doc(inactive,'feedback',key('feedbackInactive')),row('feedbackInactive')));
+});

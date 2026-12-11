@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171717">
   <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
-  <title>CerePresence | Ruang kerja PKL</title>
+  <title>CerePresence X Yasor</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=4.1.0">
+  <link rel="stylesheet" href="style.css?v=4.2.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -64,20 +64,21 @@
       </header>
       <div class="workspace-navigation">
         <div class="nav-caption">RUANG KERJA <span data-slot="role"></span></div>
-        <nav class="nav" aria-label="Navigasi utama; tahan dan geser untuk memilih" data-slot="nav"></nav>
+        <nav class="nav" aria-label="Navigasi utama; geser untuk menggulir; tahan untuk memilih" data-slot="nav"></nav>
       </div>
       <main id="main" class="content">
         <div class="workspace-meta"><span data-slot="crumb"></span><span data-slot="today"></span></div>
         <div data-slot="banners"></div>
         <div class="page" data-slot="page"></div>
+        <footer class="help-footer no-print" data-slot="help"></footer>
       </main>
-      <nav class="bottom-nav" aria-label="Navigasi HP; tahan dan geser untuk memilih" data-slot="nav"></nav>
+      <nav class="bottom-nav" aria-label="Navigasi HP; geser untuk menggulir; tahan untuk memilih" data-slot="nav"></nav>
     </div>
   </template>
 
   <template id="account-template">
     <form id="user-form" class="form" autocomplete="off">
-      <p class="note">Buat akun di Firebase Authentication terlebih dahulu. Salin UID dan email yang sama. Website hanya menyimpan profil, bukan kata sandi.</p>
+      <p class="note">Buat akun di Firebase, lalu salin UID dan email.</p>
       <label class="field">UID Firebase<input name="uid" required maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
       <label class="field">Nama lengkap<input name="nama" required maxlength="100"></label>
       <label class="field">Email<input name="email" type="email" required maxlength="150"></label>
@@ -121,6 +122,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=4.1.0"></script>
+  <script type="module" src="app.js?v=4.2.0"></script>
 </body>
 </html>

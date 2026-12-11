@@ -222,6 +222,22 @@ service cloud.firestore {
    allow create: if active() && validActivity(request.resource.data,id);
    allow update,delete: if false;
   }
+  // V4.2 — private feedback; one immutable submission per UID per WIB day.
+  match /feedback/{id} {
+   allow get: if admin() || (active() && ownId(id));
+   allow list: if admin() && request.query.limit <= 50;
+   allow create: if active() && me().role in ['siswa','pembimbing','instruktur']
+     && request.resource.data.keys().hasAll(['uid','date','category','message','createdAt'])
+     && request.resource.data.keys().hasOnly(['uid','date','category','message','createdAt'])
+     && request.resource.data.uid == request.auth.uid
+     && request.resource.data.date == today()
+     && id == request.auth.uid + '_' + today()
+     && request.resource.data.category in ['web','akun','lainnya']
+     && bounded(request.resource.data.message,1000)
+     && request.resource.data.message.size() >= 5
+     && request.resource.data.createdAt == request.time;
+   allow update,delete: if false;
+  }
   match /{doc=**}{allow read,write: if false;}
  }
 }

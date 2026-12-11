@@ -1,12 +1,12 @@
-import { workspaceUI } from './expansion-ui.js?v=4.1.0';
-import { excelWorkbook } from './excel.js?v=4.1.0';
-import { installCerePresence, startPWA } from './pwa.js?v=4.1.0';
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=4.1.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=4.1.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=4.1.0';
-import { demoStore } from './store.js?v=4.1.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=4.1.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=4.1.0';
+import { workspaceUI } from './expansion-ui.js?v=4.2.0';
+import { excelWorkbook } from './excel.js?v=4.2.0';
+import { installCerePresence, startPWA } from './pwa.js?v=4.2.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=4.2.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=4.2.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=4.2.0';
+import { demoStore } from './store.js?v=4.2.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=4.2.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=4.2.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
 let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}, extraError='', extraReady=false;
@@ -20,9 +20,8 @@ const btn = (label, act, cls = '', extra = '') => `<button type="button" class="
 const field = (name, label, value = '', type = 'text', extra = '') => `<label class="field">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
 const heading = (k, t, sub, right = '') => `<div class="heading">
       <div>
-      <div class="eyebrow">${k}</div>
       <h1>${t}</h1>
-      <p class="muted">${sub}</p>
+      ${sub && /^(Filter|Presensi dan jurnal)/.test(sub) ? `<p class="muted">${sub}</p>` : ''}
       </div>${right}</div>`;
 const empty = (s = 'Belum ada data.') => `<p class="empty">${s}</p>`;
 function toast(s, e = false) {
@@ -37,7 +36,7 @@ function toast(s, e = false) {
 }
 function showError(e) {
     const code = e?.code || '';
-    toast(code.includes('permission-denied') ? 'Akses ditolak atau waktu/jadwal tidak cocok. Periksa koneksi, tanggal, jadwal dan hak akses.' : code.startsWith('auth/') ? 'Login atau permintaan akun gagal. Periksa data dan koneksi.' : e.message || String(e), true);
+    toast(code.includes('permission-denied') ? 'Akses ditolak. Periksa jadwal dan izin akun.' : code.startsWith('auth/') ? 'Login gagal. Periksa data dan koneksi.' : e.message || String(e), true);
 }
 async function run(fn) {
     if (busy)
@@ -120,7 +119,7 @@ function render() {
         <span class="profile-name">${esc(me.nama)}<small>${esc(cap(me.role))}</small></span>
         <div class="x-header-actions">${btn('Cari','x-palette','secondary small')}${btn('<span class="notice-full">Notifikasi '+productivity.unread()+'</span><span class="notice-compact">Notif. '+productivity.unread()+'</span>','x-tab:notifications','secondary small', 'aria-label="Notifikasi '+productivity.unread()+'"')}${btn('Instal','install','secondary small')}</div>${btn('Tema', 'nav:appearance', 'secondary small', view === 'appearance' ? 'aria-current="page"' : '')}${btn('Keluar', 'logout', 'secondary small')}`;
     const slots = { brand: brand(), person, role: esc(cap(me.role)), nav: nav(),
-        crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page };
+        crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page, help: `<span>CerePresence · V4.2</span><button type="button" class="help-link" data-act="feedback">${me.role === 'admin' ? 'Masukan pengguna' : 'Bantuan · Kirim masukan'}</button>` };
     const layout = root.querySelector('.layout');
     const menuKey = menus().map(([id, label]) => `${id}:${label}`).join('|');
     if (layout?.dataset.menuKey === menuKey) {
@@ -237,7 +236,7 @@ function navigate(v) {
 function stats(items) {
     return `<div class="cards stat-ledger">${items.map(([name, n, desc]) => `<section class="stat">
       <div class="muted"><i class="dot"></i>${name}</div><strong>${n}</strong>
-      <p class="muted">${desc}</p>
+      
       </section>`).join('')}</div>`;
 }
 function table(rows, limit = Infinity) {
@@ -268,7 +267,7 @@ function home() {
       <section class="card hero">
       <div class="eyebrow">Presensi hari ini · ${fmtDate(today)}</div>
       <div class="clock" id="live-clock">${hm()}</div>
-      <p class="muted">WIB · jam perangkat sebagai tampilan${store.mode === 'firebase' ? '; waktu presensi divalidasi server' : ''}</p>
+      <p class="muted">WIB${store.mode === 'firebase' ? ' · presensi divalidasi server' : ''}</p>
       <div>${cur ? pill(cur.status) : '<span class="pill">Belum check-in</span>'}</div>
       <p>${cur ? 'Masuk ' + clock(cur.checkIn) + ' · Pulang ' + clock(cur.checkOut) : work ? 'Siap mencatat kehadiran?' : 'Di luar hari kerja / periode PKL.'}</p>
       <div class="actions">${!cur ? btn('Check-in sekarang', 'checkin', '', disabled) + btn('Ajukan izin', 'x-leave:izin', 'secondary', disabled) + btn('Ajukan sakit', 'x-leave:sakit', 'secondary', disabled) : cur.checkIn && !cur.checkOut ? btn('Check-out sekarang', 'checkout', '', disabled) : '<span>Presensi hari ini sudah tercatat.</span>'}</div>
@@ -341,7 +340,7 @@ function journals() {
 }
 function report() {
     let rs = filtered(), js = matchingJournals(), c = counts(rs);
-    return heading('Dokumentasi', 'Rekap bulanan', 'Presensi dan jurnal per bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('Excel .xlsx', 'xlsx', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter angkatan dan siswa berlaku untuk presensi dan jurnal; status hanya untuk presensi.</p>
+    return heading('Dokumentasi', 'Rekap bulanan', 'Presensi dan jurnal per bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('Excel .xlsx', 'xlsx', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter status hanya untuk presensi.</p>
       </section>
       <p class="print-only">${store.mode === 'demo' ? 'SIMULASI — ' : !data.synced ? 'BELUM DIKONFIRMASI SERVER — ' : ''}Periode ${month} · ${esc(studentFilter ? nameOf(studentFilter) : own() ? me.nama : 'Semua siswa')} · ${fmtDate(day())}${cohortFilter ? ' · Angkatan ' + esc(cohortFilter) : ''}</p>
       <div class="report-summary">${statuses.map(s => `<div class="card">${pill(s)}<strong>${c[s]}</strong>
@@ -423,7 +422,7 @@ function journalDialog(j) {
         toast('Check-in pada hari kerja sebelum menulis jurnal.', true);
         return;
     }
-    dialog(j ? 'Ubah jurnal' : 'Tulis jurnal', `<form id="journal-form" class="form"><label class="field">Tanggal<select name="tanggal" ${j ? 'disabled' : ''}>${(j ? [j] : dates).map(a => `<option value="${a.tanggal}">${fmtDate(a.tanggal)}</option>`).join('')}</select></label>${field('judul', 'Judul kegiatan', j?.judul, 'text', 'required maxlength="120"')}<label class="field">Uraian kegiatan<textarea name="uraian" maxlength="4000" required>${esc(j?.uraian || '')}</textarea></label><label class="field">Foto bukti (opsional)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"><span class="note">Foto diperkecil otomatis. Jangan unggah informasi rahasia.</span></label>${j ? `<label><input name="hapusFoto" type="checkbox"> Hapus foto lama</label>` : ''}<button class="btn" type="submit">Simpan jurnal</button>
+    dialog(j ? 'Ubah jurnal' : 'Tulis jurnal', `<form id="journal-form" class="form"><label class="field">Tanggal<select name="tanggal" ${j ? 'disabled' : ''}>${(j ? [j] : dates).map(a => `<option value="${a.tanggal}">${fmtDate(a.tanggal)}</option>`).join('')}</select></label>${field('judul', 'Judul kegiatan', j?.judul, 'text', 'required maxlength="120"')}<label class="field">Uraian kegiatan<textarea name="uraian" maxlength="4000" required>${esc(j?.uraian || '')}</textarea></label><label class="field">Foto bukti (opsional)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"><span class="note">Foto opsional. Hindari informasi rahasia.</span></label>${j ? `<label><input name="hapusFoto" type="checkbox"> Hapus foto lama</label>` : ''}<button class="btn" type="submit">Simpan jurnal</button>
       </form>`);
     modal.dataset.jid = j?.id || '';
 }
@@ -581,6 +580,13 @@ document.addEventListener('click', async (e) => {
     if(act.startsWith('x-') && me) return productivity.click(act,[id,...rest],menus());
     if (act === 'login')
         return run(async () => enter(await store.login(id)));
+    if (act === 'feedback' && me && !modal.open) {
+        if (me.role === 'admin') return run(async () => {
+            const rows = await store.feedbackList();
+            dialog('Masukan pengguna', `<p class="note">50 masukan terbaru · hanya admin.</p><div class="feedback-list">${rows.map(r => `<article class="feedback-item"><div class="feedback-meta"><strong>${esc(data.users.find(u=>u.id===r.uid)?.nama || r.uid)}</strong><span class="pill">${esc(r.category)}</span></div><small class="muted">${esc(r.date)}</small><p>${esc(r.message)}</p></article>`).join('') || '<p class="empty">Belum ada masukan.</p>'}</div>`);
+        });
+        return dialog('Kirim masukan', `<form id="feedback-form" class="form"><label class="field">Kategori<select name="category" required><option value="web">Website</option><option value="akun">Akun</option><option value="lainnya">Lainnya</option></select></label><label class="field">Apa yang perlu diperbaiki?<textarea name="message" required minlength="5" maxlength="1000" rows="4"></textarea></label><p class="note">Hanya admin dan kamu yang dapat mengakses masukan ini. Jangan tulis kata sandi atau data rahasia. Maksimal 1 per hari.</p><p class="error" id="feedback-error" role="alert" hidden></p><button class="btn" type="submit">Kirim</button></form>`);
+    }
     if (act === 'logout') {
         if (!me || modal.open) return;
         return dialog('Yakin mau keluar?', '<p>Keluar dari akun di perangkat ini?</p><div class="actions spaced">' + btn('Ya, keluar', 'confirm-logout', 'danger') + '</div>', 'Batal');
@@ -704,7 +710,16 @@ document.addEventListener('submit', e => {
     if (!me)
         return;
     run(async () => {
-        if (formId.startsWith('x-')) await productivity.submit(formId,get);
+        if (formId === 'feedback-form' && me.role !== 'admin') {
+            const errorNode = form.querySelector('#feedback-error');
+            errorNode.hidden = true;
+            try { await store.feedbackSend(get('category'),get('message')); }
+            catch (e) { errorNode.textContent = e.code === 'permission-denied' ? 'Masukan ditolak. Periksa akses dan tanggal perangkat.' : e.message || 'Gagal mengirim masukan.'; errorNode.hidden = false; return; }
+            if (modal.open) modal.close();
+            toast('Masukan terkirim ke admin.');
+            return;
+        }
+        else if (formId.startsWith('x-')) await productivity.submit(formId,get);
         else if (formId === 'journal-form' && own()) {
             let old = data.journals.find(j => j.id === modal.dataset.jid);
             let pic = old?.fotoBukti || '';
@@ -758,7 +773,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=4.1.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=4.2.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)
