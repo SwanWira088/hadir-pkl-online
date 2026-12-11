@@ -1,6 +1,16 @@
+import assert from 'node:assert/strict';
 import {test,before,after} from 'node:test';import fs from 'node:fs';import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';import {doc,setDoc,getDoc,updateDoc,serverTimestamp,collection,query,where,getDocs,deleteDoc,writeBatch,orderBy,limit} from 'firebase/firestore';import {day,hm,idFor} from '../public/core.js';
 let env;const today=day();const profile=(role)=>({nama:role,email:role+'@test.invalid',role,kelas:'XI RPL',tempatPKL:'Test',angkatan:'2026',aktif:true});
-before(async()=>{env=await initializeTestEnvironment({projectId:'demo-hadir-pkl',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});await env.clearFirestore();await env.withSecurityRulesDisabled(async ctx=>{const db=ctx.firestore();for(let [uid,role] of [['s1','siswa'],['s2','siswa'],['p1','pembimbing'],['a1','admin']])await setDoc(doc(db,'users',uid),profile(role));await setDoc(doc(db,'settings','config'),{jamMasuk:'00:00',batasTerlambat:'23:59',jamPulang:'23:59',mulai:'2020-01-01',selesai:'2099-12-31',hariKerja:[0,1,2,3,4,5,6]})})});after(async()=>env?.cleanup());
+before(async()=>{env=await initializeTestEnvironment({projectId:'demo-hadir-pkl',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});await env.clearFirestore();await env.withSecurityRulesDisabled(async ctx=>{const db=ctx.firestore();for(let [uid,role] of [['s1','siswa'],['s2','siswa'],['p1','pembimbing'],['a1','admin']])await setDoc(doc(db,'users',uid),profile(role));await setDoc(doc(db,'settings','config'),{jamMasuk:'00:00',batasTerlambat:'23:59',jamPulang:'23:59',mulai:'2020-01-01',selesai:'2099-12-31',hariKerja:[0,1,2,3,4,5,6]})})});after(async()=>{
+  try {
+    if(process.env.CP_RULES_COVERAGE==='1'){
+      const host=process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
+      const res=await fetch('http://'+host+'/emulator/v1/projects/demo-hadir-pkl:ruleCoverage.html');
+      if(res.ok){fs.writeFileSync('rules-coverage-v535.html',await res.text());console.log('Coverage: rules-coverage-v535.html');}
+      else console.warn('Coverage HTTP '+res.status);
+    }
+  }catch(e){console.warn('Coverage unavailable: '+e.message);}finally{await env?.cleanup();}
+});
 const db=uid=>env.authenticatedContext(uid).firestore();const att=(uid)=>({uid,tanggal:today,angkatan:'2026',checkIn:serverTimestamp(),checkOut:null,status:'hadir',keterangan:'',createdAt:serverTimestamp()});
 test('access restrictions and server time',async()=>{let s=db('s1');await assertFails(getDoc(doc(s,'users','s2')));await assertFails(updateDoc(doc(s,'users','s1'),{role:'admin'}));await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),'settings','config')));let ref=doc(s,'attendance',idFor('s1',today));await assertFails(setDoc(ref,{...att('s1'),checkIn:new Date('2020-01-01')}));await assertFails(setDoc(ref,{...att('s1'),status:'terlambat'}));await assertSucceeds(setDoc(ref,att('s1')));await assertFails(setDoc(ref,att('s1')));await assertFails(getDoc(doc(db('s2'),'attendance',idFor('s1',today))));await assertSucceeds(getDoc(doc(db('p1'),'attendance',idFor('s1',today))));await assertFails(updateDoc(ref,{status:'izin'}));await assertSucceeds(updateDoc(ref,{checkOut:serverTimestamp()}));await assertFails(updateDoc(ref,{checkOut:serverTimestamp()}));});
 test('journal approval only staff, approved journal locked',async()=>{let s=db('s1'),id=idFor('s1',today),j={uid:'s1',tanggal:today,angkatan:'2026',judul:'Uji',uraian:'Kegiatan',fotoBukti:'',statusPersetujuan:'menunggu',catatanPembimbing:'',updatedAt:serverTimestamp()};let ref=doc(s,'journals',id);await assertSucceeds(setDoc(ref,j));await assertFails(updateDoc(ref,{statusPersetujuan:'disetujui'}));await assertSucceeds(updateDoc(doc(db('p1'),'journals',id),{statusPersetujuan:'disetujui',catatanPembimbing:'OK',reviewedAt:serverTimestamp(),reviewedBy:'p1'}));await assertFails(setDoc(ref,j));});
@@ -99,15 +109,16 @@ test('V4 task scope, immutable audit and valid transitions',async()=>{
  const v={uid:'v4s',title:'Uji',description:'Pekerjaan',due:today,state:'todo',creator:'v4i',feedback:''};
  await assertFails(setDoc(doc(i,'tasks','task4'),{...v,actor:'v4i',eventId:'noaudit',updatedAt:serverTimestamp()}));
  await assertFails(commitAudited(other,'tasks','task4',{...v,creator:'v4other'},'bad-instructor','v4other'));
- await assertSucceeds(commitAudited(i,'tasks','task4',v,'ev-task1','v4i'));
- await assertSucceeds(getDocs(query(collection(i,'tasks'),where('uid','==','v4s'),orderBy('updatedAt','desc'),limit(100))));
+ await assertFails(commitAudited(i,'tasks','task4',v,'no-template','v4i'));
+ v.creator='a1';await assertSucceeds(commitAudited(a,'tasks','task4',v,'ev-task1','a1'));
+ await assertFails(getDocs(query(collection(i,'tasks'),where('uid','==','v4s'),orderBy('updatedAt','desc'),limit(100))));
  await assertSucceeds(getDocs(query(collection(s,'tasks'),where('uid','==','v4s'),orderBy('updatedAt','desc'),limit(100))));
  await assertFails(getDoc(doc(other,'tasks','task4')));await assertFails(getDocs(collection(i,'tasks')));
  await assertFails(commitAudited(s,'tasks','task4',{...v,state:'done'},'bad-done','v4s'));
  await assertSucceeds(commitAudited(s,'tasks','task4',{...v,state:'doing'},'ev-task2','v4s'));
  await assertSucceeds(commitAudited(s,'tasks','task4',{...v,state:'review'},'ev-task3','v4s'));
  await assertFails(commitAudited(db('p1'),'tasks','task4',{...v,state:'done'},'bad-teacher','p1'));
- await assertSucceeds(commitAudited(i,'tasks','task4',{...v,state:'done',feedback:'Baik'},'ev-task4','v4i'));
+ await assertFails(commitAudited(i,'tasks','task4',{...v,state:'done',feedback:'Baik'},'ev-task4bad','v4i'));await assertSucceeds(commitAudited(a,'tasks','task4',{...v,state:'done',feedback:'Baik'},'ev-task4','a1'));
  await assertFails(getDoc(doc(s,'activityLog','ev-task4')));await assertSucceeds(getDoc(doc(a,'activityLog','ev-task4')));
  await assertFails(updateDoc(doc(a,'activityLog','ev-task4'),{state:'todo'}));await assertFails(deleteDoc(doc(a,'activityLog','ev-task4')));
  await assertFails(setDoc(doc(s,'activityLog','fake'),{collection:'tasks',target:'task4',state:'done',actor:'v4s',updatedAt:serverTimestamp()}));
@@ -262,20 +273,24 @@ test('V5 journal photo edits lock after WIB day and admin photo edits cannot alt
  await assertSucceeds(setDoc(doc(db('s2'),'journals',tid),tj));
  await assertSucceeds(setDoc(doc(db('s2'),'journals',tid),{...tj,fotoTambahan:[],updatedAt:serverTimestamp()}));
 });
-test('V5 task editing and deletion restricted to administrator and assigned instructor',async()=>{
+test('V5.3 unscoped legacy tasks can only be edited or deleted by administrator',async()=>{
  const a=db('a1'),i=db('v5Instructor'),other=db('v5Other'),s=db('v5Student'),uid='v5Student';
  await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();for(const id of ['v5Instructor','v5Other'])await setDoc(doc(x,'users',id),v4profile('instruktur'));await setDoc(doc(x,'users',uid),v4profile('siswa',{instrukturUid:'v5Instructor'}));});
  const v={uid,title:'Judul',description:'Pekerjaan',due:today,state:'todo',creator:'v5Instructor',feedback:''};
- await assertSucceeds(commitAudited(i,'tasks','v5Task',v,'v5Task1','v5Instructor'));
+ await assertFails(commitAudited(i,'tasks','v5Task',v,'v5NoTemplate','v5Instructor'));
+ v.creator='a1';await assertSucceeds(commitAudited(a,'tasks','v5Task',v,'v5Task1','a1'));
  await assertFails(commitAudited(s,'tasks','v5Task',{...v,title:'Ubah'},'v5BadEdit','v5Student'));
- await assertSucceeds(commitAudited(i,'tasks','v5Task',{...v,title:'Judul baru'},'v5Task2','v5Instructor'));
+ await assertFails(commitAudited(i,'tasks','v5Task',{...v,title:'Judul baru'},'v5Task2bad','v5Instructor'));
+ await assertSucceeds(commitAudited(a,'tasks','v5Task',{...v,title:'Judul baru'},'v5Task2','a1'));
  await assertFails(deleteDoc(doc(other,'tasks','v5Task')));
  await assertFails(deleteDoc(doc(s,'tasks','v5Task')));
  await assertFails(deleteDoc(doc(db('p1'),'tasks','v5Task')));
- await assertSucceeds(deleteDoc(doc(i,'tasks','v5Task')));
+ await assertFails(deleteDoc(doc(i,'tasks','v5Task')));
+ await assertSucceeds(deleteDoc(doc(a,'tasks','v5Task')));
  for(const [n,state] of ['doing','review','done'].entries()){
   const id='v5TaskState'+n;await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'tasks',id),{...v,state,actor:'v5Instructor',eventId:'seed'+n,updatedAt:new Date(0)}));
-  await assertSucceeds(deleteDoc(doc(i,'tasks',id)));
+  await assertFails(deleteDoc(doc(i,'tasks',id)));
+  await assertSucceeds(deleteDoc(doc(a,'tasks',id)));
  }
 });
 test('V5 only admin can respond to feedback, owner can read response',async()=>{
@@ -290,3 +305,81 @@ test('V5 only admin can respond to feedback, owner can read response',async()=>{
 });
 
 test('V5.1 anonymous login tickets are create-only and admin inbox is private',async()=>{const guest=env.authenticatedContext('guest51',{firebase:{sign_in_provider:'anonymous'}}).firestore(),a=db('a1'),s=db('s1'),anon=env.unauthenticatedContext().firestore();const id=idFor('guest51',today),v={uid:'guest51',date:today,category:'password',name:'Guest',message:'Lupa sandi akun',createdAt:serverTimestamp(),handled:false};await assertFails(setDoc(doc(anon,'loginTickets',id),v));await assertFails(setDoc(doc(s,'loginTickets',id),v));await assertFails(setDoc(doc(guest,'loginTickets',id),{...v,handled:true}));await assertSucceeds(setDoc(doc(guest,'loginTickets',id),v));await assertFails(getDoc(doc(guest,'loginTickets',id)));await assertFails(setDoc(doc(guest,'loginTickets',id),v));await assertFails(getDoc(doc(s,'loginTickets',id)));await assertSucceeds(getDocs(query(collection(a,'loginTickets'),where('handled','==',false),limit(50))));await assertSucceeds(updateDoc(doc(a,'loginTickets',id),{handled:true,handledAt:serverTimestamp(),handledBy:'a1'}));});
+
+test('V5.2 templates and structured tasks reject cross-company and forged columns',async()=>{
+ const a=db('a1'),i=db('cp52i'),s=db('cp52s'),j=db('cp52j');
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();for(const [id,role,name,instr] of [['cp52i','instruktur','PT A',''],['cp52j','instruktur','PT B',''],['cp52s','siswa','PT A','cp52i'],['cp52b','siswa','PT B','cp52j']])await setDoc(doc(x,'users',id),v4profile(role,{tempatPKL:name,instrukturUid:instr}));for(const [id,name] of [['cp52a','PT A'],['cp52bco','PT B']])await setDoc(doc(x,'companies',id),{name,state:'active'});for(const [id,c,n,i] of [['cp52s','cp52a','PT A','cp52i'],['cp52b','cp52bco','PT B','cp52j']])await setDoc(doc(x,'placements',id),{uid:id,companyId:c,companyName:n,instructorUid:i,state:'placed'});});
+ const t={companyId:'cp52a',companyName:'PT A',division:'Sales Staff',name:'Uji',columns:['Jumlah','Catatan'],state:'active'};
+ await assertFails(commitAudited(i,'taskTemplates','cp52t',t,'cp52bad1','cp52i'));await assertSucceeds(commitAudited(a,'taskTemplates','cp52t',t,'cp52e1','a1'));
+ await assertSucceeds(getDocs(query(collection(i,'taskTemplates'),where('companyName','==','PT A'))));await assertFails(getDoc(doc(j,'taskTemplates','cp52t')));await assertFails(getDoc(doc(s,'taskTemplates','cp52t')));
+ const base={uid:'cp52s',title:'Uji',description:'Uji',due:today,state:'todo',creator:'cp52i',feedback:''};const v={...base,templateId:'cp52t',companyId:'cp52a',companyName:'PT A',division:'Sales Staff',templateName:'Uji',columns:['Jumlah','Catatan'],answers:['','']};
+ await assertFails(commitAudited(i,'tasks','cp52task',base,'cp52bad2','cp52i'));await assertFails(commitAudited(i,'tasks','cp52task',{...v,columns:['Palsu','Catatan']},'cp52bad3','cp52i'));await assertFails(commitAudited(j,'tasks','cp52cross',{...v,uid:'cp52b',creator:'cp52j'},'cp52bad4','cp52j'));
+ await assertSucceeds(commitAudited(i,'tasks','cp52task',v,'cp52e2','cp52i'));await assertSucceeds(commitAudited(a,'taskTemplates','cp52t',{...t,columns:['Baru'],state:'inactive'},'cp52e3','a1'));await assertFails(commitAudited(i,'tasks','cp52new',v,'cp52bad5','cp52i'));
+ const doing={...v,state:'doing'};await assertSucceeds(commitAudited(s,'tasks','cp52task',doing,'cp52e4','cp52s'));await assertFails(commitAudited(s,'tasks','cp52task',{...doing,state:'review'},'cp52bad6','cp52s'));await assertFails(commitAudited(s,'tasks','cp52task',{...doing,state:'review',answers:['1',''],columns:['Palsu','Catatan']},'cp52bad7','cp52s'));const review={...doing,state:'review',answers:['1','Rekap']};await assertSucceeds(commitAudited(s,'tasks','cp52task',review,'cp52e5','cp52s'));await assertSucceeds(commitAudited(i,'tasks','cp52task',{...review,state:'done',feedback:'OK'},'cp52e6','cp52i'));
+});
+
+test('V5.3 typed task scopes, draft and transfer (two companies, two divisions)',async()=>{
+ const a=db('a1'),i=db('bwI'),j=db('bwJ'),s=db('bwS'),b=db('bwB');
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();for(const [id,role,name,instr] of [['bwI','instruktur','PT Cerebrum',''],['bwJ','instruktur','PT Lain',''],['bwS','siswa','PT Cerebrum','bwI'],['bwB','siswa','PT Cerebrum','bwI']])await setDoc(doc(x,'users',id),v4profile(role,{tempatPKL:name,instrukturUid:instr}));await setDoc(doc(x,'companies','bwC'),{name:'PT Cerebrum',state:'active'});await setDoc(doc(x,'companies','bwD'),{name:'PT Lain',state:'active'});for(const [id,division] of [['bwS','Sales Staff'],['bwB','Admin Bimbel']])await setDoc(doc(x,'placements',id),{uid:id,companyId:'bwC',companyName:'PT Cerebrum',instructorUid:'bwI',division,state:'placed'});});
+ const columns=['B|select|Produk|A|Bimbel','R|checklist|Tugas|Balas|Follow up','R|long|Laporan'];const t={companyId:'bwC',companyName:'PT Cerebrum',division:'Sales Staff',name:'Sales',columns,state:'active'};await assertSucceeds(commitAudited(a,'taskTemplates','bwT',t,'bwE1','a1'));
+ const v={uid:'bwS',title:'Uji',description:'Uji',due:today,state:'todo',creator:'bwI',feedback:'',templateId:'bwT',companyId:'bwC',companyName:'PT Cerebrum',division:'Sales Staff',templateName:'Sales',columns,answers:['','',''],brief:['A','','']};
+ await assertFails(commitAudited(i,'tasks','bwWrong',{...v,uid:'bwB'},'bwBad1','bwI'));await assertFails(commitAudited(i,'tasks','bwWrong',{...v,brief:['X','','']},'bwBad2','bwI'));await assertSucceeds(commitAudited(i,'tasks','bwTask',v,'bwE2','bwI'));
+ await assertSucceeds(getDocs(query(collection(i,'tasks'),where('uid','==','bwS'),where('companyId','==','bwC'),where('division','==','Sales Staff'),orderBy('updatedAt','desc'),limit(100))));await assertFails(getDoc(doc(j,'tasks','bwTask')));await assertFails(getDoc(doc(b,'tasks','bwTask')));
+ const doing={...v,state:'doing'};await assertSucceeds(commitAudited(s,'tasks','bwTask',doing,'bwE3','bwS'));await assertSucceeds(commitAudited(s,'tasks','bwTask',{...doing,answers:['','10','']},'bwE4','bwS'));await assertFails(commitAudited(s,'tasks','bwTask',{...doing,state:'review',answers:['','10','']},'bwBad3','bwS'));await assertFails(commitAudited(s,'tasks','bwTask',{...doing,state:'review',answers:['','111','Uji']},'bwBad4','bwS'));await assertFails(commitAudited(s,'tasks','bwTask',{...doing,state:'review',answers:['','10','Uji'],brief:['Bimbel','','']},'bwBad5','bwS'));await assertSucceeds(commitAudited(s,'tasks','bwTask',{...doing,state:'review',answers:['','10','Uji']},'bwE5','bwS'));
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();await updateDoc(doc(x,'users','bwS'),{tempatPKL:'PT Lain',instrukturUid:'bwJ'});await setDoc(doc(x,'placements','bwS'),{uid:'bwS',companyId:'bwD',companyName:'PT Lain',instructorUid:'bwJ',division:'Teknik',state:'placed'});});await assertFails(getDoc(doc(j,'tasks','bwTask')));await assertFails(getDoc(doc(i,'tasks','bwTask')));
+});
+
+// V5.3.1: exercise the real maximum-size Sales preset, not only a three-column sample.
+test('V5.3.1 twelve-column Sales task: create, edit, draft, review, deny forged scope',async()=>{
+ const stage=async(name,promise)=>{try{await assertSucceeds(promise);console.log('[Sales 12 OK] '+name);}catch(e){throw new Error('[Sales 12 FAIL] '+name+': '+e.message,{cause:e});}};
+ const {salesPreset}=await import('../public/expansion-core.js');
+ const a=db('a1'),i=db('maxI'),s=db('maxS'),other=db('maxOther');
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();for(const [id,role,name,instr] of [['maxI','instruktur','PT Uji',''],['maxOther','instruktur','PT Lain',''],['maxS','siswa','PT Uji','maxI']])await setDoc(doc(x,'users',id),v4profile(role,{tempatPKL:name,instrukturUid:instr}));await setDoc(doc(x,'companies','maxC'),{name:'PT Uji',state:'active'});await setDoc(doc(x,'placements','maxS'),{uid:'maxS',companyId:'maxC',companyName:'PT Uji',instructorUid:'maxI',division:'Sales Staff',state:'placed'});});
+ const columns=salesPreset; const t={companyId:'maxC',companyName:'PT Uji',division:'Sales Staff',name:'Sales 12',columns,state:'active'};
+ await stage('create template',commitAudited(a,'taskTemplates','maxT',t,'maxE1','a1'));
+ const brief=['JAGOTPA','1',today,'Closing','Info','','Target','Hot','PIC','','','Sales'];
+ const v={uid:'maxS',title:'Uji',description:'Uji',due:today,state:'todo',creator:'maxI',feedback:'',templateId:'maxT',companyId:'maxC',companyName:'PT Uji',division:'Sales Staff',templateName:t.name,columns,answers:columns.map(()=>''),brief};
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,division:'Admin Bimbel'},'maxBad1','maxI'));
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,brief:brief.map((x,k)=>k===3?'Palsu':x)},'maxBad2','maxI'));
+ // Invalid values in the second half must fail via the required audit write.
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,brief:brief.map((x,k)=>k===7?'Palsu':x)},'maxTail1','maxI'));
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,brief:brief.map((x,k)=>k===4?'x'.repeat(1001):x)},'maxMoved4','maxI'));
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,brief:brief.map((x,k)=>k===5?'1010101':x)},'maxMoved5','maxI'));
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,brief:brief.map((x,k)=>k===9?'Isi siswa palsu':x)},'maxTail2','maxI'));
+ await assertFails(setDoc(doc(i,'tasks','maxTask'),{...v,eventId:'maxNoAudit',actor:'maxI',updatedAt:serverTimestamp()}));
+ // V5.3.5: the audit side must reject invalid text/date and mismatched metadata.
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,title:''},'maxEmptyTitle','maxI'));
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,description:'x'.repeat(2001)},'maxLongDescription','maxI'));
+ await assertFails(commitAudited(i,'tasks','maxTask',{...v,due:'2026-02-30'},'maxBadDate','maxI'));
+ for(const [event,taskPatch,logPatch] of [
+   ['maxWrongActor',{actor:'maxOther'},{}],
+   ['maxWrongTime',{updatedAt:new Date(0)},{}],
+   ['maxWrongState',{}, {state:'doing'}],
+   ['maxWrongTarget',{}, {target:'otherTask'}],
+   ['maxWrongCollection',{}, {collection:'companies'}]
+ ]){
+   const b=writeBatch(i);
+   b.set(doc(i,'tasks','maxTask'),{...v,eventId:event,actor:'maxI',updatedAt:serverTimestamp(),...taskPatch});
+   b.set(doc(i,'activityLog',event),{collection:'tasks',target:'maxTask',state:'todo',actor:'maxI',updatedAt:serverTimestamp(),...logPatch});
+   await assertFails(b.commit());
+ }
+ await stage('create task',commitAudited(i,'tasks','maxTask',v,'maxE2','maxI'));
+ await stage('read saved task',getDoc(doc(s,'tasks','maxTask')).then(snapshot=>{assert.equal(snapshot.exists(),true);assert.deepEqual(snapshot.data().brief,brief);}));
+ await stage('read saved audit',getDoc(doc(a,'activityLog','maxE2')).then(snapshot=>{assert.equal(snapshot.exists(),true);assert.equal(snapshot.data().target,'maxTask');}));
+ await assertFails(commitAudited(other,'tasks','maxTask',{...v,title:'Palsu'},'maxBad3','maxOther'));
+ const edited={...v,title:'Judul baru'};await stage('edit title',commitAudited(i,'tasks','maxTask',edited,'maxE3','maxI'));
+ const doing={...edited,state:'doing'};await stage('start task',commitAudited(s,'tasks','maxTask',doing,'maxE4','maxS'));
+ const answers=columns.map((_,k)=>k===5?'1010101':k===9?'Topik umum':k===10?'Tidak ada':'');
+ await stage('save draft',commitAudited(s,'tasks','maxTask',{...doing,answers},'maxE5','maxS'));
+ await assertFails(commitAudited(s,'tasks','maxTask',{...doing,answers:answers.map((x,k)=>k===7?'Hot':x)},'maxTail3','maxS'));
+ await assertFails(commitAudited(s,'tasks','maxTask',{...doing,answers:answers.map((x,k)=>k===9?'x'.repeat(1001):x)},'maxTail4','maxS'));
+ await assertFails(commitAudited(s,'tasks','maxTask',{...doing,state:'review',answers:answers.map((x,k)=>k===10?'':x)},'maxTail5','maxS'));
+ await assertFails(setDoc(doc(s,'tasks','maxTask'),{...doing,answers,eventId:'maxE5',actor:'maxS',updatedAt:serverTimestamp()}));
+
+ await assertFails(commitAudited(s,'tasks','maxTask',{...doing,answers:answers.map((x,k)=>k===0?'Palsu':x)},'maxBad4','maxS'));
+ await assertFails(commitAudited(s,'tasks','maxTask',{...doing,answers:answers.map((x,k)=>k===5?'101':x)},'maxBad5','maxS'));
+ await assertFails(commitAudited(s,'tasks','maxTask',{...doing,answers,brief:brief.map((x,k)=>k===0?'Palsu':x)},'maxBad6','maxS'));
+ const review={...doing,answers,state:'review'};await stage('submit review',commitAudited(s,'tasks','maxTask',review,'maxE6','maxS'));
+ await stage('approve task',commitAudited(i,'tasks','maxTask',{...review,state:'done',feedback:'OK'},'maxE7','maxI'));
+ await assertFails(deleteDoc(doc(other,'tasks','maxTask')));await stage('delete task',deleteDoc(doc(i,'tasks','maxTask')));
+});

@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=5.1.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=5.1.0';
-import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, isWorkDate, validConfig, defaults } from './core.js?v=5.1.0';
+import { firebaseExpansion } from './expansion-store.js?v=5.3.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=5.3.0';
+import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, isWorkDate, validConfig, defaults } from './core.js?v=5.3.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);

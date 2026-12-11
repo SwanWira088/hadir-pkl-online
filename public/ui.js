@@ -1,4 +1,4 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=5.1.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=5.3.0';
 
 const paths = {
   support: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',

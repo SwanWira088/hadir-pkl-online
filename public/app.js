@@ -1,15 +1,15 @@
-import { workspaceUI } from './expansion-ui.js?v=5.1.0';
-import { excelWorkbook } from './excel.js?v=5.1.0';
-import { installCerePresence, startPWA } from './pwa.js?v=5.1.0';
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=5.1.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=5.1.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.1.0';
-import { demoStore } from './store.js?v=5.1.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=5.1.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue } from './core.js?v=5.1.0';
+import { workspaceUI } from './expansion-ui.js?v=5.3.0';
+import { excelWorkbook } from './excel.js?v=5.3.0';
+import { installCerePresence, startPWA } from './pwa.js?v=5.3.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=5.3.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=5.3.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.3.0';
+import { demoStore } from './store.js?v=5.3.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=5.3.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue } from './core.js?v=5.3.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
-let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}, extraError='', extraReady=false;
+let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[],taskTemplates:[]}, extraError='', extraReady=false;
 let attendanceNoticeKey='';
 let stopExtra, selectedCompany='', clockKey='', autoRunning=false;
 let personal={}, presence={}, stopPresence, heartbeatTimer, classFilter='';
@@ -241,7 +241,7 @@ async function enter(u) {
     try {personal=await store.personalRead(u.id)||{};} catch(e){console.warn('Profil:',e.message);}
     const beat=()=>{if(me?.id===u.id&&navigator.onLine&&document.visibilityState==='visible')store.heartbeat().catch(e=>console.warn('Status:',e.code||e.message));};
     try{stopPresence=store.presenceWatch(values=>{if(me?.id===u.id){presence=values;for(const el of root.querySelectorAll('[data-presence]')){el.innerHTML=presenceBadge(el.dataset.presence);} }},e=>console.warn('Status:',e.message));beat();heartbeatTimer=setInterval(beat,120000);}catch(e){console.warn(e);}
-    stopExtra?.(); productivity.reset(); extra={tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}; extraError=''; extraReady=false;
+    stopExtra?.(); productivity.reset(); extra={tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[],taskTemplates:[]}; extraError=''; extraReady=false;
     currentTheme = { ...defaultTheme };
     try { currentTheme = normalizeTheme(await store.themeRead()); }
     catch { toast('Tema tersimpan belum dapat dimuat.', true); }
@@ -251,7 +251,7 @@ async function enter(u) {
     month = day().slice(0, 7);
     studentFilter = statusFilter = journalFilter = cohortFilter = classFilter = '';
     watch();
-    stopExtra=store.expansion.watch((values,ready=true)=>{extra=values;extraReady=ready;refresh();}, e=>{extraError='Modul tambahan gagal dimuat: '+(e.code||e.message)+'. Periksa indeks dan aturan V4.';refresh();});
+    stopExtra=store.expansion.watch((values,ready=true)=>{extra=values;extraReady=ready;refresh();}, e=>{extraError='Modul tambahan gagal dimuat: '+(e.code||e.message)+'. Periksa indeks dan aturan V5.3.';refresh();});
     await refresh();
 }
 function previewTheme() {
@@ -781,7 +781,7 @@ document.addEventListener('submit', async e => {
     let form = e.target;
     const formId = form.getAttribute('id') || '';
     e.preventDefault();
-    let f = new FormData(form), get = k => String(f.get(k) || '').trim();
+    let f = new FormData(form); if(e.submitter?.name)f.set(e.submitter.name,e.submitter.value); let get = k => String(f.get(k) || '').trim();
     if(formId==='login-support-form'&&!me){const submit=form.querySelector('button[type=submit]'),error=form.querySelector('#ticket-error');submit.disabled=true;error.hidden=true;try{await store.loginTicketSend(get('category'),get('name'),get('message'));if(modal.open&&form.isConnected){modal.close();toast('Pengaduan terkirim ke admin.');}}catch(e){if(form.isConnected){error.hidden=false;error.textContent=e.code==='auth/operation-not-allowed'?'Layanan bantuan belum diaktifkan admin.':e.code==='permission-denied'?'Pengaduan ditolak atau sudah dikirim hari ini.':'Belum terkirim. '+(e.message||'Coba lagi.');}}finally{submit.disabled=false;}return;}
     if (formId === 'login-form')
         return run(async () => { const u = await store.login(get('email'), String(f.get('password')), f.has('remember')); form.reset(); await enter(u); });
@@ -852,7 +852,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=5.1.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=5.3.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)
