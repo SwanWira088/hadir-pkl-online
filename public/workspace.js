@@ -1,5 +1,5 @@
 // Layout helpers. The editable templates live in index.html.
-import { esc } from './core.js?v=4.0.0';
+import { esc } from './core.js?v=4.1.0';
 
 export function fillTemplate(id, slots = {}) {
   const fragment = document.getElementById(id).content.cloneNode(true);
@@ -69,7 +69,7 @@ function createRail(bar, navigate) {
   bar.prepend(indicator);
   const events = new AbortController();
   const on = (name, fn, options = {}) => bar.addEventListener(name, fn, { ...options, signal: events.signal });
-  let drag = null, frame = 0;
+  let drag = null, frame = 0, suppressClick = false, lastActive = null;
   const current = () => buttons.find(b => b.getAttribute('aria-current') === 'page');
   const geometry = b => ({ left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight });
   const center = b => b.offsetLeft + b.offsetWidth / 2;
@@ -88,6 +88,11 @@ function createRail(bar, navigate) {
     const b = current();
     highlight(b);
     position(b && geometry(b));
+    if (b && bar.clientWidth && b !== lastActive) {
+      if (b.offsetLeft < bar.scrollLeft) bar.scrollLeft = b.offsetLeft;
+      else if (b.offsetLeft + b.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = b.offsetLeft + b.offsetWidth - bar.clientWidth;
+      lastActive = b;
+    }
   }
   function inside(x,y) {
     const r = bar.getBoundingClientRect();
@@ -136,6 +141,7 @@ function createRail(bar, navigate) {
     if (commit && e && inside(e.clientX,e.clientY)) { drag.x=e.clientX; drag.y=e.clientY; preview(); }
     const chosen = commit && e && inside(e.clientX,e.clientY) ? drag.target : null;
     drag = null;
+    suppressClick = true;
     cancelAnimationFrame(frame);
     delete bar.dataset.dragging;
     if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
@@ -147,12 +153,13 @@ function createRail(bar, navigate) {
     sync();
   }
   on('pointerdown', e => {
-    const b = e.target.closest(selector);
-    if (!b || b.disabled || drag || !e.isPrimary || e.button !== 0) return;
+    const b = e.target.closest(selector) || nearest(localX(e.clientX));
+    if (!b || b.disabled || drag || e.isPrimary === false || e.button !== 0) return;
+    suppressClick = false;
     e.preventDefault();
     drag = { id:e.pointerId, x:e.clientX, y:e.clientY, target:b, grab:localX(e.clientX)-center(b) };
     bar.dataset.dragging = 'true';
-    bar.setPointerCapture(e.pointerId);
+    try { bar.setPointerCapture(e.pointerId); } catch { finish(false); return; }
     highlight(b); position(geometry(b));
     frame = requestAnimationFrame(tick);
   });
@@ -173,7 +180,10 @@ function createRail(bar, navigate) {
     else if (next.offsetLeft+next.offsetWidth>bar.scrollLeft+bar.clientWidth) bar.scrollLeft=next.offsetLeft+next.offsetWidth-bar.clientWidth;
   });
   // Keyboard and assistive technology clicks are left to the app's click handler.
-  on('click', e => { if (e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, {capture:true});
+  on('click', e => {
+    if (e.detail > 0 && suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); }
+  }, {capture:true});
+  on('contextmenu', e => { if (drag) e.preventDefault(); });
   const observer = new ResizeObserver(sync);
   observer.observe(bar); buttons.forEach(b=>observer.observe(b));
   return { sync, destroy() { finish(false); events.abort(); observer.disconnect(); indicator.remove(); } };

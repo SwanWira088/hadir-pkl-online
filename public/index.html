@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=4.0.0">
+  <link rel="stylesheet" href="style.css?v=4.1.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -25,7 +25,7 @@
         <div class="login-editorial">
           <p class="eyebrow">01 / RUANG KERJA PKL</p>
           <h1>Hadir.<br><span class="type-line">Bertumbuh.</span></h1>
-          <p>Setiap hari punya cerita. Catat kehadiran, dokumentasikan pekerjaan, dan tumbuh bersama.</p>
+          <p>Presensi, jurnal, dan perkembangan PKL.</p>
         </div>
         <div class="motion-mark" aria-hidden="true"><i></i><i></i><i></i></div>
         <footer>ATTEND / CONNECT / GROW <span>© CerePresence</span></footer>
@@ -34,7 +34,7 @@
         <div class="login-card">
           <p class="eyebrow">02 / PORTAL PENGGUNA</p>
           <h2>Selamat datang.</h2>
-          <p class="muted">Masuk ke ruang kerja sesuai akunmu. Gunakan perangkat tepercaya; jangan gunakan kata sandi yang sama di situs lain.</p>
+          <p class="muted">Masuk dengan akunmu. Gunakan perangkat tepercaya.</p>
           <div data-slot="error"></div>
           <div data-slot="auth"></div>
           <button class="btn secondary" type="button" data-act="install">Instal CerePresence</button>
@@ -49,6 +49,7 @@
     <form id="login-form" class="form" autocomplete="off">
       <label class="field">Email<input name="email" type="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label class="field">Kata sandi<input name="password" type="password" required autocomplete="off"></label>
+      <label class="remember-login"><input type="checkbox" name="remember" checked> Tetap masuk di perangkat ini</label>
       <button class="btn" type="submit">Masuk <span aria-hidden="true">↗</span></button>
       <button class="link" type="button" data-act="reset">Lupa kata sandi?</button>
     </form>
@@ -120,6 +121,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=4.0.0"></script>
+  <script type="module" src="app.js?v=4.1.0"></script>
 </body>
 </html>

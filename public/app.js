@@ -1,12 +1,12 @@
-import { workspaceUI } from './expansion-ui.js?v=4.0.0';
-import { excelWorkbook } from './excel.js?v=4.0.0';
-import { installCerePresence, startPWA } from './pwa.js?v=4.0.0';
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=4.0.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=4.0.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=4.0.0';
-import { demoStore } from './store.js?v=4.0.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=4.0.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=4.0.0';
+import { workspaceUI } from './expansion-ui.js?v=4.1.0';
+import { excelWorkbook } from './excel.js?v=4.1.0';
+import { installCerePresence, startPWA } from './pwa.js?v=4.1.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=4.1.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=4.1.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=4.1.0';
+import { demoStore } from './store.js?v=4.1.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=4.1.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=4.1.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
 let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}, extraError='', extraReady=false;
@@ -118,7 +118,7 @@ function render() {
     ].filter(Boolean).join('');
     const person = `<span class="pill" role="status">${status}</span><span class="avatar">${esc(me.nama.slice(0,1).toUpperCase())}</span>
         <span class="profile-name">${esc(me.nama)}<small>${esc(cap(me.role))}</small></span>
-        <div class="x-header-actions">${btn('Cari · Ctrl K','x-palette','secondary small')}${btn('Notifikasi '+productivity.unread(),'x-tab:notifications','secondary small')}${btn('Instal','install','secondary small')}</div>${btn('Tema', 'nav:appearance', 'secondary small', view === 'appearance' ? 'aria-current="page"' : '')}${btn('Keluar', 'logout', 'secondary small')}`;
+        <div class="x-header-actions">${btn('Cari','x-palette','secondary small')}${btn('<span class="notice-full">Notifikasi '+productivity.unread()+'</span><span class="notice-compact">Notif. '+productivity.unread()+'</span>','x-tab:notifications','secondary small', 'aria-label="Notifikasi '+productivity.unread()+'"')}${btn('Instal','install','secondary small')}</div>${btn('Tema', 'nav:appearance', 'secondary small', view === 'appearance' ? 'aria-current="page"' : '')}${btn('Keluar', 'logout', 'secondary small')}`;
     const slots = { brand: brand(), person, role: esc(cap(me.role)), nav: nav(),
         crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page };
     const layout = root.querySelector('.layout');
@@ -264,7 +264,7 @@ function home() {
     if (me.role === 'instruktur') return instructorHome();
     let today = day(), rows = sorted(data.attendance), now = rows.filter(a => a.tanggal === today), c = counts(own() ? rows : now), pending = data.journals.filter(j => j.statusPersetujuan === 'menunggu').length, cur = now.find(a => a.uid === me.id), cfg = data.settings, work = cfg && isWorkDate(today, cfg), disabled = !work || store.mode === 'firebase' && (!navigator.onLine || !data.synced) ? 'disabled' : '';
     if (own())
-        return heading('Beranda siswa', `Halo, ${esc(me.nama.split(' ')[0])}.`, 'Catat perjalananmu, satu hari pada satu waktu.') + studentReminder(rows) + `<div class="two">
+        return heading('Beranda siswa', `Halo, ${esc(me.nama.split(' ')[0])}.`, 'Presensi dan kegiatan hari ini.') + studentReminder(rows) + `<div class="two">
       <section class="card hero">
       <div class="eyebrow">Presensi hari ini · ${fmtDate(today)}</div>
       <div class="clock" id="live-clock">${hm()}</div>
@@ -318,7 +318,7 @@ function filters(withStatus = true) {
     return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : ''}</div>`;
 }
 function attendance() {
-    return heading('Presensi', 'Riwayat kehadiran', 'Catatan kehadiran berdasarkan bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
+    return heading('Presensi', 'Riwayat kehadiran', 'Filter bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
       </section>` + (own() || studentFilter ? calendar(month, data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter)), data.settings) : '');
 }
 function photo(j) {
@@ -335,13 +335,13 @@ function journalList(rs, controls = true) {
 }
 function journals() {
     let rs = matchingJournals().filter(j => !journalFilter || j.statusPersetujuan === journalFilter);
-    return heading('Catatan harian', 'Jurnal kegiatan', 'Dokumentasikan pekerjaan dan dapatkan persetujuan pembimbing.', own() ? btn('＋ Tulis jurnal', 'newj') : '') + `<section class="card">${filters(false)}<div class="filter spaced"><label for="journalFilter">Persetujuan</label><select id="journalFilter"><option value="">Semua</option>${['menunggu', 'disetujui', 'perbaikan'].map(s => `<option value="${s}" ${journalFilter === s ? 'selected' : ''}>${cap(s)}</option>`).join('')}</select>
+    return heading('Catatan harian', 'Jurnal kegiatan', 'Catatan dan persetujuan kegiatan.', own() ? btn('＋ Tulis jurnal', 'newj') : '') + `<section class="card">${filters(false)}<div class="filter spaced"><label for="journalFilter">Persetujuan</label><select id="journalFilter"><option value="">Semua</option>${['menunggu', 'disetujui', 'perbaikan'].map(s => `<option value="${s}" ${journalFilter === s ? 'selected' : ''}>${cap(s)}</option>`).join('')}</select>
       </div>
       </section>` + journalList(rs);
 }
 function report() {
     let rs = filtered(), js = matchingJournals(), c = counts(rs);
-    return heading('Dokumentasi', 'Rekap bulanan', 'Rekap presensi dan jurnal berdasarkan pilihan bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('Excel .xlsx', 'xlsx', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter angkatan dan siswa berlaku untuk presensi dan jurnal; status hanya untuk presensi.</p>
+    return heading('Dokumentasi', 'Rekap bulanan', 'Presensi dan jurnal per bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('Excel .xlsx', 'xlsx', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter angkatan dan siswa berlaku untuk presensi dan jurnal; status hanya untuk presensi.</p>
       </section>
       <p class="print-only">${store.mode === 'demo' ? 'SIMULASI — ' : !data.synced ? 'BELUM DIKONFIRMASI SERVER — ' : ''}Periode ${month} · ${esc(studentFilter ? nameOf(studentFilter) : own() ? me.nama : 'Semua siswa')} · ${fmtDate(day())}${cohortFilter ? ' · Angkatan ' + esc(cohortFilter) : ''}</p>
       <div class="report-summary">${statuses.map(s => `<div class="card">${pill(s)}<strong>${c[s]}</strong>
@@ -361,7 +361,7 @@ function users() {
           <div>${pill(u.dihapus ? 'dihapus' : u.aktif ? 'aktif' : 'nonaktif')}</div>
           <div class="actions">${u.role === 'admin' || u.id === me.id ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? btn('Pulihkan profil', 'restoreu:' + esc(u.id), 'secondary small') : btn('Edit profil', 'editu:' + esc(u.id), 'secondary small') + btn('Hapus', 'archiveu:' + esc(u.id), 'danger small')}</div>
         </article>`;
-    return heading('Administrasi / 01', 'Direktori akun', 'Daftarkan UID dari Firebase dan kelola profil pengguna.', btn('＋ Daftar profil', 'newu')) +
+    return heading('Administrasi / 01', 'Direktori akun', 'Daftar dan kelola profil UID.', btn('＋ Daftar profil', 'newu')) +
         `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Buat email dan kata sandi di Firebase Authentication, lalu salin UID ke formulir Daftar profil.</p><p class="note">Hapus memindahkan profil ke arsip dan mencabut akses CerePresence. Akun Firebase Authentication dan riwayat PKL tetap ada. Pulihkan profil atau daftarkan UID yang sama untuk mengaktifkan kembali.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
         `<div class="directory-intro"><strong>${active}</strong><span>akun aktif<br><small>${registered.length} profil terdaftar · ${archived.length} dihapus</small></span></div>
         <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, email, peran, perusahaan"></label></section>
@@ -372,7 +372,7 @@ function filterAccounts() {
     for (const row of root.querySelectorAll('[data-account-search]')) row.hidden = !row.dataset.accountSearch.includes(accountSearch.toLowerCase());
 }
 function appearance() {
-    return heading('Preferensi akun', 'Edit tampilan', 'Ubah warna dan mode untuk akunmu sendiri.') + templateMarkup('theme-template');
+    return heading('Preferensi akun', 'Edit tampilan', 'Warna dan mode akunmu.') + templateMarkup('theme-template');
 }
 function instructorHome() {
     return heading('Perusahaan / Ruang instruktur', 'Bimbing dengan arah.', 'Pantau hanya siswa yang ditugaskan kepadamu.', btn('Muat ulang', 'reloadWorkspace', 'secondary')) +
@@ -385,7 +385,7 @@ function mentoring() {
     const pupils = data.users;
     const rows = instructor ? pupils.map(u => evaluationCard(data.mentoring.find(n => n.uid === u.id), u.nama, btn('Isi / ubah', 'evaluate:' + esc(u.id), 'secondary small'))) :
         data.mentoring.map(note => evaluationCard(note, nameOf(note.uid)));
-    return heading('Ruang perusahaan', 'Pembinaan PKL', instructor ? 'Target tugas, evaluasi kompetensi, dan umpan balik per bulan.' : 'Catatan dan penilaian dari instruktur perusahaan.', instructor ? btn('Muat ulang', 'reloadWorkspace', 'secondary') : '') +
+    return heading('Ruang perusahaan', 'Pembinaan PKL', instructor ? 'Target dan evaluasi bulanan.' : 'Catatan dan nilai instruktur.', instructor ? btn('Muat ulang', 'reloadWorkspace', 'secondary') : '') +
         `<section class="card"><label for="month">Periode</label><input id="month" type="month" value="${esc(month)}"></section>` +
         (rows.join('') || empty(instructor ? 'Belum ada siswa binaan.' : 'Belum ada evaluasi untuk periode ini.'));
 }
@@ -403,7 +403,7 @@ function settings() {
     if (me.role !== 'admin')
         return '';
     const c = data.settings || defaults;
-    return heading('Administrasi', 'Pengaturan PKL', 'Konfigurasi waktu dan periode aktif. Seluruh waktu memakai WIB.') + `<section class="card">
+    return heading('Administrasi', 'Pengaturan PKL', 'Jadwal dan periode PKL · WIB.') + `<section class="card">
       <form id="settings-form" class="form">
       <h2>Jadwal & periode</h2>
       <div class="form-grid">${field('jamMasuk', 'Jam masuk', c.jamMasuk, 'time', 'required')}${field('batasTerlambat', 'Batas terlambat', c.batasTerlambat, 'time', 'required')}${field('jamPulang', 'Jam pulang', c.jamPulang, 'time', 'required')}${field('mulai', 'Mulai PKL', c.mulai, 'date', 'required')}${field('selesai', 'Selesai PKL', c.selesai, 'date', 'required')}</div><label>Hari kerja</label>
@@ -411,10 +411,11 @@ function settings() {
       </form>
       </section>`;
 }
-function dialog(title, body) {
-    modal.innerHTML = `<h2 id="dialog-title">${title}</h2>${body}<div class="actions spaced">${btn('Tutup', 'close', 'secondary')}</div>`;
+function dialog(title, body, closeLabel = 'Tutup') {
+    modal.innerHTML = `<h2 id="dialog-title">${title}</h2>${body}<div class="actions spaced">${btn(closeLabel, 'close', 'secondary')}</div>`;
     prepareForms(modal);
     modal.showModal();
+    if (closeLabel === 'Batal') modal.querySelector('[data-act=close]')?.focus();
 }
 function journalDialog(j) {
     let dates = sorted(data.attendance.filter(a => a.uid === me.id && ['hadir', 'terlambat'].includes(a.status) && !data.journals.some(x => x.tanggal === a.tanggal && x.id !== j?.id)));
@@ -580,10 +581,15 @@ document.addEventListener('click', async (e) => {
     if(act.startsWith('x-') && me) return productivity.click(act,[id,...rest],menus());
     if (act === 'login')
         return run(async () => enter(await store.login(id)));
-    if (act === 'logout')
+    if (act === 'logout') {
+        if (!me || modal.open) return;
+        return dialog('Yakin mau keluar?', '<p>Keluar dari akun di perangkat ini?</p><div class="actions spaced">' + btn('Ya, keluar', 'confirm-logout', 'danger') + '</div>', 'Batal');
+    }
+    if (act === 'confirm-logout')
         return run(async () => {
-            unsub?.(); stopExtra?.(); productivity.reset();
             await store.logout();
+            unsub?.(); stopExtra?.(); productivity.reset();
+            if (modal.open) modal.close();
             clearTimeout(toastTimer);
             $("#toast").className = "";
             $("#toast").textContent = "";
@@ -694,7 +700,7 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     let f = new FormData(form), get = k => String(f.get(k) || '').trim();
     if (formId === 'login-form')
-        return run(async () => { const u = await store.login(get('email'), String(f.get('password'))); form.reset(); await enter(u); });
+        return run(async () => { const u = await store.login(get('email'), String(f.get('password')), f.has('remember')); form.reset(); await enter(u); });
     if (!me)
         return;
     run(async () => {
@@ -752,7 +758,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=4.0.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=4.1.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)

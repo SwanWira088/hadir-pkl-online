@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=4.0.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.0.0';
-import { day, hm, monthRange, idFor } from './core.js?v=4.0.0';
+import { firebaseExpansion } from './expansion-store.js?v=4.1.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.1.0';
+import { day, hm, monthRange, idFor } from './core.js?v=4.1.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -151,23 +151,30 @@ export async function firebaseStore(config) {
         return {activityId:log.id,activityAt:time};
     }
     const expansion = firebaseExpansion(f, db, () => user);
+    let explicitLogout = false;
+    b.onAuthStateChanged(auth, next => {
+        if (!explicitLogout && user && next?.uid !== user.id) {
+            expansion.stop(); clear(); user = null; location.reload();
+        }
+    });
     return { expansion, mode: 'firebase', get user() {
             return user;
         }, async restore() {
             await auth.authStateReady();
             user = await profile(auth.currentUser);
             return user;
-        }, async login(email, password) {
+        }, async login(email, password, remember = true) {
             online();
-            await b.setPersistence(auth, b.browserSessionPersistence);
+            await b.setPersistence(auth, remember ? b.browserLocalPersistence : b.browserSessionPersistence);
             let x = await b.signInWithEmailAndPassword(auth, email, password);
             user = await profile(x.user);
             return user;
         }, async logout() {
-            expansion.stop();
-            clear();
-            await b.signOut(auth);
-            user = null;
+            explicitLogout = true;
+            try {
+                await b.signOut(auth);
+                expansion.stop(); clear(); user = null;
+            } finally { explicitLogout = false; }
         }, async reset(email) {
             await b.sendPasswordResetEmail(auth, email);
         }, watch(fn, month, err) {
