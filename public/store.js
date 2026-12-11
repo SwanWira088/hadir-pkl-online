@@ -1,6 +1,6 @@
-import { demoExpansion } from './expansion-store.js?v=4.2.0';
-import { validateProfile, validateEvaluation } from './profile.js?v=4.2.0';
-import { day, shiftDay, defaults, idFor, statusAt, isWorkDate } from './core.js?v=4.2.0';
+import { demoExpansion } from './expansion-store.js?v=5.0.0';
+import { validateProfile, validateEvaluation } from './profile.js?v=5.0.0';
+import { day, shiftDay, defaults, idFor, statusAt, isWorkDate, scheduleFor, attendancePhase, isAcceptedAttendance, validConfig } from './core.js?v=5.0.0';
 const KEY = 'cerepresence-demo-v3';
 function seed() {
     const users = [{ id: 's1', nama: 'Wira (Demo)', email: 'siswa@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 's2', nama: 'Siswa Contoh', email: 'siswa2@demo.test', role: 'siswa', kelas: 'XI RPL', tempatPKL: 'Studio Teknologi', angkatan: '2026', aktif: true }, { id: 'p1', nama: 'Pembimbing Demo', email: 'pembimbing@demo.test', role: 'pembimbing', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }, { id: 'a1', nama: 'Admin Demo', email: 'admin@demo.test', role: 'admin', kelas: '', tempatPKL: '', angkatan: '2026', aktif: true }];
@@ -43,7 +43,14 @@ export function demoStore() {
         }
     });
     const expansion = demoExpansion(() => user, () => data);
-    return { expansion, mode: 'demo', async feedbackSend(category,message) {
+    return { expansion, mode: 'demo',
+        async supportRead(){return data.loginSupport||null;},
+        async supportSave(email){if(user?.role!=='admin')throw Error('Tidak diizinkan');data.loginSupport={email};save();},
+        async personalRead(uid){if(user.role!=='admin'&&uid!==user.id)throw Error('Tidak diizinkan');return data.personalProfiles?.[uid]||null;},
+        async personalSave(v){data.personalProfiles||={};data.personalProfiles[user.id]=v;save();},
+        async heartbeat(){data.presence||={};data.presence[user.id]=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(data));}catch{}},
+        presenceWatch(fn){const tick=()=>{if(user)fn(user.role==='admin'?data.presence||{}:{[user.id]:data.presence?.[user.id]});};tick();const timer=setInterval(tick,1500);return()=>clearInterval(timer);},
+        async hideUser(id){const u=data.users.find(x=>x.id===id);if(user.role!=='admin'||!u?.dihapus||u.aktif||u.role==='admin')throw Error('Tidak diizinkan');u.permanentlyHidden=true;save();}, async feedbackSend(category,message) {
             if (!user || !['siswa','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
             if (!['web','akun','lainnya'].includes(category) || typeof message !== 'string' || message.trim().length < 5 || message.length > 1000) throw Error('Isi masukan 5–1000 karakter.');
             const date=day(), id=idFor(user.id,date);
@@ -51,7 +58,11 @@ export function demoStore() {
             if (data.feedback.some(r=>r.id===id)) throw Error('Kamu sudah mengirim masukan hari ini.');
             data.feedback.push({id,uid:user.id,date,category,message:message.trim(),createdAt:new Date().toISOString()});
             save();
-        }, async feedbackList() {
+        }, async feedbackOwn(date=day()){return (data.feedback||[]).find(r=>r.uid===user.id&&r.date===date)||null;},
+        async feedbackReply(id,reply){if(user.role!=='admin'||!reply||reply.length>2000)throw Error('Tidak diizinkan');const r=data.feedback?.find(x=>x.id===id);if(!r)throw Error('Tidak ditemukan');Object.assign(r,{reply,repliedAt:new Date().toISOString(),repliedBy:user.id});save();},
+        async feedbackPage(cursor){if(user.role!=='admin')throw Error('Tidak diizinkan');const start=cursor||0,all=[...(data.feedback||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));return {rows:all.slice(start,start+50),cursor:start+50<all.length?start+50:null};},
+        async adminPhotos(id,value){if(user.role!=='admin')throw Error('Tidak diizinkan');const row=data.journals.find(j=>j.id===id);if(!row)throw Error('Jurnal tidak ditemukan');Object.assign(row,value);save();},
+        async feedbackList() {
             if (user?.role !== 'admin') throw Error('Tidak diizinkan.');
             return [...(data.feedback||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,50);
         }, get user() {
@@ -79,23 +90,30 @@ export function demoStore() {
         }, async attend(status, keterangan = '') {
             if (status !== 'checkin') throw Error('Gunakan pengajuan izin.');
             let tanggal = day(), id = idFor(user.id, tanggal);
-            if (user.role !== 'siswa' || !isWorkDate(tanggal, data.settings))
-                throw Error('Di luar periode/hari kerja');
+            const phase=attendancePhase(scheduleFor(data.settings,user));
+            if (user.role !== 'siswa' || !['open','late'].includes(phase)) throw Error('Check-in tidak tersedia.');
+            if(phase==='late'&&(!keterangan.trim()||keterangan.length>500))throw Error('Isi alasan terlambat.');
             if (data.attendance.some(a => a.id === id))
                 throw Error('Presensi hari ini sudah ada');
-            data.attendance.push({ id, uid: user.id, tanggal, angkatan: user.angkatan, checkIn: status === 'checkin' ? new Date().toISOString() : null, checkOut: null, status: status === 'checkin' ? statusAt(new Date(), data.settings.batasTerlambat) : status, keterangan });
+            data.attendance.push({ id, uid: user.id, tanggal, angkatan: user.angkatan, checkIn: status === 'checkin' ? new Date().toISOString() : null, checkOut: null, status: phase==='late'?'terlambat':'hadir', keterangan:phase==='late'?keterangan.trim():'', ...(phase==='late'?{lateReview:'pending'}:{}) });
             save();
+        }, async reviewLate(id, approved, note='') {
+            const r=data.attendance.find(a=>a.id===id), p=data.users.find(u=>u.id===r?.uid);
+            if(!r||r.lateReview!=='pending'||!(['admin','pembimbing'].includes(user.role)||user.role==='instruktur'&&p?.instrukturUid===user.id&&p.aktif&&!p.dihapus))throw Error('Tidak diizinkan.');
+            note=note.trim();if(note.length>500||(!approved&&!note))throw Error('Isi catatan penolakan.');
+            Object.assign(r,{status:approved?'terlambat':'alfa',lateReview:approved?'approved':'rejected',lateReviewNote:note,lateReviewedBy:user.id,lateReviewedAt:new Date().toISOString()});save();
         }, async checkout() {
             let r = data.attendance.find(a => a.id === idFor(user.id, day()));
-            if (!r?.checkIn || r.checkOut)
+            if (!r?.checkIn || r.checkOut || !['hadir','terlambat'].includes(r.status))
                 throw Error('Check-out tidak tersedia');
             r.checkOut = new Date().toISOString();
             save();
         }, async journal(v) {
             let id = idFor(user.id, v.tanggal), old = data.journals.find(j => j.id === id);
+            if(v.tanggal!==day()&&(v.fotoBukti!==(old?.fotoBukti||'')||JSON.stringify(v.fotoTambahan||[])!==JSON.stringify(old?.fotoTambahan||[])))throw Error('Foto terkunci');
             if (old?.statusPersetujuan === 'disetujui')
                 throw Error('Jurnal terkunci');
-            if (!data.attendance.some(a => a.id === id && ['hadir', 'terlambat'].includes(a.status)))
+            if (!data.attendance.some(a => a.id === id && isAcceptedAttendance(a)))
                 throw Error('Butuh presensi hadir');
             let row = { ...v, id, uid: user.id, angkatan: user.angkatan, statusPersetujuan: 'menunggu', catatanPembimbing: '' };
             data.journals = data.journals.filter(j => j.id !== id).concat(row);
@@ -115,7 +133,7 @@ export function demoStore() {
             const old = data.users.find(u => u.id === id);
             const restoring = old?.dihapus === true;
             if (editing ? (!old || restoring) : (old && !restoring)) throw Error(editing ? 'Profil tidak ditemukan atau sudah dihapus' : 'UID sudah terdaftar');
-            if (old?.role === 'admin' || (old && old.role !== profile.role)) throw Error('Profil dilindungi');
+            if (old?.permanentlyHidden || old?.role === 'admin' || (old && old.role !== profile.role)) throw Error('Profil dilindungi');
             if (restoring && !profile.aktif) throw Error('Centang Akun aktif untuk memulihkan profil.');
             if (profile.instrukturUid && !data.users.some(i => i.id === profile.instrukturUid && i.role === 'instruktur' && i.aktif && !i.dihapus)) throw Error('Instruktur tidak aktif');
             data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, ...(restoring ? { dihapus: false } : {}), id });
@@ -146,16 +164,15 @@ export function demoStore() {
                 throw Error('Tidak diizinkan');
             data.settings = v;
             save();
-        }, async alfa(uid, tanggal) {
-            if (user.role !== 'admin' || tanggal >= day() || !isWorkDate(tanggal, data.settings))
-                throw Error('Tanggal tidak valid');
-            let id = idFor(uid, tanggal);
-            if (data.attendance.some(a => a.id === id))
-                throw Error('Presensi sudah ada');
-            let u = data.users.find(x => x.id === uid && x.role === 'siswa');
-            if (!u)
-                throw Error('Siswa tidak ditemukan');
-            data.attendance.push({ id, uid, tanggal, angkatan: u.angkatan, checkIn: null, checkOut: null, status: 'alfa', keterangan: 'Dicatat admin' });
+        }, async companySchedule(name,value) {
+            if(user.role!=='admin'||!name||!validConfig(value)||value.batasTerlambat>=value.jamPulang)throw Error('Jadwal tidak valid.');
+            data.settings={...data.settings,jadwalPerusahaan:{...data.settings.jadwalPerusahaan,[name]:value}};save();
+        }, async alfa(uid, tanggal, automatic=false) {
+            if (user.role !== 'admin' && !(automatic&&user.role==='siswa'&&uid===user.id))throw Error('Tidak diizinkan.');
+            let id=idFor(uid,tanggal), u=data.users.find(x=>x.id===uid&&x.role==='siswa'&&x.aktif&&!x.dihapus), cfg=scheduleFor(data.settings,u);
+            if (!u||!cfg||!isWorkDate(tanggal,cfg)||(automatic?(tanggal!==day()||attendancePhase(cfg)!=='closed'):tanggal>=day())) {if(automatic)return;throw Error('Tanggal tidak valid');}
+            if(data.attendance.some(a=>a.id===id)||expansion.hasPendingLeave?.(id)){if(automatic)return;throw Error('Presensi atau pengajuan sudah ada');}
+            data.attendance.push({id,uid,tanggal,angkatan:u.angkatan,checkIn:null,checkOut:null,status:'alfa',keterangan:automatic?'Alfa otomatis':'Dicatat admin'});
             save();
         } };
 }

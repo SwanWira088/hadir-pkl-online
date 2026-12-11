@@ -171,3 +171,115 @@ test('V4.2 feedback is private, daily, immutable and admin-readable',async()=>{
  await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'users','feedbackInactive'),{...profile('siswa'),aktif:false});});
  const inactive=db('feedbackInactive');await assertFails(setDoc(doc(inactive,'feedback',key('feedbackInactive')),row('feedbackInactive')));
 });
+
+// These cases use the emulator's actual server minute. Skip only at the midnight edge.
+test('V4.3 per-company time, late review and automatic alfa permissions',async(t)=>{
+ const now=hm(),minute=Number(now.slice(0,2))*60+Number(now.slice(3));
+ if(minute<3||minute>1436){t.skip('Jendela uji terlalu dekat tengah malam WIB');return;}
+ const format=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const a=db('a1'),cfgRef=doc(a,'settings','config'),base=(await getDoc(cfgRef)).data();
+ const late={...base,jamMasuk:'00:00',batasTerlambat:format(minute-2),jamPulang:format(Math.min(1439,minute+3))};
+ const open={...base,jamMasuk:'00:00',batasTerlambat:format(minute+2),jamPulang:format(Math.min(1439,minute+3))};
+ const closed={...base,jamMasuk:'00:00',batasTerlambat:format(minute-3),jamPulang:format(minute-1)};
+ const users=[['late43','Late43'],['lateReject43','Late43'],['open43','Open43'],['closed43','Closed43'],['missing43','Missing43']];
+ await env.withSecurityRulesDisabled(async ctx=>{const d=ctx.firestore();for(const [uid,company] of users)await setDoc(doc(d,'users',uid),v4profile('siswa',{tempatPKL:company,instrukturUid:'v4i'}));});
+ await assertSucceeds(setDoc(cfgRef,{...base,jadwalPerusahaan:{Late43:late,Open43:open,Closed43:closed}}));
+ await assertFails(updateDoc(doc(db('late43'),'settings','config'),{jadwalPerusahaan:{}}));
+ const row=(uid,ctx)=>doc(db(ctx||uid),'attendance',idFor(uid,today));
+ const pending=uid=>({...att(uid),status:'terlambat',keterangan:'Transportasi',lateReview:'pending'});
+ const alpha=uid=>({...att(uid),checkIn:null,status:'alfa',keterangan:'Alfa otomatis'});
+ const decision=(who,yes)=>({status:yes?'terlambat':'alfa',lateReview:yes?'approved':'rejected',lateReviewedBy:who,lateReviewedAt:serverTimestamp(),lateReviewNote:yes?'':'Alasan tidak diterima'});
+ await assertFails(setDoc(row('late43'),att('late43')));
+ await assertFails(setDoc(row('late43'),{...pending('late43'),keterangan:''}));
+ await assertFails(setDoc(row('late43'),{...pending('late43'),lateReview:'approved'}));
+ await assertSucceeds(setDoc(row('late43'),pending('late43')));
+ await assertFails(updateDoc(row('late43'),decision('late43',true)));
+ await assertFails(updateDoc(row('late43','v4other'),decision('v4other',true)));
+ await assertSucceeds(updateDoc(row('late43','v4i'),decision('v4i',true)));
+ await assertFails(updateDoc(row('late43','a1'),decision('a1',false)));
+ await assertSucceeds(setDoc(row('lateReject43'),pending('lateReject43')));
+ await assertSucceeds(updateDoc(row('lateReject43','p1'),decision('p1',false)));
+ await assertFails(updateDoc(row('lateReject43'),{checkOut:serverTimestamp()}));
+ await assertFails(setDoc(row('open43'),alpha('open43')));
+ await assertSucceeds(setDoc(row('open43'),att('open43')));
+ await assertFails(setDoc(row('closed43'),pending('closed43')));
+ await assertFails(setDoc(row('closed43','late43'),alpha('closed43')));
+ await assertSucceeds(setDoc(row('closed43'),alpha('closed43')));
+ await assertFails(setDoc(row('missing43'),att('missing43')));
+ // A valid later leave review can replace only the automatic absence, never an actual check-in.
+ const uid='closed43',id=idFor(uid,today),v={uid,date:today,kind:'sakit',reason:'Sakit',state:'pending',reviewNote:''};
+ await assertSucceeds(commitAudited(db(uid),'leaveRequests',id,v,'ev43-leave','closed43'));
+ const p=db('p1'),b=writeBatch(p);b.set(doc(p,'attendance',id),{...alpha(uid),status:'sakit',keterangan:'Sakit disetujui'});audited(b,p,'leaveRequests',id,{...v,state:'approved'},'ev43-approve','p1');await assertSucceeds(b.commit());
+});
+
+// V5 additions: test privacy, editing scope, irreversible hiding, photo lock, and support contact.
+test('V5 personal profile, presence, and public support contact are scoped',async()=>{
+ const a=db('a1'),s=db('s1'),other=db('s2'),anon=env.unauthenticatedContext().firestore();
+ const pp={nickname:'Nama',bio:'Bio',avatar:''};
+ await assertSucceeds(setDoc(doc(s,'personalProfiles','s1'),pp));
+ await assertSucceeds(getDoc(doc(a,'personalProfiles','s1')));
+ await assertFails(getDoc(doc(other,'personalProfiles','s1')));
+ await assertFails(setDoc(doc(s,'personalProfiles','s2'),pp));
+ await assertFails(setDoc(doc(s,'personalProfiles','s1'),{...pp,role:'admin'}));
+ await assertFails(setDoc(doc(s,'personalProfiles','s1'),{...pp,avatar:'https://invalid.example/photo.jpg'}));
+ await assertSucceeds(setDoc(doc(s,'presence','s1'),{lastSeen:serverTimestamp()}));
+ await assertFails(setDoc(doc(s,'presence','s1'),{lastSeen:serverTimestamp()}));
+ await assertFails(setDoc(doc(s,'presence','s2'),{lastSeen:serverTimestamp()}));
+ await assertFails(getDoc(doc(other,'presence','s1')));
+ await assertSucceeds(getDocs(collection(a,'presence')));
+ await assertSucceeds(setDoc(doc(a,'publicConfig','loginSupport'),{email:'support@example.test'}));
+ await assertSucceeds(getDoc(doc(anon,'publicConfig','loginSupport')));
+ await assertFails(setDoc(doc(anon,'publicConfig','loginSupport'),{email:'x@example.test'}));
+ await assertFails(setDoc(doc(s,'publicConfig','loginSupport'),{email:'x@example.test'}));
+ await assertFails(setDoc(doc(a,'publicConfig','loginSupport'),{email:'support@example.test',password:'secret'}));
+});
+test('V5 permanently hidden archive cannot be restored from web',async()=>{
+ const a=db('a1'),id='v5Archived',old={...v4profile('siswa'),aktif:false,dihapus:true,archivedAt:new Date(0)};
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'users',id),old));
+ await assertFails(updateDoc(doc(db('s1'),'users',id),{permanentlyHidden:true}));
+ await assertSucceeds(updateDoc(doc(a,'users',id),{permanentlyHidden:true}));
+ await assertFails(updateDoc(doc(a,'users',id),{permanentlyHidden:false}));
+ await assertFails(updateDoc(doc(a,'users',id),{aktif:true,dihapus:false}));
+ await assertFails(updateDoc(doc(a,'users','a1'),{permanentlyHidden:true}));
+});
+test('V5 journal photo edits lock after WIB day and admin photo edits cannot alter text',async()=>{
+ const a=db('a1'),s=db('s1'),p=db('p1'),d=new Date(Date.now()-86400000+7*3600000).toISOString().slice(0,10),id=idFor('s1',d),pic='data:image/jpeg;base64,AAAA';
+ const j={uid:'s1',tanggal:d,angkatan:'2026',judul:'Foto lama',uraian:'Kegiatan',fotoBukti:pic,fotoTambahan:[pic],statusPersetujuan:'menunggu',catatanPembimbing:'',updatedAt:new Date(0)};
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();await setDoc(doc(x,'journals',id),j);await setDoc(doc(x,'attendance',id),{...att('s1'),tanggal:d});});
+ await assertFails(setDoc(doc(s,'journals',id),{...j,fotoTambahan:[],updatedAt:serverTimestamp()}));
+ await assertSucceeds(setDoc(doc(s,'journals',id),{...j,uraian:'Revisi teks',updatedAt:serverTimestamp()}));
+ await assertFails(updateDoc(doc(p,'journals',id),{fotoTambahan:[]}));
+ await assertFails(updateDoc(doc(a,'journals',id),{fotoTambahan:[],uraian:'Diubah'}));
+ await assertFails(updateDoc(doc(a,'journals',id),{fotoTambahan:[pic,pic,pic,pic]}));
+ await assertSucceeds(updateDoc(doc(a,'journals',id),{fotoBukti:'',fotoTambahan:[]}));
+ const tid=idFor('s2',today),tj={...j,uid:'s2',tanggal:today,fotoBukti:pic,fotoTambahan:[pic,pic,pic],updatedAt:serverTimestamp()};
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();await deleteDoc(doc(x,'journals',tid));await setDoc(doc(x,'attendance',tid),att('s2'));});
+ await assertSucceeds(setDoc(doc(db('s2'),'journals',tid),tj));
+ await assertSucceeds(setDoc(doc(db('s2'),'journals',tid),{...tj,fotoTambahan:[],updatedAt:serverTimestamp()}));
+});
+test('V5 task editing and deletion restricted to administrator and assigned instructor',async()=>{
+ const a=db('a1'),i=db('v5Instructor'),other=db('v5Other'),s=db('v5Student'),uid='v5Student';
+ await env.withSecurityRulesDisabled(async ctx=>{const x=ctx.firestore();for(const id of ['v5Instructor','v5Other'])await setDoc(doc(x,'users',id),v4profile('instruktur'));await setDoc(doc(x,'users',uid),v4profile('siswa',{instrukturUid:'v5Instructor'}));});
+ const v={uid,title:'Judul',description:'Pekerjaan',due:today,state:'todo',creator:'v5Instructor',feedback:''};
+ await assertSucceeds(commitAudited(i,'tasks','v5Task',v,'v5Task1','v5Instructor'));
+ await assertFails(commitAudited(s,'tasks','v5Task',{...v,title:'Ubah'},'v5BadEdit','v5Student'));
+ await assertSucceeds(commitAudited(i,'tasks','v5Task',{...v,title:'Judul baru'},'v5Task2','v5Instructor'));
+ await assertFails(deleteDoc(doc(other,'tasks','v5Task')));
+ await assertFails(deleteDoc(doc(s,'tasks','v5Task')));
+ await assertFails(deleteDoc(doc(db('p1'),'tasks','v5Task')));
+ await assertSucceeds(deleteDoc(doc(i,'tasks','v5Task')));
+ for(const [n,state] of ['doing','review','done'].entries()){
+  const id='v5TaskState'+n;await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'tasks',id),{...v,state,actor:'v5Instructor',eventId:'seed'+n,updatedAt:new Date(0)}));
+  await assertSucceeds(deleteDoc(doc(i,'tasks',id)));
+ }
+});
+test('V5 only admin can respond to feedback, owner can read response',async()=>{
+ const a=db('a1'),s=db('s1'),id=idFor('s1',today),row={uid:'s1',date:today,category:'web',message:'Bantuan',createdAt:new Date(0)};
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'feedback',id),row));
+ const reply={reply:'Sudah ditangani',repliedAt:serverTimestamp(),repliedBy:'a1'};
+ await assertFails(updateDoc(doc(s,'feedback',id),reply));
+ await assertFails(updateDoc(doc(a,'feedback',id),{...reply,message:'Mengubah keluhan'}));
+ await assertSucceeds(updateDoc(doc(a,'feedback',id),reply));
+ await assertSucceeds(getDoc(doc(s,'feedback',id)));
+ await assertFails(getDoc(doc(db('s2'),'feedback',id)));
+});

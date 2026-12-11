@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=4.2.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=4.2.0';
-import { day, hm, monthRange, idFor } from './core.js?v=4.2.0';
+import { firebaseExpansion } from './expansion-store.js?v=5.0.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=5.0.0';
+import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, isWorkDate, validConfig, defaults } from './core.js?v=5.0.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -157,7 +157,14 @@ export async function firebaseStore(config) {
             expansion.stop(); clear(); user = null; location.reload();
         }
     });
-    return { expansion, mode: 'firebase', async feedbackSend(category,message) {
+    return { expansion, mode: 'firebase',
+        async supportRead(){const r=await f.getDocFromServer(ref('publicConfig','loginSupport'));return r.exists()?r.data():null;},
+        async supportSave(email){online();if(user?.role!=='admin')throw Error('Tidak diizinkan');await f.setDoc(ref('publicConfig','loginSupport'),{email});},
+        async personalRead(uid){const r=await f.getDocFromServer(ref('personalProfiles',uid));return r.exists()?r.data():null;},
+        async personalSave(value){online();await f.setDoc(ref('personalProfiles',user.id),value);},
+        async heartbeat(){online();await f.setDoc(ref('presence',user.id),{lastSeen:stamp()});},
+        presenceWatch(fn,err){const uid=user.id,isAdmin=user.role==='admin',target=isAdmin?f.collection(db,'presence'):ref('presence',uid);return f.onSnapshot(target,{includeMetadataChanges:true},s=>{if(user?.id!==uid||s.metadata.fromCache||s.metadata.hasPendingWrites)return;fn(isAdmin?Object.fromEntries(s.docs.map(d=>[d.id,d.data().lastSeen])):{[s.id]:s.data()?.lastSeen});},err);},
+        async hideUser(id){online();if(user.role!=='admin')throw Error('Khusus admin.');await f.updateDoc(ref('users',id),{permanentlyHidden:true});}, async feedbackSend(category,message) {
             online();
             if (!user || !['siswa','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
             if (!['web','akun','lainnya'].includes(category) || typeof message !== 'string' || message.trim().length < 5 || message.length > 1000) throw Error('Isi masukan 5–1000 karakter.');
@@ -166,7 +173,11 @@ export async function firebaseStore(config) {
                 if ((await tx.get(target)).exists()) throw Error('Kamu sudah mengirim masukan hari ini.');
                 tx.set(target,{uid:user.id,date,category,message:message.trim(),createdAt:f.serverTimestamp()});
             });
-        }, async feedbackList() {
+        }, async feedbackOwn(date=day()){const r=await f.getDocFromServer(ref('feedback',idFor(user.id,date)));return r.exists()?{id:r.id,...r.data()}:null;},
+        async feedbackReply(id,reply){online();if(user.role!=='admin'||!reply||reply.length>2000)throw Error('Jawaban tidak valid.');await f.updateDoc(ref('feedback',id),{reply,repliedAt:stamp(),repliedBy:user.id});},
+        async feedbackPage(cursor){online();if(user.role!=='admin')throw Error('Tidak diizinkan');const constraints=[f.orderBy('createdAt','desc')];if(cursor)constraints.push(f.startAfter(cursor));constraints.push(f.limit(50));const snap=await f.getDocsFromServer(f.query(f.collection(db,'feedback'),...constraints));return {rows:snap.docs.map(d=>({id:d.id,...d.data()})),cursor:snap.size===50?snap.docs.at(-1):null};},
+        async adminPhotos(id,value){online();if(user.role!=='admin')throw Error('Khusus admin');await f.updateDoc(ref('journals',id),value);},
+        async feedbackList() {
             online();
             if (user?.role !== 'admin') throw Error('Tidak diizinkan.');
             const rows=await f.getDocsFromServer(f.query(f.collection(db,'feedback'),f.orderBy('createdAt','desc'),f.limit(50)));
@@ -200,20 +211,27 @@ export async function firebaseStore(config) {
             if (status !== 'checkin') throw Error('Gunakan pengajuan izin.');
             let tanggal = day(), id = idFor(user.id, tanggal);
             await f.runTransaction(db, async (tx) => {
-                let [r, c] = await Promise.all([tx.get(ref('attendance', id)), tx.get(ref('settings', 'config'))]);
+                let [r, c, p] = await Promise.all([tx.get(ref('attendance', id)), tx.get(ref('settings', 'config')), tx.get(ref('users',user.id))]);
                 if (r.exists())
                     throw Error('Presensi hari ini sudah ada');
-                if (!c.exists())
-                    throw Error('Admin belum mengatur jadwal');
-                let st = status === 'checkin' ? (hm() > c.data().batasTerlambat ? 'terlambat' : 'hadir') : status;
-                tx.set(ref('attendance', id), { uid: user.id, tanggal, angkatan: user.angkatan, status: st, checkIn: status === 'checkin' ? stamp() : null, checkOut: null, keterangan, createdAt: stamp() });
+                const cfg = scheduleFor(c.data(), p.data()), phase = attendancePhase(cfg);
+                if (!['open','late'].includes(phase)) throw Error('Check-in ditutup atau jadwal belum diatur.');
+                const reason = keterangan.trim();
+                if (phase === 'late' && (!reason || reason.length>500)) throw Error('Isi alasan terlambat (maks. 500 karakter).');
+                tx.set(ref('attendance', id), { uid: user.id, tanggal, angkatan: p.data().angkatan, status: phase==='late'?'terlambat':'hadir', checkIn: stamp(), checkOut: null, keterangan: phase==='late'?reason:'', createdAt: stamp(), ...(phase==='late'?{lateReview:'pending'}:{}) });
             });
+        }, async reviewLate(id, approved, note='') {
+            online();
+            if (!['admin','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
+            note=note.trim(); if(note.length>500 || (!approved&&!note)) throw Error('Isi catatan penolakan.');
+            await update('attendance',id,{status:approved?'terlambat':'alfa',lateReview:approved?'approved':'rejected',lateReviewNote:note,lateReviewedBy:user.id,lateReviewedAt:stamp()});
+            if(instructorRefresh) await instructorRefresh();
         }, async checkout() {
             online();
             let id = idFor(user.id, day());
             await f.runTransaction(db, async (tx) => {
                 let r = await tx.get(ref('attendance', id));
-                if (!r.exists() || !r.data().checkIn || r.data().checkOut)
+                if (!r.exists() || !['hadir','terlambat'].includes(r.data().status) || !r.data().checkIn || r.data().checkOut)
                     throw Error('Check-out tidak tersedia');
                 tx.update(ref('attendance', id), { checkOut: stamp() });
             });
@@ -236,6 +254,7 @@ export async function firebaseStore(config) {
             await f.runTransaction(db, async tx => {
                 const target = ref('users', id), old = await tx.get(target);
                 const restoring = old.exists() && old.data().dihapus === true;
+                if(old.exists()&&old.data().permanentlyHidden)throw Error('Profil sudah dihapus permanen.');
                 if (editing ? (!old.exists() || restoring) : (old.exists() && !restoring))
                     throw Error(editing ? 'Profil tidak ditemukan atau sudah dihapus.' : 'UID sudah terdaftar. Gunakan Edit profil.');
                 if (old.exists() && (old.data().role === 'admin' || old.data().role !== value.role))
@@ -276,14 +295,18 @@ export async function firebaseStore(config) {
         }, async settings(v) {
             online();
             await f.setDoc(ref('settings', 'config'), v);
-        }, async alfa(uid, tanggal) {
+        }, async companySchedule(name, value) {
+            online(); if(user.role!=='admin'||!name||!validConfig(value)||value.batasTerlambat>=value.jamPulang) throw Error('Jadwal perusahaan tidak valid.');
+            await f.runTransaction(db,async tx=>{const r=await tx.get(ref('settings','config'));const old=r.exists()?r.data():{...defaults}, schedules={...old.jadwalPerusahaan,[name]:value};tx.set(ref('settings','config'),{...old,jadwalPerusahaan:schedules});});
+        }, async alfa(uid, tanggal, automatic=false) {
             online();
             let id = idFor(uid, tanggal);
             await f.runTransaction(db, async (tx) => {
-                let [u, r] = await Promise.all([tx.get(ref('users', uid)), tx.get(ref('attendance', id))]);
-                if (r.exists() || !u.exists())
-                    throw Error('Data sudah ada atau siswa tidak ditemukan');
-                tx.set(ref('attendance', id), { uid, tanggal, angkatan: u.data().angkatan, status: 'alfa', checkIn: null, checkOut: null, keterangan: 'Dicatat admin', createdAt: stamp() });
+                let [u, r, c, l] = await Promise.all([tx.get(ref('users', uid)), tx.get(ref('attendance', id)), tx.get(ref('settings','config')),tx.get(ref('leaveRequests',id))]);
+                if(r.exists() || !u.exists() || u.data().role!=='siswa' || !u.data().aktif || u.data().dihapus || (l.exists() && l.data().state!=='rejected')) {if(automatic)return;throw Error('Presensi atau pengajuan sudah ada, atau siswa tidak aktif.');}
+                const cfg=scheduleFor(c.data(),u.data());
+                if(!cfg || !isWorkDate(tanggal,cfg) || (automatic ? tanggal!==day() || attendancePhase(cfg)!=='closed' : tanggal>=day())) {if(automatic)return;throw Error('Tanggal di luar jadwal perusahaan.');}
+                tx.set(ref('attendance', id), { uid, tanggal, angkatan: u.data().angkatan, status: 'alfa', checkIn: null, checkOut: null, keterangan: automatic?'Alfa otomatis':'Dicatat admin', createdAt: stamp() });
             });
         } };
 }

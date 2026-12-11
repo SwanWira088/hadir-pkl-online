@@ -21,9 +21,22 @@ service cloud.firestore {
   function pad(n){return n < 10 ? '0'+string(n) : string(n);}
   function today(){let t=localTime();return string(t.year())+'-'+pad(t.month())+'-'+pad(t.day());}
   function dateNum(d){return int(d.split('-').join(''));}
-  function mins(s){return int(s.split(':')[0])*60+int(s.split(':')[1]);}
-  function validDate(d){return d is string && d.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') && timestamp.date(int(d.split('-')[0]),int(d.split('-')[1]),int(d.split('-')[2])).day()==int(d.split('-')[2]);}
-  function workDate(d){return validDate(d) && dateNum(d)>=dateNum(cfg().mulai) && dateNum(d)<=dateNum(cfg().selesai) && ((int(timestamp.date(int(d.split('-')[0]),int(d.split('-')[1]),int(d.split('-')[2])).toMillis() / 86400000) + 4) % 7) in cfg().hariKerja;}
+  function mins(s){let p=s.split(':');return int(p[0])*60+int(p[1]);}
+  function dateStamp(d){let p=d.split('-');return timestamp.date(int(p[0]),int(p[1]),int(p[2]));}
+  function dateShape(d){return d is string && d.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');}
+  function validDate(d){return dateShape(d) && dateStamp(d).day()==int(d.split('-')[2]);}
+  function companyCfgFor(p,c){return c.keys().hasAny(['jadwalPerusahaan']) ? c.jadwalPerusahaan.get(p.get('tempatPKL',''), null) : c;}
+  function companyCfg(uid){return companyCfgFor(studentDoc(uid),cfg());}
+  function orderedTimes(c){let a=mins(c.jamMasuk);let b=mins(c.batasTerlambat);let e=mins(c.jamPulang);return a<=b && b<=e;}
+  function scheduleValid(c){return c is map && validTime(c.jamMasuk) && validTime(c.batasTerlambat) && validTime(c.jamPulang) && orderedTimes(c) && validDate(c.mulai) && validDate(c.selesai) && dateNum(c.mulai)<=dateNum(c.selesai) && c.hariKerja is list && c.hariKerja.size()>0 && c.hariKerja.size()<=7 && c.hariKerja.hasOnly([0,1,2,3,4,5,6]);}
+  function dayInSchedule(d,c){let t=dateStamp(d);let n=dateNum(d);return t.day()==int(d.split('-')[2]) && n>=dateNum(c.mulai) && n<=dateNum(c.selesai) && ((int(t.toMillis() / 86400000)+4)%7) in c.hariKerja;}
+  function workDateFor(d,c){return scheduleValid(c) && dateShape(d) && dayInSchedule(d,c);}
+  function workDate(d,uid){return workDateFor(d,companyCfg(uid));}
+  function minuteNow(){let t=localTime();return t.hours()*60+t.minutes();}
+  function autoAlfa(d){return d.status=='alfa' && d.checkIn==null && d.keterangan=='Alfa otomatis';}
+  function noPendingLeave(id){return !exists(/databases/$(database)/documents/leaveRequests/$(id)) || get(/databases/$(database)/documents/leaveRequests/$(id)).data.state=='rejected';}
+  function leaveCanReplace(id){return !exists(/databases/$(database)/documents/attendance/$(id)) || autoAlfa(get(/databases/$(database)/documents/attendance/$(id)).data);}
+
   function instructor(){return active() && me().role == 'instruktur';}
   function pupil(d){return d.role=='siswa' && d.aktif==true && d.instrukturUid==request.auth.uid;}
   function assigned(uid){return instructor() && pupil(get(/databases/$(database)/documents/users/$(uid)).data);}
@@ -64,34 +77,48 @@ service cloud.firestore {
          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aktif','dihapus','archivedAt','activityId','activityAt'])
          && request.resource.data.aktif==false && request.resource.data.dihapus==true
          && request.resource.data.archivedAt==request.time && profileAuditUpdate(request.resource.data,uid,'archived'))
-       || (resource.data.get('dihapus',false)==true
+       || (resource.data.get('dihapus',false)==true && resource.data.get('permanentlyHidden',false)==false
          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama','email','role','kelas','tempatPKL','angkatan','aktif','instrukturUid','dihapus','activityId','activityAt'])
          && request.resource.data.dihapus==false && request.resource.data.aktif==true
          && validProfile(request.resource.data,uid) && profileAuditUpdate(request.resource.data,uid,'restored'))
      );
+   allow update: if admin() && resource.data.get('dihapus',false)==true && resource.data.aktif==false && resource.data.role in ['siswa','pembimbing','instruktur'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['permanentlyHidden']) && request.resource.data.permanentlyHidden==true;
    allow delete: if false;
   }
-  function validAtt(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt']) && d.uid is string && id==d.uid+'_'+d.tanggal && workDate(d.tanggal) && d.angkatan is string && d.keterangan is string && d.keterangan.size()<=500 && d.createdAt==request.time && d.checkOut==null;}
-  function statusNow(){return localTime().hours()*60+localTime().minutes()>mins(cfg().batasTerlambat)?'terlambat':'hadir';}
+  // Validate the common shape once; dispatch by operation before reading profiles/schedules.
+  function validAtt(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt','lateReview']) && d.uid is string && d.tanggal is string && id==d.uid+'_'+d.tanggal && d.angkatan is string && bounded(d.keterangan,500) && d.createdAt==request.time && d.checkOut==null;}
+  function checkinTime(d,c){let n=minuteNow();return n<mins(c.jamPulang) && (n>mins(c.batasTerlambat) ? (d.status=='terlambat' && d.keterangan.size()>0 && d.get('lateReview','')=='pending') : (d.status=='hadir' && d.keterangan=='' && !d.keys().hasAny(['lateReview'])));}
+  function studentCheckin(d){let p=me();let c=companyCfgFor(p,cfg());return activeProfile(p) && p.role=='siswa' && d.angkatan==p.angkatan && workDateFor(d.tanggal,c) && checkinTime(d,c);}
+  function alfaTime(d,c,baseCfg){return d.tanggal==today() ? (baseCfg.keys().hasAny(['jadwalPerusahaan']) && minuteNow()>=mins(c.jamPulang) && d.keterangan=='Alfa otomatis') : (d.keterangan=='Dicatat admin' && dateNum(d.tanggal)<dateNum(today()) && admin());}
+  function alfaFor(d,id){let p=studentDoc(d.uid);let baseCfg=cfg();let c=companyCfgFor(p,baseCfg);return liveStudent(p) && d.angkatan==p.angkatan && workDateFor(d.tanggal,c) && alfaTime(d,c,baseCfg) && noPendingLeave(id);}
+  function markAlfa(d,id){return d.checkIn==null && !d.keys().hasAny(['lateReview']) && signed() && (admin() || (d.uid==request.auth.uid && student())) && alfaFor(d,id);}
+  function lateDecision(d){return resource.data.status=='terlambat' && resource.data.get('lateReview','')=='pending' && d.diff(resource.data).affectedKeys().hasOnly(['status','lateReview','lateReviewedBy','lateReviewedAt','lateReviewNote']) && (staff() || assigned(resource.data.uid)) && d.lateReviewedBy==request.auth.uid && d.lateReviewedAt==request.time && bounded(d.lateReviewNote,500) && ((d.lateReview=='approved' && d.status=='terlambat') || (d.lateReview=='rejected' && d.status=='alfa' && d.lateReviewNote.size()>0));}
+  function createAtt(d,id){return validAtt(d,id) && (d.status in ['hadir','terlambat'] ? (signed() && d.uid==request.auth.uid && d.tanggal==today() && d.checkIn==request.time && studentCheckin(d)) : (d.status=='alfa' ? markAlfa(d,id) : (d.status in ['izin','sakit'] && !d.keys().hasAny(['lateReview']) && leaveAttendance(d,id))));}
+  function checkoutAtt(d){return resource.data.status in ['hadir','terlambat'] && resource.data.checkIn is timestamp && resource.data.checkOut==null && d.diff(resource.data).affectedKeys().hasOnly(['checkOut']) && d.checkOut==request.time && request.time>=resource.data.checkIn && signed() && resource.data.uid==request.auth.uid && resource.data.tanggal==today() && student();}
   match /attendance/{id}{
    allow get: if active() && (staff() || ownId(id) || assigned(resource.data.uid));
    allow list: if active() && (staff() || resource.data.uid==request.auth.uid || assigned(resource.data.uid));
-   allow create: if validAtt(request.resource.data,id) && ((student() && request.resource.data.uid==request.auth.uid && request.resource.data.angkatan==me().angkatan && request.resource.data.tanggal==today() && ((request.resource.data.status==statusNow() && request.resource.data.checkIn==request.time && request.resource.data.keterangan==''))) || (admin() && request.resource.data.status=='alfa' && request.resource.data.checkIn==null && dateNum(request.resource.data.tanggal)<dateNum(today()) && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role=='siswa' && request.resource.data.angkatan==get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.angkatan) || leaveAttendance(request.resource.data,id));
-   allow update: if student() && resource.data.uid==request.auth.uid && resource.data.tanggal==today() && resource.data.status in ['hadir','terlambat'] && resource.data.checkIn is timestamp && resource.data.checkOut==null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOut']) && request.resource.data.checkOut==request.time && request.time>=resource.data.checkIn;
+   allow create: if createAtt(request.resource.data,id);
+   allow update: if checkoutAtt(request.resource.data);
+   allow update: if lateDecision(request.resource.data);
+   allow update: if autoAlfa(resource.data) && request.resource.data.status in ['izin','sakit'] && validAtt(request.resource.data,id) && !request.resource.data.keys().hasAny(['lateReview']) && leaveAttendance(request.resource.data,id);
    allow delete: if false;
   }
-  function validJournal(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','judul','uraian','fotoBukti','statusPersetujuan','catatanPembimbing','updatedAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','judul','uraian','fotoBukti','statusPersetujuan','catatanPembimbing','updatedAt']) && d.uid==request.auth.uid && id==d.uid+'_'+d.tanggal && validDate(d.tanggal) && dateNum(d.tanggal)<=dateNum(today()) && d.angkatan==me().angkatan && d.judul is string && d.judul.size()>0 && d.judul.size()<=120 && d.uraian is string && d.uraian.size()>0 && d.uraian.size()<=4000 && d.fotoBukti is string && d.fotoBukti.size()<=200000 && (d.fotoBukti=='' || d.fotoBukti.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')) && d.statusPersetujuan=='menunggu' && d.catatanPembimbing=='' && d.updatedAt==request.time && get(/databases/$(database)/documents/attendance/$(id)).data.status in ['hadir','terlambat'];}
+  function jpeg(v){return v is string && v.size()<=200000 && (v=='' || v.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));}
+  function validPhotos(d){let a=d.get('fotoTambahan',[]);return jpeg(d.fotoBukti) && a is list && a.size()<=3 && (a.size()<1 || jpeg(a[0])) && (a.size()<2 || jpeg(a[1])) && (a.size()<3 || jpeg(a[2]));}
+  function validJournal(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','judul','uraian','fotoBukti','statusPersetujuan','catatanPembimbing','updatedAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','judul','uraian','fotoBukti','fotoTambahan','statusPersetujuan','catatanPembimbing','updatedAt']) && d.uid==request.auth.uid && id==d.uid+'_'+d.tanggal && validDate(d.tanggal) && dateNum(d.tanggal)<=dateNum(today()) && d.angkatan==me().angkatan && d.judul is string && d.judul.size()>0 && d.judul.size()<=120 && d.uraian is string && d.uraian.size()>0 && d.uraian.size()<=4000 && validPhotos(d) && d.statusPersetujuan=='menunggu' && d.catatanPembimbing=='' && d.updatedAt==request.time && get(/databases/$(database)/documents/attendance/$(id)).data.status in ['hadir','terlambat'] && get(/databases/$(database)/documents/attendance/$(id)).data.get('lateReview','')!='pending';}
   match /journals/{id}{
    allow get: if active() && (staff() || ownId(id) || assigned(resource.data.uid));
    allow list: if active() && (staff() || resource.data.uid==request.auth.uid || assigned(resource.data.uid));
-   allow create: if student() && validJournal(request.resource.data,id);
-   allow update: if (student() && resource.data.uid==request.auth.uid && resource.data.statusPersetujuan in ['menunggu','perbaikan'] && validJournal(request.resource.data,id)) || (staff() && resource.data.statusPersetujuan=='menunggu' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusPersetujuan','catatanPembimbing','reviewedAt','reviewedBy']) && request.resource.data.statusPersetujuan in ['disetujui','perbaikan'] && request.resource.data.catatanPembimbing is string && request.resource.data.catatanPembimbing.size()<=500 && (request.resource.data.statusPersetujuan=='disetujui' || request.resource.data.catatanPembimbing.size()>0) && request.resource.data.reviewedAt==request.time && request.resource.data.reviewedBy==request.auth.uid);
+   allow create: if student() && validJournal(request.resource.data,id) && (request.resource.data.tanggal==today() || (request.resource.data.fotoBukti=='' && request.resource.data.get('fotoTambahan',[]).size()==0));
+   allow update: if (student() && resource.data.uid==request.auth.uid && resource.data.statusPersetujuan in ['menunggu','perbaikan'] && validJournal(request.resource.data,id) && (resource.data.tanggal==today() || (request.resource.data.fotoBukti==resource.data.fotoBukti && request.resource.data.get('fotoTambahan',[])==resource.data.get('fotoTambahan',[])))) || (staff() && resource.data.statusPersetujuan=='menunggu' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusPersetujuan','catatanPembimbing','reviewedAt','reviewedBy']) && request.resource.data.statusPersetujuan in ['disetujui','perbaikan'] && request.resource.data.catatanPembimbing is string && request.resource.data.catatanPembimbing.size()<=500 && (request.resource.data.statusPersetujuan=='disetujui' || request.resource.data.catatanPembimbing.size()>0) && request.resource.data.reviewedAt==request.time && request.resource.data.reviewedBy==request.auth.uid);
+   allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fotoBukti','fotoTambahan']) && validPhotos(request.resource.data);
    allow delete: if false;
   }
   function validTime(t){return t is string && t.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');}
   match /settings/config{
    allow read: if active();
-   allow create,update: if admin() && request.resource.data.keys().hasAll(['jamMasuk','batasTerlambat','jamPulang','mulai','selesai','hariKerja']) && request.resource.data.keys().hasOnly(['jamMasuk','batasTerlambat','jamPulang','mulai','selesai','hariKerja']) && validTime(request.resource.data.jamMasuk) && validTime(request.resource.data.batasTerlambat) && validTime(request.resource.data.jamPulang) && mins(request.resource.data.jamMasuk)<=mins(request.resource.data.batasTerlambat) && mins(request.resource.data.batasTerlambat)<=mins(request.resource.data.jamPulang) && validDate(request.resource.data.mulai) && validDate(request.resource.data.selesai) && dateNum(request.resource.data.mulai)<=dateNum(request.resource.data.selesai) && request.resource.data.hariKerja is list && request.resource.data.hariKerja.size()>0 && request.resource.data.hariKerja.size()<=7 && request.resource.data.hariKerja.hasOnly([0,1,2,3,4,5,6]);
+   allow create,update: if admin() && (!exists(/databases/$(database)/documents/settings/config) || !resource.data.keys().hasAny(['jadwalPerusahaan']) || request.resource.data.keys().hasAny(['jadwalPerusahaan'])) && request.resource.data.keys().hasAll(['jamMasuk','batasTerlambat','jamPulang','mulai','selesai','hariKerja']) && request.resource.data.keys().hasOnly(['jamMasuk','batasTerlambat','jamPulang','mulai','selesai','hariKerja','jadwalPerusahaan']) && (!request.resource.data.keys().hasAny(['jadwalPerusahaan']) || (request.resource.data.jadwalPerusahaan is map && request.resource.data.jadwalPerusahaan.size()<=100)) && validTime(request.resource.data.jamMasuk) && validTime(request.resource.data.batasTerlambat) && validTime(request.resource.data.jamPulang) && orderedTimes(request.resource.data) && validDate(request.resource.data.mulai) && validDate(request.resource.data.selesai) && dateNum(request.resource.data.mulai)<=dateNum(request.resource.data.selesai) && request.resource.data.hariKerja is list && request.resource.data.hariKerja.size()>0 && request.resource.data.hariKerja.size()<=7 && request.resource.data.hariKerja.hasOnly([0,1,2,3,4,5,6]);
   }
   // Theme is private to the account; no user may modify another account's preferences.
   match /preferences/{uid} {
@@ -152,7 +179,8 @@ service cloud.firestore {
      && ((student() && resource.data.uid==request.auth.uid && request.resource.data.feedback==resource.data.feedback
        && ((resource.data.state=='todo' && request.resource.data.state=='doing') || (resource.data.state=='doing' && request.resource.data.state=='review')))
        || (taskManager(resource.data.uid) && resource.data.state=='review' && (request.resource.data.state=='done' || (request.resource.data.state=='doing' && request.resource.data.feedback.size()>0))));
-   allow delete: if false;
+   allow update: if taskManager(resource.data.uid) && taskValid(request.resource.data,id) && changedMeta(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','due','actor','eventId','updatedAt']);
+   allow delete: if taskManager(resource.data.uid);
   }
   function leaveValid(d,id){return d.keys().hasAll(['uid','date','kind','reason','state','reviewNote','actor','eventId','updatedAt'])
     && d.keys().hasOnly(['uid','date','kind','reason','state','reviewNote','actor','eventId','updatedAt'])
@@ -161,14 +189,13 @@ service cloud.firestore {
     && meta(d,'leaveRequests',id);}
   function approvalAttendance(d,id){
    let a=getAfter(/databases/$(database)/documents/attendance/$(id)).data;
-   return !exists(/databases/$(database)/documents/attendance/$(id)) && workDate(d.date) && dateNum(d.date)<=dateNum(today())
-     && a.uid==d.uid && a.tanggal==d.date && a.status==d.kind && a.createdAt==request.time;
+   return leaveCanReplace(id) && a.uid==d.uid && a.tanggal==d.date && a.status==d.kind && a.createdAt==request.time;
   }
   function leaveAttendance(d,id){
    let old=get(/databases/$(database)/documents/leaveRequests/$(id)).data;
    let next=getAfter(/databases/$(database)/documents/leaveRequests/$(id)).data;
    let p=studentDoc(d.uid);
-   return staff() && liveStudent(p) && d.angkatan==p.angkatan && d.status in ['izin','sakit'] && d.checkIn==null
+   return staff() && liveStudent(p) && d.angkatan==p.angkatan && d.status in ['izin','sakit'] && d.checkIn==null && workDateFor(d.tanggal,companyCfgFor(p,cfg()))
     && d.keterangan==(d.status=='izin'?'Izin disetujui':'Sakit disetujui') && dateNum(d.tanggal)<=dateNum(today())
     && old.state=='pending' && next.state=='approved' && next.uid==d.uid && next.date==d.tanggal && next.kind==d.status && next.updatedAt==request.time && next.actor==request.auth.uid;
   }
@@ -176,8 +203,8 @@ service cloud.firestore {
    allow get: if active() && (staff() || (student() && ownId(id)));
    allow list: if active() && leaveScope(resource.data.uid);
    allow create: if student() && request.resource.data.uid==request.auth.uid && leaveValid(request.resource.data,id)
-    && request.resource.data.state=='pending' && request.resource.data.reviewNote=='' && workDate(request.resource.data.date)
-    && dateNum(request.resource.data.date)<=dateNum(today()) && !exists(/databases/$(database)/documents/attendance/$(id));
+    && request.resource.data.state=='pending' && request.resource.data.reviewNote=='' && workDate(request.resource.data.date,request.auth.uid)
+    && dateNum(request.resource.data.date)<=dateNum(today()) && leaveCanReplace(id);
    allow update: if staff() && resource.data.state=='pending' && leaveValid(request.resource.data,id) && changedMeta(request.resource.data)
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reviewNote','actor','eventId','updatedAt'])
     && ((request.resource.data.state=='approved' && approvalAttendance(request.resource.data,id)) || (request.resource.data.state=='rejected' && request.resource.data.reviewNote.size()>0));
@@ -236,7 +263,29 @@ service cloud.firestore {
      && bounded(request.resource.data.message,1000)
      && request.resource.data.message.size() >= 5
      && request.resource.data.createdAt == request.time;
-   allow update,delete: if false;
+   allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply','repliedAt','repliedBy']) && bounded(request.resource.data.reply,2000) && request.resource.data.reply.size()>0 && request.resource.data.repliedAt==request.time && request.resource.data.repliedBy==request.auth.uid;
+   allow delete: if false;
+  }
+  // Self-service display profile, separate from authoritative account/role.
+  match /personalProfiles/{uid} {
+   allow get: if active() && (request.auth.uid==uid || admin());
+   allow create,update: if active() && request.auth.uid==uid
+     && request.resource.data.keys().hasAll(['nickname','bio','avatar']) && request.resource.data.keys().hasOnly(['nickname','bio','avatar'])
+     && bounded(request.resource.data.nickname,50) && bounded(request.resource.data.bio,300) && bounded(request.resource.data.avatar,200000)
+     && (request.resource.data.avatar=='' || request.resource.data.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
+   allow list,delete: if false;
+  }
+  match /presence/{uid} {
+   allow get: if active() && (request.auth.uid==uid || admin());
+   allow list: if admin();
+   allow create: if active() && request.auth.uid==uid && request.resource.data.keys().hasOnly(['lastSeen']) && request.resource.data.lastSeen==request.time;
+   allow update: if active() && request.auth.uid==uid && request.resource.data.keys().hasOnly(['lastSeen']) && request.resource.data.lastSeen==request.time && request.time>=resource.data.lastSeen+duration.value(45,'s');
+   allow delete: if false;
+  }
+  match /publicConfig/loginSupport {
+   allow get: if true;
+   allow create,update: if admin() && request.resource.data.keys().hasOnly(['email']) && bounded(request.resource.data.email,150) && (request.resource.data.email=='' || request.resource.data.email.matches('^[^ @]+@[^ @]+[.][^ @]+$'));
+   allow list,delete: if false;
   }
   match /{doc=**}{allow read,write: if false;}
  }

@@ -16,7 +16,7 @@ test('calendar and period', () => {
     assert.equal(isWorkDate('2026-12-06', defaults), false);
 });
 test('status totals and stable IDs', () => {
-    assert.deepEqual(counts([{ status: 'hadir' }, { status: 'izin' }, { status: 'hadir' }]), { hadir: 2, terlambat: 0, izin: 1, sakit: 0, alfa: 0 });
+    assert.deepEqual(counts([{ status: 'hadir' }, { status: 'izin' }, { status: 'hadir' }]), { hadir: 2, terlambat: 0, izin: 1, sakit: 0, alfa: 0, pendingLate: 0 });
     assert.equal(idFor('abc', '2026-12-08'), 'abc_2026-12-08');
 });
 test('setting validation', () => {
@@ -49,7 +49,7 @@ test('calendar renders the correct month, status and empty date label', () => {
 import { normalizeTheme, contrastText, contrastRatio } from '../public/theme.js';
 import { validateProfile, validateEvaluation, assignedTo } from '../public/profile.js';
 test('theme input is constrained and readable', () => {
-    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#171717' });
+    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#365bdb' });
     assert.equal(contrastText('#ffffff'), '#000000');
     assert.equal(contrastText('#171717'), '#ffffff');
     assert.ok(contrastRatio('#171717', '#ffffff') > 4.5);
@@ -113,3 +113,16 @@ test('role-specific profile fields preserve existing schema', () => {
     assert.throws(()=>validateProfile('s1',{...account,angkatan:''}));
     assert.throws(()=>validateProfile('i2',{...account,role:'instruktur',tempatPKL:''}));
 });
+
+import {scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow} from '../public/core.js';
+test('V4.3 company schedule and minute boundaries WIB',()=>{
+ const base={jamMasuk:'08:00',batasTerlambat:'08:15',jamPulang:'17:00',mulai:'2026-01-01',selesai:'2027-12-31',hariKerja:[1,2,3,4,5]};
+ const other={...base,jamMasuk:'07:00',batasTerlambat:'07:10',jamPulang:'15:00'};
+ const c={...base,jadwalPerusahaan:{A:base,B:other}};
+ assert.equal(scheduleFor(c,{tempatPKL:'A'}),base);assert.equal(scheduleFor(c,{tempatPKL:'B'}),other);assert.equal(scheduleFor(c,{tempatPKL:'C'}),null);
+ assert.equal(scheduleFor(base,{tempatPKL:'C'}),base);
+ const at=t=>new Date('2026-12-11T'+t+':00+07:00');
+ assert.equal(attendancePhase(base,at('08:15')),'open');assert.equal(attendancePhase(base,at('08:16')),'late');assert.equal(attendancePhase(base,at('16:59')),'late');assert.equal(attendancePhase(base,at('17:00')),'closed');assert.equal(attendancePhase(other,at('15:00')),'closed');
+ assert.equal(attendancePhase(base,new Date('2026-12-12T10:00:00+07:00')),'off');assert.equal(attendancePhase(null,at('08:00')),'unset');
+});
+test('V4.3 pending review is not accepted attendance',()=>{const p={status:'terlambat',lateReview:'pending'};assert.equal(isAcceptedAttendance(p),false);assert.equal(counts([p]).terlambat,0);assert.equal(counts([p]).pendingLate,1);assert.equal(lateLabel(p),'Terlambat · menunggu');assert.equal(isAcceptedAttendance({...p,lateReview:'approved'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:null,keterangan:'Alfa otomatis'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:'x',keterangan:'Alfa otomatis'}),false);});

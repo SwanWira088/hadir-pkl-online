@@ -27,7 +27,7 @@ export function isWorkDate(d, c) {
     return d >= c.mulai && d <= c.selesai && c.hariKerja.includes(new Date(d + 'T00:00:00Z').getUTCDay());
 }
 export function counts(rows) {
-    return Object.fromEntries(statuses.map(s => [s, rows.filter(r => r.status === s).length]));
+    return {...Object.fromEntries(statuses.map(s => [s, rows.filter(r => r.status === s && r.lateReview !== 'pending').length])), pendingLate: rows.filter(r=>r.lateReview === 'pending').length};
 }
 export function monthRange(m) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))
@@ -46,3 +46,27 @@ export function validConfig(c) {
     return !!c && ['jamMasuk', 'batasTerlambat', 'jamPulang'].every(k => /^([01]\d|2[0-3]):[0-5]\d$/.test(c[k])) && c.jamMasuk <= c.batasTerlambat && c.batasTerlambat <= c.jamPulang && validDate(c.mulai) && validDate(c.selesai) && c.mulai <= c.selesai && Array.isArray(c.hariKerja) && c.hariKerja.length > 0 && c.hariKerja.length <= 7 && new Set(c.hariKerja).size === c.hariKerja.length && c.hariKerja.every(d => Number.isInteger(d) && d >= 0 && d <= 6);
 }
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Company names are the existing profile/placement key (exact spelling).
+export function scheduleFor(config, pupil) {
+    if (!config) return null;
+    if (!Object.hasOwn(config, 'jadwalPerusahaan')) return validConfig(config) ? config : null;
+    const name = pupil?.tempatPKL || '';
+    const c = Object.hasOwn(config.jadwalPerusahaan || {}, name) ? config.jadwalPerusahaan[name] : null;
+    return validConfig(c) && c.batasTerlambat < c.jamPulang ? c : null;
+}
+export function attendancePhase(cfg, now = new Date()) {
+    if (!cfg) return 'unset';
+    if (!isWorkDate(day(now), cfg)) return 'off';
+    if (hm(now) >= cfg.jamPulang) return 'closed';
+    return hm(now) > cfg.batasTerlambat ? 'late' : 'open';
+}
+export function lateLabel(row) {
+    return row.lateReview === 'pending' ? 'Terlambat · menunggu' : row.lateReview === 'rejected' ? 'Alfa · ditolak' : row.status;
+}
+export function isAcceptedAttendance(row) {
+    return ['hadir','terlambat'].includes(row.status) && row.lateReview !== 'pending';
+}
+export function autoAlfaRow(row) {
+    return row?.status === 'alfa' && row.checkIn == null && row.keterangan === 'Alfa otomatis';
+}

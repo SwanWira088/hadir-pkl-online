@@ -1,6 +1,7 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts } from './core.js?v=4.2.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=5.0.0';
 
 const paths = {
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   work: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16M5 8h2m4 4h2m4-3h2"/>',
   home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
   attendance: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-6"/>',
@@ -20,7 +21,7 @@ export function brand() {
     <img src="icon.svg" alt="">
     <div class="brand-copy">
       <span class="brand-name">Cere<em>Presence</em></span>
-      <small>Attend · Connect · Grow</small>
+      <small>Absensi PKL</small>
     </div>
   </div>`;
 }
@@ -28,7 +29,7 @@ export function brand() {
 // Percentage is based on recorded statuses, not inferred absences.
 export function attendanceRate(rows) {
   const c = counts(rows);
-  return rows.length ? Math.round((c.hadir + c.terlambat) / rows.length * 100) : null;
+  const total=rows.length-c.pendingLate; return total ? Math.round((c.hadir+c.terlambat)/total*100) : null;
 }
 
 export function rateCard(rows) {
@@ -37,13 +38,13 @@ export function rateCard(rows) {
     <h2>Persentase kehadiran tercatat</h2>
     <strong>${rate === null ? '—' : rate + '%'}</strong>
     <div class="rate-track" aria-hidden="true"><span style="width:${rate ?? 0}%"></span></div>
-    <p class="muted">Hadir + terlambat dibanding semua catatan pada periode ini. Hari tanpa catatan tidak dihitung.</p>
+    <p class="muted">Berdasarkan presensi final.</p>
   </section>`;
 }
 
 export function journalReminder(rows, journals, currentDay = day()) {
   const filled = new Set(journals.map(j => `${j.uid}_${j.tanggal}`));
-  return rows.filter(a => a.tanggal <= currentDay && ['hadir', 'terlambat'].includes(a.status) && !filled.has(`${a.uid}_${a.tanggal}`));
+  return rows.filter(a => a.tanggal <= currentDay && isAcceptedAttendance(a) && !filled.has(`${a.uid}_${a.tanggal}`));
 }
 
 export function calendar(month, rows, config) {
@@ -54,7 +55,7 @@ export function calendar(month, rows, config) {
   const cells = Array.from({ length: offset }, () => '<div aria-hidden="true"></div>');
   for (let i = 1; i <= Number(last.slice(8)); i++) {
     const date = `${month}-${String(i).padStart(2, '0')}`;
-    const status = byDate.get(date)?.status;
+    const row=byDate.get(date);const status=row?lateLabel(row):null;
     const off = config && !isWorkDate(date, config);
     const label = `${fmtDate(date)}: ${status || (off ? 'Di luar jadwal' : 'Belum ada catatan')}`;
     cells.push(`<div class="calendar-day ${off ? 'off' : ''} ${date === today ? 'today' : ''}" aria-label="${esc(label)}" title="${esc(label)}">
@@ -64,7 +65,7 @@ export function calendar(month, rows, config) {
   return `<section class="card">
     <div class="card-head"><h2>Kalender kehadiran</h2><span class="muted">${esc(month)}</span></div>
     <div class="calendar-grid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(d => `<div class="calendar-label">${d}</div>`).join('')}${cells.join('')}</div>
-    <p class="note spaced">Tanggal kosong berarti belum ada catatan, bukan otomatis alfa.</p>
+    <p class="note spaced">Tanggal kosong belum tercatat. Alfa otomatis diproses saat aplikasi aktif.</p>
   </section>`;
 }
 

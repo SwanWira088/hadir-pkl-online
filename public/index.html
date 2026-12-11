@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171717">
   <meta name="description" content="CerePresence — ruang kerja praktik lapangan.">
-  <title>CerePresence X Yasor</title>
+  <title>CerePresence</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=4.2.0">
+  <link rel="stylesheet" href="style.css?v=5.0.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -23,22 +23,22 @@
       <section class="login-hero">
         <div data-slot="brand"></div>
         <div class="login-editorial">
-          <p class="eyebrow">01 / RUANG KERJA PKL</p>
-          <h1>Hadir.<br><span class="type-line">Bertumbuh.</span></h1>
-          <p>Presensi, jurnal, dan perkembangan PKL.</p>
+          
+          <h1>Hadir.<br><span>Melangkah.</span></h1>
+          <div class="login-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="art-card art-check">✓</div><div class="art-card art-clock">08:00<span>Presensi</span></div><div class="art-card art-dot">✦</div></div>
         </div>
         <div class="motion-mark" aria-hidden="true"><i></i><i></i><i></i></div>
-        <footer>ATTEND / CONNECT / GROW <span>© CerePresence</span></footer>
+        <footer>Absensi PKL <span>© CerePresence</span></footer>
       </section>
       <main id="main" class="login-main">
         <div class="login-card">
-          <p class="eyebrow">02 / PORTAL PENGGUNA</p>
+          
           <h2>Selamat datang.</h2>
-          <p class="muted">Masuk dengan akunmu. Gunakan perangkat tepercaya.</p>
+          <p class="muted">Masuk ke akunmu.</p>
           <div data-slot="error"></div>
           <div data-slot="auth"></div>
-          <button class="btn secondary" type="button" data-act="install">Instal CerePresence</button>
-          <p class="note">Cerebrum Edukanesia Nusantara</p>
+          <button class="btn secondary" type="button" data-act="install">↓ Instal aplikasi</button>
+          
         </div>
       </main>
     </div>
@@ -51,7 +51,7 @@
       <label class="field">Kata sandi<input name="password" type="password" required autocomplete="off"></label>
       <label class="remember-login"><input type="checkbox" name="remember" checked> Tetap masuk di perangkat ini</label>
       <button class="btn" type="submit">Masuk <span aria-hidden="true">↗</span></button>
-      <button class="link" type="button" data-act="reset">Lupa kata sandi?</button>
+      <button class="link" type="button" data-act="reset">Bantuan akun / lupa sandi?</button>
     </form>
   </template>
 
@@ -85,7 +85,7 @@
       <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
       <p class="note role-hint" data-role-hint aria-live="polite">Pilih peran untuk menampilkan kolom yang sesuai.</p>
       <label class="field role-field" data-roles="siswa" hidden>Kelas<input name="kelas" maxlength="80" disabled></label>
-      <label class="field role-field" data-roles="siswa pembimbing" hidden><span data-cohort-label>Angkatan</span><input name="angkatan" maxlength="20" data-required-for="siswa" disabled></label>
+      <label class="field role-field" data-roles="siswa pembimbing" hidden><span data-cohort-label>Angkatan</span><select name="angkatan" data-required-for="siswa" disabled><option value="">Pilih angkatan</option></select></label>
       <label class="field role-field" data-roles="siswa pembimbing instruktur" hidden><span data-organization-label>Instansi</span><input name="tempatPKL" maxlength="150" data-required-for="pembimbing instruktur" disabled></label>
       <label class="field role-field" data-roles="siswa" hidden>Instruktur perusahaan<select name="instrukturUid" disabled><option value="">Belum ditugaskan</option></select></label>
       <label><input name="aktif" type="checkbox" checked> Akun aktif</label>
@@ -95,18 +95,21 @@
 
   <template id="theme-template">
     <section class="card theme-panel">
-      <div class="theme-copy"><p class="eyebrow">PERSONALISASI / 01</p><h2>Ruangmu, warnamu.</h2><p class="muted">Pilih warna dasar. Latar, panel, navigasi dan kontrol mengikuti palet yang sama. Tema hanya berlaku pada akunmu.</p></div>
+      <div class="theme-copy"><p class="eyebrow">PERSONALISASI / 01</p><h2>Ruangmu, warnamu.</h2><p class="muted">Tema akunmu.</p></div>
       <form id="theme-form" class="form">
         <label class="field">Mode<select name="mode"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
         <label class="field">Warna dasar ruang kerja<input name="accent" type="color" value="#171717"></label>
-        <div class="theme-samples" aria-label="Pilihan warna cepat">
+        <div class="theme-samples" aria-label="Pilihan palet">
+          <button type="button" data-act="color:#365bdb" style="--sample:#365bdb;--companion:#0e9f83" aria-label="Ocean"></button>
+          <button type="button" data-act="color:#a54e26" style="--sample:#a54e26;--companion:#0e9f83" aria-label="Terracotta"></button>
+          <button type="button" data-act="color:#7950b8" style="--sample:#7950b8;--companion:#0e9f83" aria-label="Orchid"></button>
           <button type="button" data-act="color:#171717" style="--sample:#171717" aria-label="Hitam"></button>
           <button type="button" data-act="color:#6B1F2E" style="--sample:#6B1F2E" aria-label="Burgundy"></button>
           <button type="button" data-act="color:#0B1A2B" style="--sample:#0B1A2B" aria-label="Navy"></button>
           <button type="button" data-act="color:#23674D" style="--sample:#23674D" aria-label="Hijau"></button>
           <button type="button" data-act="color:#5B49A1" style="--sample:#5B49A1" aria-label="Ungu"></button>
         </div>
-        <div class="actions"><button class="btn" type="submit">Simpan tema</button><button class="btn secondary" type="button" data-act="themeReset">Reset hitam putih</button></div>
+        <div class="actions"><button class="btn" type="submit">Simpan tema</button><button class="btn secondary" type="button" data-act="themeReset">Reset tema</button></div>
       </form>
       <div class="theme-preview"><span>PREVIEW PALET</span><strong>Make it yours.</strong><i aria-hidden="true"></i><div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
     </section>
@@ -122,6 +125,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=4.2.0"></script>
+  <script type="module" src="app.js?v=5.0.0"></script>
 </body>
 </html>

@@ -1,16 +1,24 @@
-import { workspaceUI } from './expansion-ui.js?v=4.2.0';
-import { excelWorkbook } from './excel.js?v=4.2.0';
-import { installCerePresence, startPWA } from './pwa.js?v=4.2.0';
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=4.2.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=4.2.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=4.2.0';
-import { demoStore } from './store.js?v=4.2.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=4.2.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange } from './core.js?v=4.2.0';
+import { workspaceUI } from './expansion-ui.js?v=5.0.0';
+import { excelWorkbook } from './excel.js?v=5.0.0';
+import { installCerePresence, startPWA } from './pwa.js?v=5.0.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=5.0.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=5.0.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.0.0';
+import { demoStore } from './store.js?v=5.0.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=5.0.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow } from './core.js?v=5.0.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
 let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}, extraError='', extraReady=false;
-let stopExtra;
+let stopExtra, selectedCompany='', clockKey='', autoRunning=false;
+let personal={}, presence={}, stopPresence, heartbeatTimer, classFilter='';
+let feedbackCursor=null, feedbackRows=[];
+let noticeCount=null, noticeEnabled=false, supportContact='';
+const roleNames={admin:'Administrator',siswa:'Siswa',pembimbing:'Pembimbing sekolah',instruktur:'Instruktur perusahaan'};
+const presenceText=uid=>{const t=presence[uid];const ms=t?.toMillis?.()??Date.parse(t||'');return Number.isFinite(ms)&&Date.now()-ms<300000?'Aktif baru-baru ini':'Tidak aktif / belum terdeteksi';};
+const presenceBadge=uid=>`<span class="presence ${presenceText(uid).startsWith('Aktif')?'on':''}">${presenceText(uid)}</span>`;
+const profilePage=()=>heading('', 'Profil saya','')+`<section class="card profile-cover"><div class="profile-avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="Foto profil">`:esc(me.nama.slice(0,1).toUpperCase())}</div><div><span class="role-chip">${roleNames[me.role]}</span><h1>${esc(me.nama)}</h1><p>${esc(personal.nickname||me.email||'')}</p><div data-presence="${esc(me.id)}">${presenceBadge(me.id)}</div></div>${btn('Edit profil','edit-self')}</section><section class="card profile-info"><h2>Tentang saya</h2><p>${esc(personal.bio||'Belum ada bio.')}</p><dl><dt>Email akun</dt><dd>${esc(me.email||'—')}</dd><dt>Kelas</dt><dd>${esc(me.kelas||'—')}</dd><dt>Angkatan</dt><dd>${esc(me.angkatan||'—')}</dd><dt>Instansi</dt><dd>${esc(me.tempatPKL||'—')}</dd></dl>${btn('Tema','nav:appearance','secondary')}${btn('Aktifkan notifikasi perangkat','device-notices','secondary')}</section>`;
+const autoAttempts=new Map();
 const productivity = workspaceUI({getContext:()=>({me,data,extra,extraError,extraReady,store}),dialog,run,navigate,refresh,toast});
 startPWA();
 let cohortFilter = "", renderedView = "", currentTheme = { ...defaultTheme }, accountSearch = "";
@@ -34,6 +42,7 @@ function toast(s, e = false) {
         t.textContent = '';
     }, 6000);
 }
+async function loadFeedback(){const page=await store.feedbackPage(feedbackCursor);feedbackRows.push(...page.rows);feedbackCursor=page.cursor;const html=`<div class="feedback-list">${feedbackRows.map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${esc(nameOf(r.uid))}</strong><span class="pill ${r.reply?'disetujui':'menunggu'}">${r.reply?'Terjawab':'Belum dijawab'}</span></div><small>${esc(r.date)} · ${esc(r.category)}</small><p>${esc(r.message)}</p>${r.reply?`<p class="note">Jawaban: ${esc(r.reply)}</p>`:''}${btn(r.reply?'Ubah jawaban':'Balas','feedback-reply:'+esc(r.id),'secondary small')}</article>`).join('')||empty('Belum ada pengaduan.')}</div>${feedbackCursor?btn('Muat berikutnya','feedback-more','secondary'):''}`;if(modal.open)modal.close();dialog('Pengaduan pengguna',html);}
 function showError(e) {
     const code = e?.code || '';
     toast(code.includes('permission-denied') ? 'Akses ditolak. Periksa jadwal dan izin akun.' : code.startsWith('auth/') ? 'Login gagal. Periksa data dan koneksi.' : e.message || String(e), true);
@@ -69,30 +78,32 @@ function loginScreen() {
     applyTheme(defaultTheme);
     const auth = store?.mode === 'firebase' ? templateMarkup('auth-form-template') :
         store?.mode === 'demo' ? `<div class="banner">MODE DEMO · Data lokal, bukan presensi resmi.</div>
-        <div class="form spaced">${roles.map(r => btn('Masuk sebagai ' + cap(r), 'login:' + r, r === 'siswa' ? '' : 'secondary')).join('')}</div>` :
+        <div class="form spaced">${roles.map(r => btn('Masuk sebagai ' + cap(r), 'login:' + r, r === 'siswa' ? '' : 'secondary')).join('')}</div><button type="button" class="link" data-act="reset">Bantuan akun / lupa sandi?</button>` :
         '<div class="subtle">Firebase belum dikonfigurasi atau gagal dimuat. Periksa konfigurasi dan koneksi.</div>';
     root.replaceChildren(fillTemplate('login-template', { brand: brand(), auth, error: err ? `<div class="error">${esc(err)}</div>` : '' }));
     prepareForms(root);
     bindSlidingNav(root, navigate);
     if (animate) {
         root.querySelector('.login-card')?.classList.add('view-enter');
-        typewriter(root.querySelector('.type-line'));
+        
     }
 }
 function menus() {
-    const common = [['home', me.role === 'siswa' ? 'Beranda' : me.role === 'instruktur' ? 'Ruang PKL' : 'Dashboard'],
-        ['attendance', 'Presensi'], ['journal', 'Jurnal'], ['report', 'Rekap'], ['mentoring', 'Pembinaan'], ['work','Ruang kerja']];
-    if (me.role === 'admin') common.push(['users', 'Akun'], ['settings', 'Atur']);
-    return common;
+    const byRole={
+      admin:[['home','Dashboard'],['users','Akun'],['attendance','Presensi'],['journal','Jurnal'],['report','Rekap'],['work','Ruang kerja'],['mentoring','Evaluasi'],['settings','Atur']],
+      siswa:[['home','Beranda'],['attendance','Presensi'],['journal','Jurnal saya'],['work','Tugas'],['mentoring','Evaluasi'],['report','Rekap saya']],
+      pembimbing:[['home','Binaan'],['attendance','Presensi'],['journal','Tinjau jurnal'],['report','Rekap kelas'],['mentoring','Evaluasi'],['work','Koordinasi']],
+      instruktur:[['home','Tim PKL'],['work','Tugas'],['attendance','Presensi'],['journal','Jurnal'],['mentoring','Penilaian'],['report','Rekap']]
+    };return [...byRole[me.role],['profile','Profil']];
 }
 function canReview() { return ['admin', 'pembimbing'].includes(me?.role); }
 const nav = () => menus().map(([id, t]) => `<button data-act="nav:${id}" ${view === id ? 'aria-current="page"' : ''}><span class="symbol" aria-hidden="true">${icon(id)}</span><span>${t}</span></button>`).join('');
 const nameOf = uid => data.users.find(u => u.id === uid)?.nama || uid;
 const sorted = rs => [...rs].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || String(a.uid).localeCompare(String(b.uid)));
 const own = () => me.role === 'siswa';
-const matchesCohort = row => !cohortFilter || row.angkatan === cohortFilter;
+const matchesCohort = row => (!cohortFilter || row.angkatan === cohortFilter) && (!classFilter || data.users.find(u=>u.id===row.uid)?.kelas===classFilter);
 const matchingJournals = () => sorted(data.journals.filter(j => matchesCohort(j) && (!studentFilter || j.uid === studentFilter)));
-const filtered = () => sorted(data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter) && (!statusFilter || a.status === statusFilter)));
+const filtered = () => sorted(data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter) && (!statusFilter || (statusFilter==='pendingLate'?a.lateReview==='pending':a.status === statusFilter))));
 function render() {
     if (!me) {
         loginScreen();
@@ -107,7 +118,7 @@ function render() {
     const navAction = focus?.dataset?.act;
     const navParent = focus?.closest(".bottom-nav") ? ".bottom-nav" : ".nav";
     const oldNavScroll = ['.nav', '.bottom-nav'].map(selector => root.querySelector(selector)?.scrollLeft || 0);
-    const page = ({ home, attendance, journal: journals, report, users, settings, mentoring, appearance, work:()=>productivity.render() }[view] || home)();
+    const page = ({ home, attendance, journal: journals, report, users, settings, mentoring, appearance, profile:profilePage, work:()=>productivity.render() }[view] || home)();
     const status = store.mode === 'demo' ? 'Demo lokal' : !navigator.onLine ? 'Offline' : data.synced ? (me.role === 'instruktur' ? 'Data server' : '● Sinkron') : 'Belum sinkron';
     const banners = [
         store.mode === 'demo' ? '<div class="banner no-print">Mode demo · Data simulasi.</div>' : '',
@@ -115,11 +126,9 @@ function render() {
         store.mode === 'firebase' && !data.synced ? '<div class="banner">Data belum dikonfirmasi server.</div>' : '',
         !data.settings ? '<div class="banner">Jadwal PKL belum tersedia.</div>' : ''
     ].filter(Boolean).join('');
-    const person = `<span class="pill" role="status">${status}</span><span class="avatar">${esc(me.nama.slice(0,1).toUpperCase())}</span>
-        <span class="profile-name">${esc(me.nama)}<small>${esc(cap(me.role))}</small></span>
-        <div class="x-header-actions">${btn('Cari','x-palette','secondary small')}${btn('<span class="notice-full">Notifikasi '+productivity.unread()+'</span><span class="notice-compact">Notif. '+productivity.unread()+'</span>','x-tab:notifications','secondary small', 'aria-label="Notifikasi '+productivity.unread()+'"')}${btn('Instal','install','secondary small')}</div>${btn('Tema', 'nav:appearance', 'secondary small', view === 'appearance' ? 'aria-current="page"' : '')}${btn('Keluar', 'logout', 'secondary small')}`;
-    const slots = { brand: brand(), person, role: esc(cap(me.role)), nav: nav(),
-        crumb: 'CEREPRESENCE / ' + esc(menus().find(item => item[0] === view)?.[1] || 'Tampilan'), today: esc(fmtDate(day())), banners, page, help: `<span>CerePresence · V4.2</span><button type="button" class="help-link" data-act="feedback">${me.role === 'admin' ? 'Masukan pengguna' : 'Bantuan · Kirim masukan'}</button>` };
+    const n=productivity.unread();if(noticeEnabled&&noticeCount!==null&&n>noticeCount&&window.Notification?.permission==='granted'){void (async()=>{try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification('CerePresence',{body:'Ada pemberitahuan baru.'});else new Notification('CerePresence',{body:'Ada pemberitahuan baru.'});}catch{}})();}noticeCount=n;
+    const person = `<div class="header-identity"><span class="avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="">`:esc(me.nama.slice(0,1).toUpperCase())}</span><span class="profile-name">${esc(me.nama)}<small>${roleNames[me.role]}</small></span><span class="role-chip">${roleNames[me.role]}</span></div><div class="header-tools">${btn('Cari','x-palette','secondary small')}${btn('Notifikasi <span class="notification-count">'+productivity.unread()+'</span>','x-tab:notifications','secondary small notification-button')}${btn('↓ Instal','install','small install-button')}${btn('Profil','nav:profile','secondary small')}${btn('Keluar','logout','secondary small')}</div>`;
+    const slots = { brand: brand(), person, role: roleNames[me.role], nav: nav(), crumb: esc(menus().find(item => item[0] === view)?.[1] || 'Tema'), today: esc(fmtDate(day())), banners, page, help: `<span>Absensi PKL</span><button type="button" class="help-link" data-act="feedback">${me.role==='admin'?'✉ Pengaduan pengguna':'✉ Pengaduan'}</button>` };
     const layout = root.querySelector('.layout');
     const menuKey = menus().map(([id, label]) => `${id}:${label}`).join('|');
     if (layout?.dataset.menuKey === menuKey) {
@@ -142,6 +151,7 @@ function render() {
             if (bar) bar.scrollLeft = oldNavScroll[i];
         });
     }
+    root.querySelector('.layout').dataset.role=me.role;
     const pageNode = root.querySelector('.page');
     pageNode.dataset.page = view;
     pageNode.classList.remove('view-enter');
@@ -156,6 +166,7 @@ function render() {
         $('#account-search').value = accountSearch;
         filterAccounts();
     }
+    for(const filter of root.querySelectorAll('.filter'))for(const label of [...filter.children].filter(x=>x.tagName==='LABEL'&&x.htmlFor)){const input=filter.querySelector('#'+CSS.escape(label.htmlFor));if(input&&input.parentElement===filter){const pair=document.createElement('div');pair.className='filter-pair';label.before(pair);pair.append(label,input);}}
     labelTables(root);
     if (animate)
         root.querySelector(".page")?.classList.add("view-enter");
@@ -166,6 +177,16 @@ function render() {
     updateClock();
 }
 function updateClock() {
+    for(const el of root.querySelectorAll('[data-presence]')){const next=presenceBadge(el.dataset.presence);if(el.innerHTML!==next)el.innerHTML=next;}
+    const key=day()+' '+hm();
+    if(key!==clockKey){
+        const old=clockKey;clockKey=key;
+        if(old&&me&&data){
+            void syncAutoAlfa();
+            if(old.slice(0,10)!==day()&&view==='home'){month=day().slice(0,7);watch();}
+            if(!modal.open&&!busy&&!root.querySelector('[data-dragging],form :focus,#account-search:focus')&&view!=='settings')refresh();
+        }
+    }
     let el = $('#live-clock');
     if (el)
         el.textContent = hm();
@@ -179,13 +200,27 @@ async function refresh() {
         if (seq !== refreshSeq || !me)
             return;
         data = d;
-        if (!modal.open && !busy && !productivity.isDragging() && !root.querySelector('[data-dragging], form :focus, #account-search:focus') && !(view === 'appearance' && root.querySelector('#theme-form')))
+        void syncAutoAlfa();
+        if (!modal.open && !busy && !productivity.isDragging() && !root.querySelector('[data-dragging], form :focus, form[data-dirty=true], #account-search:focus') && !(view === 'appearance' && root.querySelector('#theme-form')))
             render();
     }
     catch (e) {
         err = e.message;
         if (!modal.open && !root.querySelector('[data-dragging], form :focus')) render();
     }
+}
+// Firebase Spark: reconcile the current day only while an authorised client is open.
+async function syncAutoAlfa(){
+    if(autoRunning||busy||!me||!data?.synced||!navigator.onLine||document.visibilityState==='hidden'||month!==day().slice(0,7)||!['admin','siswa'].includes(me.role))return;
+    if(!data.settings?.jadwalPerusahaan)return; // avoid using legacy global schedule to create absences
+    const date=day(), session=me.id, occupied=new Set(data.attendance.filter(a=>a.tanggal===date).map(a=>a.uid));
+    const pending=new Set(extra.leaveRequests.filter(a=>a.date===date&&a.state!=='rejected').map(a=>a.uid));
+    const targets=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus&&!occupied.has(u.id)&&!pending.has(u.id)&&attendancePhase(scheduleFor(data.settings,u))==='closed'&&(me.role==='admin'||u.id===me.id));
+    const batch=targets.filter(u=>Date.now()-(autoAttempts.get(session+'_'+u.id+'_'+date)||0)>120000).slice(0,20);
+    if(!batch.length)return;
+    autoRunning=true;
+    try{for(const u of batch){if(me?.id!==session||day()!==date||!navigator.onLine)break;autoAttempts.set(session+'_'+u.id+'_'+date,Date.now());try{await store.alfa(u.id,date,true);}catch(e){console.warn('Alfa otomatis:',e.code||e.message);}}}
+    finally{autoRunning=false;if(me?.id===session)refresh();}
 }
 function watch() {
     unsub?.();
@@ -197,15 +232,20 @@ function watch() {
 }
 async function enter(u) {
     me = u;
+    personal={};presence={};noticeCount=null;noticeEnabled=false;stopPresence?.();clearInterval(heartbeatTimer);
+    try{supportContact=(await store.supportRead())?.email||'';}catch{supportContact='';}
+    try {personal=await store.personalRead(u.id)||{};} catch(e){console.warn('Profil:',e.message);}
+    const beat=()=>{if(me?.id===u.id&&navigator.onLine&&document.visibilityState==='visible')store.heartbeat().catch(e=>console.warn('Status:',e.code||e.message));};
+    try{stopPresence=store.presenceWatch(values=>{if(me?.id===u.id){presence=values;for(const el of root.querySelectorAll('[data-presence]')){el.innerHTML=presenceBadge(el.dataset.presence);} }},e=>console.warn('Status:',e.message));beat();heartbeatTimer=setInterval(beat,120000);}catch(e){console.warn(e);}
     stopExtra?.(); productivity.reset(); extra={tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[]}; extraError=''; extraReady=false;
     currentTheme = { ...defaultTheme };
     try { currentTheme = normalizeTheme(await store.themeRead()); }
     catch { toast('Tema tersimpan belum dapat dimuat.', true); }
     applyTheme(currentTheme);
-    accountSearch = '';
+    accountSearch = ''; selectedCompany=''; autoAttempts.clear();
     view = 'home';
     month = day().slice(0, 7);
-    studentFilter = statusFilter = journalFilter = cohortFilter = '';
+    studentFilter = statusFilter = journalFilter = cohortFilter = classFilter = '';
     watch();
     stopExtra=store.expansion.watch((values,ready=true)=>{extra=values;extraReady=ready;refresh();}, e=>{extraError='Modul tambahan gagal dimuat: '+(e.code||e.message)+'. Periksa indeks dan aturan V4.';refresh();});
     await refresh();
@@ -215,6 +255,7 @@ function previewTheme() {
     if (form) applyTheme({ mode: form.elements.mode.value, accent: form.elements.accent.value });
 }
 root.addEventListener('input', e => {
+    if(e.target.id!=='schedule-company'&&e.target.closest('#settings-form,#theme-form,#support-contact-form'))e.target.closest('form').dataset.dirty='true';
     if (e.target.id === 'account-search') { accountSearch = e.target.value; filterAccounts(); }
     if (e.target.closest('#theme-form')) previewTheme();
 });
@@ -224,6 +265,7 @@ function navigate(v) {
     if (v !== 'appearance' && !menus().some(m => m[0] === v))
         return;
     if (view === v) return;
+    if(root.querySelector('form[data-dirty=true]')&&!confirm('Tinggalkan perubahan yang belum disimpan?'))return;
     view = v;
     accountSearch = '';
     if (v === 'home' && month !== day().slice(0, 7)) {
@@ -246,14 +288,14 @@ function table(rows, limit = Infinity) {
       <tr>${own() ? '' : '<th>Siswa</th>'}<th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th><th>Keterangan</th>
       </tr>
       </thead>
-      <tbody>${rows.slice(0, limit).map(a => `<tr>${own() ? '' : `<td>${esc(nameOf(a.uid))}</td>`}<td>${fmtDate(a.tanggal)}</td><td>${clock(a.checkIn)}</td><td>${clock(a.checkOut)}</td><td>${pill(a.status)}</td><td>${esc(a.keterangan || '—')}</td>
+      <tbody>${rows.slice(0, limit).map(a => `<tr>${own() ? '' : `<td>${esc(nameOf(a.uid))}</td>`}<td>${fmtDate(a.tanggal)}</td><td>${clock(a.checkIn)}</td><td>${clock(a.checkOut)}</td><td>${pill(lateLabel(a))}</td><td>${esc(a.keterangan || '—')}${a.lateReviewNote ? '<p class="note">'+esc(a.lateReviewNote)+'</p>' : ''}${a.lateReview==='pending'&&!own() ? `<div class="actions no-print">${btn('Tinjau','late-review:'+esc(a.id),'small secondary')}</div>` : ''}</td>
       </tr>`).join('')}</tbody>
       </table>
       </div>` : empty('Belum ada catatan presensi.');
 }
 function chart(rows) {
     let today = day(), days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).filter(d => d.startsWith(month));
-    let vals = days.map(d => rows.filter(a => a.tanggal === d && ['hadir', 'terlambat'].includes(a.status)).length), max = Math.max(1, ...vals);
+    let vals = days.map(d => rows.filter(a => a.tanggal === d && isAcceptedAttendance(a)).length), max = Math.max(1, ...vals);
     return `<div class="chart" role="img" aria-label="Grafik hadir dan terlambat: ${days.map((d, i) => d + ' ' + vals[i]).join(', ')}">${days.map((d, i) => `<div class="bar-col"><span class="bar-value">${vals[i]}</span>
       <div class="bar" style="height:${Math.max(2, vals[i] / max * 77)}%">
       </div><span>${d.slice(8)}</span>
@@ -261,28 +303,30 @@ function chart(rows) {
 }
 function home() {
     if (me.role === 'instruktur') return instructorHome();
-    let today = day(), rows = sorted(data.attendance), now = rows.filter(a => a.tanggal === today), c = counts(own() ? rows : now), pending = data.journals.filter(j => j.statusPersetujuan === 'menunggu').length, cur = now.find(a => a.uid === me.id), cfg = data.settings, work = cfg && isWorkDate(today, cfg), disabled = !work || store.mode === 'firebase' && (!navigator.onLine || !data.synced) ? 'disabled' : '';
+    let today = day(), rows = sorted(data.attendance), now = rows.filter(a => a.tanggal === today), c = counts(own() ? rows : now), pending = data.journals.filter(j => j.statusPersetujuan === 'menunggu').length, cur = now.find(a => a.uid === me.id), cfg = own()?scheduleFor(data.settings,me):data.settings, phase = attendancePhase(cfg), work = cfg && isWorkDate(today, cfg), disabled = !work || store.mode === 'firebase' && (!navigator.onLine || !data.synced) ? 'disabled' : '';
+    const pendingLeave=extra.leaveRequests.some(r=>r.uid===me.id&&r.date===today&&r.state==='pending');
+    const state=cur?(autoAlfaRow(cur)&&pendingLeave?'Alfa · izin/sakit menunggu':lateLabel(cur)):pendingLeave?'Izin/sakit menunggu':phase==='closed'?(data.settings?.jadwalPerusahaan?'Alfa · menunggu sinkron':'Check-in ditutup'):phase==='late'?'Terlambat':phase==='unset'?'Jadwal belum diatur':phase==='off'?'Libur':'Belum check-in';
     if (own())
         return heading('Beranda siswa', `Halo, ${esc(me.nama.split(' ')[0])}.`, 'Presensi dan kegiatan hari ini.') + studentReminder(rows) + `<div class="two">
       <section class="card hero">
       <div class="eyebrow">Presensi hari ini · ${fmtDate(today)}</div>
       <div class="clock" id="live-clock">${hm()}</div>
-      <p class="muted">WIB${store.mode === 'firebase' ? ' · presensi divalidasi server' : ''}</p>
-      <div>${cur ? pill(cur.status) : '<span class="pill">Belum check-in</span>'}</div>
-      <p>${cur ? 'Masuk ' + clock(cur.checkIn) + ' · Pulang ' + clock(cur.checkOut) : work ? 'Siap mencatat kehadiran?' : 'Di luar hari kerja / periode PKL.'}</p>
-      <div class="actions">${!cur ? btn('Check-in sekarang', 'checkin', '', disabled) + btn('Ajukan izin', 'x-leave:izin', 'secondary', disabled) + btn('Ajukan sakit', 'x-leave:sakit', 'secondary', disabled) : cur.checkIn && !cur.checkOut ? btn('Check-out sekarang', 'checkout', '', disabled) : '<span>Presensi hari ini sudah tercatat.</span>'}</div>
+      <p class="muted">WIB</p>
+      <div><span class="pill ${phase==='late'||cur?.status==='terlambat'?'late-indicator':phase==='closed'||cur?.status==='alfa'?'alfa-indicator':''}">${esc(cap(state))}</span></div>
+      <p>${cur?.checkIn ? 'Masuk ' + clock(cur.checkIn) + ' · Pulang ' + clock(cur.checkOut) : phase==='closed'?'Check-in ditutup.':phase==='late'?'Isi alasan sebelum presensi.':phase==='unset'?'Hubungi admin.':''}</p>
+      ${cur?.lateReview==='pending'?'<p class="note">Menunggu keputusan penilai.</p>':cur?.lateReviewNote?'<p class="note">'+esc(cur.lateReviewNote)+'</p>':''}<div class="actions">${!cur ? (phase==='late'?btn('Berikan alasan terlambat','late-checkin','',disabled):btn('Check-in','checkin','',phase==='open'?disabled:'disabled')) : cur.checkIn && !cur.checkOut && ['hadir','terlambat'].includes(cur.status) ? btn('Check-out', 'checkout', '', store.mode==='firebase'&&(!navigator.onLine||!data.synced)?'disabled':'') : ''}${(!cur||autoAlfaRow(cur))&&!pendingLeave ? btn('Ajukan izin','x-leave:izin','secondary',disabled)+btn('Ajukan sakit','x-leave:sakit','secondary',disabled):''}</div>
       </section>
       <section class="card">
       <div class="card-head">
-      <h2>Jadwal PKL</h2><span class="pill">WIB</span>
+      <h2>Jadwal perusahaan</h2><span class="pill">WIB</span>
       </div>
       <div class="list">${[['Jam masuk', cfg?.jamMasuk], ['Batas terlambat', cfg?.batasTerlambat], ['Jam pulang', cfg?.jamPulang], ['Tempat PKL', me.tempatPKL]].map(([k, v]) => `<div class="list-row"><span class="muted">${k}</span><strong>${esc(v || '—')}</strong>
       </div>`).join('')}</div>
       </section>
-      </div>` + stats([['Hadir', c.hadir, 'Bulan berjalan'], ['Terlambat', c.terlambat, 'Bulan berjalan'], ['Izin / sakit', c.izin + c.sakit, 'Bulan berjalan'], ['Jurnal menunggu', pending, 'Bulan berjalan']]) + rateCard(rows) + `<section class="card">
+      </div>` + stats([['Hadir', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Terlambat menunggu',c.pendingLate,'']]) + rateCard(rows) + `<section class="card">
       <div class="card-head">
       <h2>Riwayat terbaru</h2>${btn('Lihat semua', 'nav:attendance', 'secondary small')}</div>${table(rows, 5)}</section>`;
-    return heading('Monitoring PKL / Ikhtisar', 'Dashboard kehadiran', fmtDate(today) + ' · data bulan berjalan', btn('Buka rekap', 'nav:report', 'secondary')) + stats([['Hadir hari ini', c.hadir, 'Tepat waktu'], ['Terlambat', c.terlambat, 'Hari ini'], ['Izin / sakit', c.izin + c.sakit, 'Hari ini'], ['Jurnal menunggu', pending, 'Bulan berjalan']]) + rateCard(rows) + `<div class="two">
+    return heading('Monitoring PKL / Ikhtisar', me.role==='pembimbing'?'Binaan sekolah':'Dashboard kehadiran', fmtDate(today) + ' · data bulan berjalan', btn('Buka rekap', 'nav:report', 'secondary')) + stats([['Hadir hari ini', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Terlambat menunggu',c.pendingLate,'']]) + rateCard(rows) + `<div class="two">
       <section class="card">
       <div class="card-head">
       <h2>Kehadiran 7 hari</h2><span class="pill">Bulan ini</span>
@@ -294,7 +338,7 @@ function home() {
       </div>${now.some(a => a.checkIn) ? `<div class="list">${now.filter(a => a.checkIn).sort((a, b) => clock(b.checkIn).localeCompare(clock(a.checkIn))).slice(0, 8).map(a => `<div class="list-row">
       <div><strong>${esc(nameOf(a.uid))}</strong>
       <p class="muted">${clock(a.checkIn)}</p>
-      </div>${pill(a.status)}</div>`).join('')}</div>` : empty('Belum ada presensi hari ini.')}</section>
+      </div>${pill(lateLabel(a))}</div>`).join('')}</div>` : empty('Belum ada presensi hari ini.')}</section>
       </div>
       <section class="card">
       <div class="card-head">
@@ -314,15 +358,17 @@ function studentReminder(rows) {
       </div>${btn('Buka jurnal', 'nav:journal', 'secondary')}</section>`;
 }
 function filters(withStatus = true) {
-    return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : ''}</div>`;
+    return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${own()?'':`<label for="classFilter">Kelas</label><select id="classFilter"><option value="">Semua kelas</option>${[...new Set(data.users.filter(u=>u.role==='siswa').map(u=>u.kelas).filter(Boolean))].sort().map(k=>`<option ${classFilter===k?'selected':''} value="${esc(k)}">${esc(k)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}<option value="pendingLate" ${statusFilter==='pendingLate'?'selected':''}>Terlambat menunggu</option></select>` : ''}</div>`;
 }
 function attendance() {
     return heading('Presensi', 'Riwayat kehadiran', 'Filter bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
-      </section>` + (own() || studentFilter ? calendar(month, data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter)), data.settings) : '');
+      </section>` + (me.role!=='instruktur'?`<section class="card">${productivity.renderLeaves()}</section>`:'') + (own() || studentFilter ? calendar(month, data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter)), scheduleFor(data.settings,own()?me:data.users.find(u=>u.id===studentFilter))) : '');
 }
-function photo(j) {
-    return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(j.fotoBukti || '') ? `<img class="evidence" src="${esc(j.fotoBukti)}" alt="Foto bukti kegiatan" loading="lazy">` : '';
-}
+function journalPhotos(j){return [j?.fotoBukti,...(Array.isArray(j?.fotoTambahan)?j.fotoTambahan:[])].filter(v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v));}
+function photo(j) {return `<div class="photo-grid">${journalPhotos(j).map((v,i)=>`<img class="evidence" src="${esc(v)}" alt="Foto kegiatan ${i+1}" loading="lazy">`).join('')}</div>`;}
+function photoFields(j,locked=false){return locked?'<p class="note">Foto terkunci setelah hari berganti.</p>':`<div class="photo-grid">${journalPhotos(j).map((v,i)=>`<label class="photo-choice"><img class="evidence" src="${esc(v)}" alt="Foto ${i+1}"><span><input type="checkbox" name="removePhoto" value="${i}"> Hapus</span></label>`).join('')}</div><label class="field">Tambah foto (maks. 4 total)<input name="foto" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>`;}
+async function collectPhotos(f,old,locked=false){const prev=journalPhotos(old);if(locked){if(f.getAll('foto').some(x=>x.size)||f.has('removePhoto'))throw Error('Foto sudah terkunci.');return {fotoBukti:old?.fotoBukti||'',fotoTambahan:old?.fotoTambahan||[]};}const remove=new Set(f.getAll('removePhoto').map(Number));const files=f.getAll('foto').filter(x=>x.size);const kept=prev.filter((v,i)=>!remove.has(i));if(kept.length+files.length>4)throw Error('Maksimal 4 foto.');for(const file of files)kept.push(await compress(file));return {fotoBukti:kept[0]||'',fotoTambahan:kept.slice(1)};}
+
 function journalList(rs, controls = true) {
     return rs.length ? rs.map(j => `<article class="card">
       <div class="card-head">
@@ -330,7 +376,7 @@ function journalList(rs, controls = true) {
       <h2>${esc(j.judul)}</h2>
       <p class="muted">${own() ? '' : esc(nameOf(j.uid)) + ' · '}${fmtDate(j.tanggal)}</p>
       </div>${pill(j.statusPersetujuan)}</div>
-      <p class="journal-text">${esc(j.uraian)}</p>${photo(j)}${j.catatanPembimbing ? `<div class="subtle">Catatan pembimbing: ${esc(j.catatanPembimbing)}</div>` : ''}${controls ? `<div class="actions spaced no-print">${own() && j.statusPersetujuan !== 'disetujui' ? btn('Ubah jurnal', 'editj:' + esc(j.id), 'secondary') : canReview() && j.statusPersetujuan === 'menunggu' ? btn('Setujui / tinjau', 'review:' + esc(j.id)) : ''}</div>` : ''}</article>`).join('') : empty('Belum ada jurnal.');
+      <p class="journal-text">${esc(j.uraian)}</p>${photo(j)}${j.catatanPembimbing ? `<div class="subtle">Catatan pembimbing: ${esc(j.catatanPembimbing)}</div>` : ''}${controls ? `<div class="actions spaced no-print">${me.role==='admin'?btn('Kelola foto','admin-photo:'+esc(j.id),'secondary'):''}${own() && j.statusPersetujuan !== 'disetujui' ? btn('Ubah jurnal', 'editj:' + esc(j.id), 'secondary') : canReview() && j.statusPersetujuan === 'menunggu' ? btn('Setujui / tinjau', 'review:' + esc(j.id)) : ''}</div>` : ''}</article>`).join('') : empty('Belum ada jurnal.');
 }
 function journals() {
     let rs = matchingJournals().filter(j => !journalFilter || j.statusPersetujuan === journalFilter);
@@ -343,7 +389,7 @@ function report() {
     return heading('Dokumentasi', 'Rekap bulanan', 'Presensi dan jurnal per bulan.', `<div class="actions no-print">${btn('Unduh PDF', 'pdf') + btn('Cetak / PDF foto', 'print', 'secondary')}${btn('Excel .xlsx', 'xlsx', 'secondary')}${btn('CSV', 'csv', 'secondary')}${me.role === 'admin' ? btn('Backup JSON', 'backup', 'secondary') : ''}</div>`) + `<section class="card no-print">${filters()}<p class="note spaced">Filter status hanya untuk presensi.</p>
       </section>
       <p class="print-only">${store.mode === 'demo' ? 'SIMULASI — ' : !data.synced ? 'BELUM DIKONFIRMASI SERVER — ' : ''}Periode ${month} · ${esc(studentFilter ? nameOf(studentFilter) : own() ? me.nama : 'Semua siswa')} · ${fmtDate(day())}${cohortFilter ? ' · Angkatan ' + esc(cohortFilter) : ''}</p>
-      <div class="report-summary">${statuses.map(s => `<div class="card">${pill(s)}<strong>${c[s]}</strong>
+      <div class="report-summary">${[...statuses,'pendingLate'].map(s => `<div class="card">${pill(s==='pendingLate'?'Terlambat menunggu':s)}<strong>${c[s]}</strong>
       </div>`).join('')}</div>${rateCard(rs)}<section class="card">
       <div class="card-head">
       <h2>Rekap kehadiran</h2><span class="muted">${rs.length} catatan</span>
@@ -354,18 +400,18 @@ function users() {
     if (me.role !== 'admin') return '';
     const active = data.users.filter(u => u.aktif && !u.dihapus).length;
     const registered = data.users.filter(u => !u.dihapus);
-    const archived = data.users.filter(u => u.dihapus);
-    const accountRow = u => `<article class="account-row" data-account-search="${esc([u.nama,u.email,u.role,u.tempatPKL,u.id].join(' ').toLowerCase())}">
-          <div class="avatar">${esc(u.nama?.slice(0,1).toUpperCase())}</div><div class="account-identity"><h2>${esc(u.nama || 'Profil lama')}</h2><p class="muted">${esc(u.email || 'Email belum diisi')} · ${esc(cap(u.role))}</p><p class="note">${esc(u.tempatPKL || '—')}${u.instrukturUid ? ' · Instruktur: ' + esc(nameOf(u.instrukturUid)) : ''}</p></div>
-          <div>${pill(u.dihapus ? 'dihapus' : u.aktif ? 'aktif' : 'nonaktif')}</div>
-          <div class="actions">${u.role === 'admin' || u.id === me.id ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? btn('Pulihkan profil', 'restoreu:' + esc(u.id), 'secondary small') : btn('Edit profil', 'editu:' + esc(u.id), 'secondary small') + btn('Hapus', 'archiveu:' + esc(u.id), 'danger small')}</div>
+    const archived = data.users.filter(u => u.dihapus && !u.permanentlyHidden);
+    const accountRow = u => `<article class="account-row" data-account-search="${esc([u.nama,u.email,u.role,u.tempatPKL,u.id,u.kelas,u.angkatan].join(' ').toLowerCase())}">
+          <div class="avatar">${esc(u.nama?.slice(0,1).toUpperCase())}</div><div class="account-identity"><h2>${esc(u.nama || 'Profil lama')}</h2><p class="muted">${esc(u.email || 'Email belum diisi')} · ${esc(cap(u.role))}</p><p class="note">${esc(u.kelas||'')} ${esc(u.angkatan||'')} · ${esc(u.tempatPKL || '—')}${u.instrukturUid ? ' · Instruktur: ' + esc(nameOf(u.instrukturUid)) : ''}</p></div>
+          <div>${pill(u.dihapus ? 'dihapus' : u.aktif ? 'aktif' : 'nonaktif')}${u.aktif&&!u.dihapus?`<div data-presence="${esc(u.id)}">${presenceBadge(u.id)}</div>`:''}</div>
+          <div class="actions">${u.role === 'admin' || u.id === me.id ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? btn('Pulihkan profil', 'restoreu:' + esc(u.id), 'secondary small')+btn('Hapus permanen','hideu:'+esc(u.id),'danger small') : btn('Lihat','viewu:'+esc(u.id),'secondary small')+btn('Edit profil', 'editu:' + esc(u.id), 'secondary small') + btn('Hapus', 'archiveu:' + esc(u.id), 'danger small')}</div>
         </article>`;
     return heading('Administrasi / 01', 'Direktori akun', 'Daftar dan kelola profil UID.', btn('＋ Daftar profil', 'newu')) +
-        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Buat email dan kata sandi di Firebase Authentication, lalu salin UID ke formulir Daftar profil.</p><p class="note">Hapus memindahkan profil ke arsip dan mencabut akses CerePresence. Akun Firebase Authentication dan riwayat PKL tetap ada. Pulihkan profil atau daftarkan UID yang sama untuk mengaktifkan kembali.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
+        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Daftarkan UID dari Firebase Authentication.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
         `<div class="directory-intro"><strong>${active}</strong><span>akun aktif<br><small>${registered.length} profil terdaftar · ${archived.length} dihapus</small></span></div>
-        <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, email, peran, perusahaan"></label></section>
+        <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, kelas, angkatan, perusahaan"></label></section>
         <div class="account-list">${registered.map(accountRow).join('') || empty('Belum ada profil.')}</div>
-        <section class="card spaced"><h2>Profil dihapus (${archived.length})</h2><p class="note">Riwayat tetap tersimpan. Pulihkan jika UID masih terdaftar di Firebase Authentication.</p><div class="account-list">${archived.map(accountRow).join('') || empty('Tidak ada profil dihapus.')}</div></section>`;
+        <section class="card spaced"><h2>Profil dihapus (${archived.length})</h2><p class="note">Arsip tidak menghapus riwayat.</p><div class="account-list">${archived.map(accountRow).join('') || empty('Tidak ada profil dihapus.')}</div></section>`;
 }
 function filterAccounts() {
     for (const row of root.querySelectorAll('[data-account-search]')) row.hidden = !row.dataset.accountSearch.includes(accountSearch.toLowerCase());
@@ -374,7 +420,7 @@ function appearance() {
     return heading('Preferensi akun', 'Edit tampilan', 'Warna dan mode akunmu.') + templateMarkup('theme-template');
 }
 function instructorHome() {
-    return heading('Perusahaan / Ruang instruktur', 'Bimbing dengan arah.', 'Pantau hanya siswa yang ditugaskan kepadamu.', btn('Muat ulang', 'reloadWorkspace', 'secondary')) +
+    return heading('Perusahaan / Ruang instruktur', 'Tim PKL', 'Pantau hanya siswa yang ditugaskan kepadamu.', btn('Muat ulang', 'reloadWorkspace', 'secondary')) +
         `<div class="directory-intro"><strong>${data.users.length}</strong><span>siswa binaan<br><small>Periode ${esc(month)}</small></span></div>` +
         stats([['Hadir', counts(data.attendance).hadir, 'Catatan bulan ini'], ['Terlambat', counts(data.attendance).terlambat, 'Catatan bulan ini'], ['Jurnal', data.journals.length, 'Kegiatan siswa'], ['Evaluasi', data.mentoring.length, 'Bulan ini']]) +
         `<section class="card"><div class="card-head"><h2>Siswa binaan</h2>${btn('Buka pembinaan', 'nav:mentoring', 'secondary')}</div>${data.users.map(u => `<div class="list-row"><div><strong>${esc(u.nama)}</strong><p class="muted">${esc(u.kelas)} · ${esc(u.tempatPKL)}</p></div>${btn('Evaluasi', 'evaluate:' + esc(u.id), 'secondary small')}</div>`).join('') || empty('Admin belum menugaskan siswa.')}</section>`;
@@ -398,17 +444,21 @@ function evaluationDialog(uid) {
     form.elements.target.value = note?.target ?? '';
     form.elements.feedback.value = note?.feedback ?? '';
 }
+function companyNames(){return [...new Set([...data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus).map(u=>u.tempatPKL),...extra.companies.filter(c=>c.state==='active').map(c=>c.name),...Object.keys(data.settings?.jadwalPerusahaan||{})].filter(Boolean))].sort((a,b)=>a.localeCompare(b));}
 function settings() {
-    if (me.role !== 'admin')
-        return '';
-    const c = data.settings || defaults;
-    return heading('Administrasi', 'Pengaturan PKL', 'Jadwal dan periode PKL · WIB.') + `<section class="card">
-      <form id="settings-form" class="form">
-      <h2>Jadwal & periode</h2>
-      <div class="form-grid">${field('jamMasuk', 'Jam masuk', c.jamMasuk, 'time', 'required')}${field('batasTerlambat', 'Batas terlambat', c.batasTerlambat, 'time', 'required')}${field('jamPulang', 'Jam pulang', c.jamPulang, 'time', 'required')}${field('mulai', 'Mulai PKL', c.mulai, 'date', 'required')}${field('selesai', 'Selesai PKL', c.selesai, 'date', 'required')}</div><label>Hari kerja</label>
-      <div class="weekdays">${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((s, i) => `<label><input type="checkbox" name="hariKerja" value="${i}" ${c.hariKerja.includes(i) ? 'checked' : ''}>${s}</label>`).join('')}</div><button type="submit" class="btn">Simpan pengaturan</button>
-      </form>
-      </section>`;
+    if(me.role!=='admin')return '';
+    const names=companyNames();
+    if(!names.includes(selectedCompany))selectedCompany=names[0]||'';
+    const existing=scheduleFor(data.settings,{tempatPKL:selectedCompany}), c=existing||data.settings||defaults;
+    return heading('Administrasi','Jadwal PKL','')+`<section class="card"><form id="settings-form" class="form">
+      <label class="field">Perusahaan<select id="schedule-company" name="company" required><option value="" disabled ${!selectedCompany?'selected':''}>Pilih perusahaan</option>${names.map(n=>`<option value="${esc(n)}" ${n===selectedCompany?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+      ${!names.length?'<p class="note">Tambahkan perusahaan atau isi tempat PKL siswa terlebih dahulu.</p>':''}
+      ${existing&&data.settings?.jadwalPerusahaan?'<p class="note">Jadwal aktif · WIB</p>':'<p class="note">Belum ada jadwal khusus. Isi dan simpan.</p>'}
+      <div class="form-grid">${field('jamMasuk','Jam masuk',c.jamMasuk,'time','required')}${field('batasTerlambat','Batas terlambat',c.batasTerlambat,'time','required')}${field('jamPulang','Jam pulang',c.jamPulang,'time','required')}${field('mulai','Mulai PKL',c.mulai,'date','required')}${field('selesai','Selesai PKL',c.selesai,'date','required')}</div><label>Hari kerja</label>
+      <div class="weekdays">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((n,i)=>`<label><input type="checkbox" name="hariKerja" value="${i}" ${c.hariKerja.includes(i)?'checked':''}>${n}</label>`).join('')}</div>
+      <p class="note">Atur seluruh perusahaan sebelum presensi. Jadwal baru tidak mengubah riwayat lama.</p>
+      <button class="btn" type="submit" ${!selectedCompany?'disabled':''}>Simpan jadwal</button></form></section>
+      <section class="card"><h2>Jadwal perusahaan</h2>${names.map(n=>{const j=data.settings?.jadwalPerusahaan?.[n];return `<div class="list-row"><strong>${esc(n)}</strong><span class="muted">${j?esc(j.jamMasuk+' – '+j.jamPulang+' · toleransi '+j.batasTerlambat):'Belum diatur'}</span></div>`}).join('')||empty()}</section><section class="card"><h2>Bantuan sebelum masuk</h2><form id="support-contact-form" class="form spaced">${field('email','Email layanan publik',supportContact,'email','maxlength="150"')}<p class="note">Email ini publik. Gunakan email layanan; kosongkan untuk menonaktifkan.</p><button class="btn" type="submit">Simpan kontak</button></form></section>`;
 }
 function dialog(title, body, closeLabel = 'Tutup') {
     modal.innerHTML = `<h2 id="dialog-title">${title}</h2>${body}<div class="actions spaced">${btn(closeLabel, 'close', 'secondary')}</div>`;
@@ -417,20 +467,26 @@ function dialog(title, body, closeLabel = 'Tutup') {
     if (closeLabel === 'Batal') modal.querySelector('[data-act=close]')?.focus();
 }
 function journalDialog(j) {
-    let dates = sorted(data.attendance.filter(a => a.uid === me.id && ['hadir', 'terlambat'].includes(a.status) && !data.journals.some(x => x.tanggal === a.tanggal && x.id !== j?.id)));
+    let dates = sorted(data.attendance.filter(a => a.uid === me.id && isAcceptedAttendance(a) && !data.journals.some(x => x.tanggal === a.tanggal && x.id !== j?.id)));
     if (!j && !dates.length) {
         toast('Check-in pada hari kerja sebelum menulis jurnal.', true);
         return;
     }
-    dialog(j ? 'Ubah jurnal' : 'Tulis jurnal', `<form id="journal-form" class="form"><label class="field">Tanggal<select name="tanggal" ${j ? 'disabled' : ''}>${(j ? [j] : dates).map(a => `<option value="${a.tanggal}">${fmtDate(a.tanggal)}</option>`).join('')}</select></label>${field('judul', 'Judul kegiatan', j?.judul, 'text', 'required maxlength="120"')}<label class="field">Uraian kegiatan<textarea name="uraian" maxlength="4000" required>${esc(j?.uraian || '')}</textarea></label><label class="field">Foto bukti (opsional)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"><span class="note">Foto opsional. Hindari informasi rahasia.</span></label>${j ? `<label><input name="hapusFoto" type="checkbox"> Hapus foto lama</label>` : ''}<button class="btn" type="submit">Simpan jurnal</button>
+    dialog(j ? 'Ubah jurnal' : 'Tulis jurnal', `<form id="journal-form" class="form"><label class="field">Tanggal<select name="tanggal" ${j ? 'disabled' : ''}>${(j ? [j] : dates).map(a => `<option value="${a.tanggal}">${fmtDate(a.tanggal)}</option>`).join('')}</select></label>${field('judul', 'Judul kegiatan', j?.judul, 'text', 'required maxlength="120"')}<label class="field">Uraian kegiatan<textarea name="uraian" maxlength="4000" required>${esc(j?.uraian || '')}</textarea></label>${photoFields(j,Boolean(j&&j.tanggal!==day()))}<button class="btn" type="submit">Simpan jurnal</button>
       </form>`);
     modal.dataset.jid = j?.id || '';
+    const date=modal.querySelector('[name=tanggal]'), files=modal.querySelector('[name=foto]');if(date&&files){const sync=()=>{files.disabled=date.value!==day();if(files.disabled)files.value='';};date.addEventListener('change',sync);sync();}
 }
 function userDialog(u) {
     if (u?.role === 'admin') return;
     const restoring = u?.dihapus === true;
     dialog(restoring ? 'Pulihkan profil' : u ? 'Edit profil' : 'Daftar profil', templateMarkup('account-template'));
     const form = $('#user-form');
+    const cohort=form.elements.angkatan;
+    const year=new Date().getFullYear();
+    for(const v of [...new Set([...data.users.map(x=>x.angkatan),u?.angkatan,...Array.from({length:12},(_,i)=>String(year-6+i))].filter(Boolean))].sort())cohort.add(new Option(v,v));
+    cohort.add(new Option('＋ Tambah angkatan','__new'));
+    cohort.addEventListener('change',()=>{if(cohort.value!=='__new')return;const v=prompt('Nama angkatan (maks. 20 karakter)')?.trim();if(v&&v.length<=20&&v!=='__new'){if(![...cohort.options].some(o=>o.value===v))cohort.add(new Option(v,v),cohort.options.length-1);cohort.value=v;}else cohort.value='';});
     for (const key of ['nama','email','role','kelas','tempatPKL','angkatan']) {
         if (u?.[key] !== undefined) form.elements[key].value = u[key];
     }
@@ -527,7 +583,7 @@ async function exportPDF() {
         line('Persentase kehadiran tercatat: ' + (rate === null ? '—' : rate + '%') + ' (berdasarkan catatan).');
         y += 4;
         for (let r of rs)
-            line(`${r.tanggal} | ${nameOf(r.uid)} | ${r.status} | ${clock(r.checkIn)} - ${clock(r.checkOut)} | ${r.keterangan || ''}`);
+            line(`${r.tanggal} | ${nameOf(r.uid)} | ${lateLabel(r)} | ${clock(r.checkIn)} - ${clock(r.checkOut)} | ${r.keterangan || ''}`);
         y += 6;
         line('Jurnal kegiatan', 15);
         for (let j of js) {
@@ -549,6 +605,7 @@ async function exportPDF() {
 }
 root.addEventListener('change', e => {
     let t = e.target;
+    if(t.id==='schedule-company'&&me?.role==='admin'){if(t.form?.dataset.dirty==='true'&&!confirm('Ganti perusahaan tanpa menyimpan perubahan?')){t.value=selectedCompany;return;}selectedCompany=t.value;render();return;}
     if (t.id === 'month' && /^\d{4}-(0[1-9]|1[0-2])$/.test(t.value)) {
         month = t.value;
         watch();
@@ -562,6 +619,7 @@ root.addEventListener('change', e => {
         statusFilter = t.value;
         render();
     }
+    else if(t.id==='classFilter'){classFilter=t.value;studentFilter='';render();}
     else if (t.id === 'cohortFilter') {
         cohortFilter = t.value;
         render();
@@ -581,12 +639,13 @@ document.addEventListener('click', async (e) => {
     if (act === 'login')
         return run(async () => enter(await store.login(id)));
     if (act === 'feedback' && me && !modal.open) {
-        if (me.role === 'admin') return run(async () => {
-            const rows = await store.feedbackList();
-            dialog('Masukan pengguna', `<p class="note">50 masukan terbaru · hanya admin.</p><div class="feedback-list">${rows.map(r => `<article class="feedback-item"><div class="feedback-meta"><strong>${esc(data.users.find(u=>u.id===r.uid)?.nama || r.uid)}</strong><span class="pill">${esc(r.category)}</span></div><small class="muted">${esc(r.date)}</small><p>${esc(r.message)}</p></article>`).join('') || '<p class="empty">Belum ada masukan.</p>'}</div>`);
-        });
-        return dialog('Kirim masukan', `<form id="feedback-form" class="form"><label class="field">Kategori<select name="category" required><option value="web">Website</option><option value="akun">Akun</option><option value="lainnya">Lainnya</option></select></label><label class="field">Apa yang perlu diperbaiki?<textarea name="message" required minlength="5" maxlength="1000" rows="4"></textarea></label><p class="note">Hanya admin dan kamu yang dapat mengakses masukan ini. Jangan tulis kata sandi atau data rahasia. Maksimal 1 per hari.</p><p class="error" id="feedback-error" role="alert" hidden></p><button class="btn" type="submit">Kirim</button></form>`);
+        if(me.role==='admin')return run(async()=>{feedbackRows=[];feedbackCursor=null;await loadFeedback();});
+        return run(async()=>{const row=await store.feedbackOwn();dialog('Pengaduan',(row?`<section class="feedback-item"><span class="pill">${esc(row.category)}</span><p>${esc(row.message)}</p><h3>Jawaban admin</h3><p>${esc(row.reply||'Menunggu tanggapan')}</p></section><p class="note">Satu pengaduan per hari.</p>`:`<form id="feedback-form" class="form"><label class="field">Kategori<select name="category" required><option value="web">Website</option><option value="akun">Akun</option><option value="lainnya">Lainnya</option></select></label><label class="field">Kendala<textarea name="message" required minlength="5" maxlength="1000" rows="4"></textarea></label><p class="note">Hanya kamu dan admin. Jangan tulis sandi.</p><p class="error" id="feedback-error" role="alert" hidden></p><button class="btn" type="submit">Kirim</button></form>`)+`<div class="actions spaced">${btn('Riwayat jawaban','feedback-history','secondary')}</div>`);});
     }
+    if(act==='feedback-history'&&me&&me.role!=='admin'){modal.close();return dialog('Riwayat pengaduan',`<form id="feedback-history-form" class="form">${field('date','Tanggal',day(),'date',`required max="${day()}"`)}<button class="btn" type="submit">Lihat jawaban</button></form><div id="feedback-history-result" class="spaced"></div>`);}
+    if(act==='feedback-more'&&me?.role==='admin')return run(loadFeedback);
+    if(act==='feedback-reply'&&me?.role==='admin'){const r=feedbackRows.find(x=>x.id===id);if(!r)return;modal.close();dialog('Balas pengaduan',`<p>${esc(r.message)}</p><form id="feedback-reply-form" class="form"><input type="hidden" name="id" value="${esc(r.id)}"><label class="field">Jawaban<textarea name="reply" required maxlength="2000">${esc(r.reply||'')}</textarea></label><button class="btn" type="submit">Kirim jawaban</button></form>`,'Batal');return;}
+    if(act==='device-notices'&&me){if(!('Notification' in window))return toast('Notifikasi perangkat tidak didukung.');const result=await Notification.requestPermission();noticeEnabled=result==='granted';toast(noticeEnabled?'Notifikasi saat aplikasi terbuka aktif.':'Izin notifikasi belum diberikan.');return;}
     if (act === 'logout') {
         if (!me || modal.open) return;
         return dialog('Yakin mau keluar?', '<p>Keluar dari akun di perangkat ini?</p><div class="actions spaced">' + btn('Ya, keluar', 'confirm-logout', 'danger') + '</div>', 'Batal');
@@ -594,7 +653,7 @@ document.addEventListener('click', async (e) => {
     if (act === 'confirm-logout')
         return run(async () => {
             await store.logout();
-            unsub?.(); stopExtra?.(); productivity.reset();
+            unsub?.(); stopExtra?.(); stopPresence?.();clearInterval(heartbeatTimer);personal={};presence={}; productivity.reset();
             if (modal.open) modal.close();
             clearTimeout(toastTimer);
             $("#toast").className = "";
@@ -610,6 +669,7 @@ document.addEventListener('click', async (e) => {
         refresh();
         return;
     }
+    if(act==='reset'&&!modal.open)return run(async()=>{try{supportContact=(await store.supportRead())?.email||'';}catch{supportContact='';}dialog('Bantuan akun',`<form id="reset-form" class="form"><h3>Reset kata sandi</h3>${field('email','Email akun',$('#login-form input[name=email]')?.value||'','email','required')}<button class="btn" type="submit">Kirim tautan reset</button></form><hr><form id="login-support-form" class="form"><h3>Pengaduan sebelum masuk</h3><label class="field">Kendala<select name="category"><option>Lupa email / akun</option><option>Belum memiliki akun</option><option>Tidak dapat masuk</option><option>Lainnya</option></select></label>${field('name','Nama','','text','required maxlength="100"')}<label class="field">Pesan<textarea name="message" required maxlength="1000" rows="3"></textarea></label><p class="note">Jangan tulis kata sandi. ${supportContact?'Dikirim melalui aplikasi email perangkat.':'Kontak layanan belum dipublikasikan. Hubungi admin sekolah/PKL.'}</p><button class="btn secondary" type="submit" ${supportContact?'':'disabled'}>Buka email pengaduan</button></form>`,'Batal');});
     if (act === 'reset') {
         let email = $('#login-form input[name=email]').value;
         if (!email)
@@ -621,9 +681,20 @@ document.addEventListener('click', async (e) => {
     }
     if (!me)
         return;
+    if(act==='admin-photo'&&me.role==='admin'){const j=data.journals.find(x=>x.id===id);if(!j)return;dialog('Kelola foto jurnal',`<form id="admin-photo-form" class="form">${photoFields(j)}<button class="btn" type="submit">Simpan foto</button></form>`,'Batal');modal.dataset.jid=id;return;}
+    if(act==='edit-self')return dialog('Edit profil',`<form id="personal-form" class="form">${field('nickname','Nama panggilan',personal.nickname||'','text','maxlength="50"')}<label class="field">Bio<textarea name="bio" maxlength="300">${esc(personal.bio||'')}</textarea></label><label class="field">Foto profil<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp"></label><label><input name="removeAvatar" type="checkbox"> Hapus foto profil</label><button class="btn" type="submit">Simpan profil</button></form>`,'Batal');
+    if(act==='viewu'&&me.role==='admin')return run(async()=>{const u=data.users.find(x=>x.id===id&&!x.dihapus);if(!u)return;const p=await store.personalRead(id)||{};const visible=new Set(u.role==='siswa'?[u.id]:u.role==='instruktur'?data.users.filter(x=>x.role==='siswa'&&x.aktif&&!x.dihapus&&x.instrukturUid===u.id).map(x=>x.id):data.users.filter(x=>x.role==='siswa').map(x=>x.id)),a=data.attendance.filter(x=>visible.has(x.uid)),j=data.journals.filter(x=>visible.has(x.uid));dialog('Pratinjau akun · '+esc(roleNames[u.role]),`<div class="profile-cover"><div class="profile-avatar">${p.avatar?`<img src="${esc(p.avatar)}" alt="Foto profil">`:esc(u.nama.slice(0,1))}</div><div><h2>${esc(u.nama)}</h2><p>${esc(p.bio||'')}</p>${presenceBadge(id)}</div></div><p class="note">Hanya lihat · data bulan ${esc(month)}. Tidak masuk sebagai pengguna.</p><dl class="preview-details"><dt>Email</dt><dd>${esc(u.email)}</dd><dt>Kelas</dt><dd>${esc(u.kelas||'—')}</dd><dt>Angkatan</dt><dd>${esc(u.angkatan||'—')}</dd><dt>Instansi</dt><dd>${esc(u.tempatPKL||'—')}</dd></dl><h3>Presensi (${a.length})</h3>${table(a,10)}<h3>Jurnal (${j.length})</h3>${journalList(j.slice(0,5),false)}`);});
+    if(act==='hideu'&&me.role==='admin'){const u=data.users.find(x=>x.id===id&&x.dihapus&&!x.permanentlyHidden);if(!u)return;return dialog('Hapus permanen dari daftar?',`<p>Profil ${esc(u.nama)} tidak dapat dipulihkan dari web. Riwayat dan akun Authentication tetap ada.</p>${btn('Hapus permanen','confirm-hideu:'+esc(id),'danger')}`,'Batal');}
+    if(act==='confirm-hideu'&&me.role==='admin')return run(async()=>{await store.hideUser(id);modal.close();toast('Profil disembunyikan permanen.');});
+    if(act==='late-checkin'&&own()){if(data.attendance.some(a=>a.uid===me.id&&a.tanggal===day())||attendancePhase(scheduleFor(data.settings,me))!=='late')return toast('Presensi tidak tersedia.',true);return dialog('Alasan terlambat',`<form id="late-checkin-form" class="form"><label class="field">Alasan<textarea name="reason" required maxlength="500" rows="3"></textarea></label><p class="note">Penilai menentukan kehadiran.</p><button class="btn" type="submit">Kirim & check-in</button></form>`,'Batal');}
+    if(act==='late-review'&&!own()){
+        const r=data.attendance.find(a=>a.id===id&&a.lateReview==='pending');if(!r)return;
+        return dialog('Tinjau keterlambatan',`<p><strong>${esc(nameOf(r.uid))}</strong> · ${fmtDate(r.tanggal)} · ${clock(r.checkIn)}</p><p class="journal-text">${esc(r.keterangan)}</p><form id="late-review-form" class="form"><input type="hidden" name="id" value="${esc(id)}"><label class="field">Keputusan<select name="decision"><option value="approved">Terima (terlambat)</option><option value="rejected">Tolak (alfa)</option></select></label><label class="field">Catatan (wajib jika ditolak)<textarea name="note" maxlength="500" rows="3"></textarea></label><button class="btn" type="submit">Simpan keputusan</button></form>`,'Batal');
+    }
     if (act === 'checkin' || act === 'checkout') {
         if (!own())
             return;
+        if(act==='checkin'&&attendancePhase(scheduleFor(data.settings,me))==='late')return document.querySelector('[data-act=late-checkin]')?.click()||render();
         return run(async () => {
             act === 'checkin' ? await store.attend('checkin') : await store.checkout();
             toast('Presensi berhasil dicatat.');
@@ -642,11 +713,13 @@ document.addEventListener('click', async (e) => {
     if (act === 'evaluate') return evaluationDialog(id);
     if (act === 'reloadWorkspace' && me.role === 'instruktur') return run(async () => { await store.reloadWorkspace(); });
     if (act === 'color' && view === 'appearance') {
+        $('#theme-form').dataset.dirty='true';
         $('#theme-form').elements.accent.value = id;
         previewTheme();
         return;
     }
     if (act === 'themeReset' && view === 'appearance') {
+        $('#theme-form').dataset.dirty='true';
         $('#theme-form').elements.mode.value = defaultTheme.mode;
         $('#theme-form').elements.accent.value = defaultTheme.accent;
         previewTheme();
@@ -677,7 +750,7 @@ document.addEventListener('click', async (e) => {
         });
     }
     if (act === 'alfa' && me.role === 'admin')
-        return dialog('Catat alfa', `<form id="alfa-form" class="form"><label class="field">Siswa<select name="uid" required>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}">${esc(u.nama)}</option>`).join('')}</select></label>${field('tanggal', 'Tanggal', shiftDay(day(), -1), 'date', `required max="${shiftDay(day(), -1)}"`)}<p class="note">Hanya hari kerja yang sudah lewat tanpa catatan presensi.</p><button class="btn" type="submit">Catat alfa</button>
+        return dialog('Catat alfa', `<form id="alfa-form" class="form"><label class="field">Siswa<select name="uid" required>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}">${esc(u.nama)}</option>`).join('')}</select></label>${field('tanggal', 'Tanggal', shiftDay(day(), -1), 'date', `required max="${shiftDay(day(), -1)}"`)}<p class="note">Tidak menimpa presensi atau pengajuan yang ada.</p><button class="btn" type="submit">Catat alfa</button>
       </form>`);
     if (['csv', 'xlsx', 'pdf', 'print', 'backup'].includes(act) && store.mode === 'firebase' && (!navigator.onLine || !data.synced)) {
         return toast('Tunggu data dikonfirmasi server sebelum mengekspor.', true);
@@ -685,13 +758,13 @@ document.addEventListener('click', async (e) => {
     if (act === 'print')
         return window.print();
     if (act === 'csv') {
-        let rows = [['Nama', 'Tanggal', 'Masuk WIB', 'Pulang WIB', 'Status', 'Keterangan'], ...filtered().map(r => [nameOf(r.uid), r.tanggal, clock(r.checkIn), clock(r.checkOut), r.status, r.keterangan])];
+        let rows = [['Nama', 'Tanggal', 'Masuk WIB', 'Pulang WIB', 'Status', 'Keterangan'], ...filtered().map(r => [nameOf(r.uid), r.tanggal, clock(r.checkIn), clock(r.checkOut), lateLabel(r), [r.keterangan,r.lateReviewNote].filter(Boolean).join(' | ')])];
         return download(`CerePresence-${month}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
     }
     if (act === 'xlsx') {
         const rs=filtered(), js=matchingJournals(), c=counts(rs);
-        const sheets=[{name:'Ringkasan',widths:[34,65],rows:[['CerePresence — Rekap PKL','Keterangan'],['Periode',month],['Sumber',store.mode==='demo'?'SIMULASI':'Data terkonfirmasi server'],['Siswa',studentFilter?nameOf(studentFilter):own()?me.nama:'Sesuai hak akses'],['Angkatan',cohortFilter||'Semua'],['Filter presensi',statusFilter||'Semua'],...statuses.map(x=>[cap(x),c[x]]),['Kehadiran tercatat (%)',attendanceRate(rs)??'Belum ada data'],['Jurnal',js.length]]},
-        {name:'Presensi',widths:[28,15,14,14,16,50],rows:[['Nama','Tanggal','Masuk WIB','Pulang WIB','Status','Keterangan'],...rs.map(r=>[nameOf(r.uid),r.tanggal,clock(r.checkIn),clock(r.checkOut),r.status,r.keterangan||''])]},
+        const sheets=[{name:'Ringkasan',widths:[34,65],rows:[['CerePresence — Rekap PKL','Keterangan'],['Periode',month],['Sumber',store.mode==='demo'?'SIMULASI':'Data terkonfirmasi server'],['Siswa',studentFilter?nameOf(studentFilter):own()?me.nama:'Sesuai hak akses'],['Angkatan',cohortFilter||'Semua'],['Filter presensi',statusFilter||'Semua'],...statuses.map(x=>[cap(x),c[x]]),['Terlambat menunggu',c.pendingLate],['Kehadiran tercatat (%)',attendanceRate(rs)??'Belum ada data'],['Jurnal',js.length]]},
+        {name:'Presensi',widths:[28,15,14,14,16,50],rows:[['Nama','Tanggal','Masuk WIB','Pulang WIB','Status','Keterangan'],...rs.map(r=>[nameOf(r.uid),r.tanggal,clock(r.checkIn),clock(r.checkOut),lateLabel(r),[r.keterangan,r.lateReviewNote].filter(Boolean).join(' | ')])]},
         {name:'Jurnal',widths:[28,15,34,65,22,50],rows:[['Nama','Tanggal','Judul','Uraian','Status','Catatan'],...js.map(j=>[nameOf(j.uid),j.tanggal,j.judul,j.uraian,j.statusPersetujuan,j.catatanPembimbing||''])]}];
         return download(`CerePresence-${month}.xlsx`,excelWorkbook(sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
@@ -705,12 +778,18 @@ document.addEventListener('submit', e => {
     const formId = form.getAttribute('id') || '';
     e.preventDefault();
     let f = new FormData(form), get = k => String(f.get(k) || '').trim();
+    if(formId==='login-support-form'&&!me){if(!supportContact)return toast('Kontak layanan belum tersedia.',true);const subject='[CerePresence • Bantuan login] '+get('category'),body='Nama: '+get('name')+'\n\n'+get('message');window.location.href='mailto:'+encodeURIComponent(supportContact).replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);return;}
+    if(formId==='reset-form'&&!me)return run(async()=>{if(store.mode==='demo'){modal.close();toast('Demo: tidak mengirim email.');return;}await store.reset(get('email'));modal.close();toast('Jika terdaftar, periksa email reset.');});
     if (formId === 'login-form')
         return run(async () => { const u = await store.login(get('email'), String(f.get('password')), f.has('remember')); form.reset(); await enter(u); });
     if (!me)
         return;
     run(async () => {
-        if (formId === 'feedback-form' && me.role !== 'admin') {
+        if(formId==='support-contact-form'&&me.role==='admin'){await store.supportSave(get('email'));supportContact=get('email');delete form.dataset.dirty;toast('Kontak layanan disimpan.');return;}
+        else if(formId==='feedback-history-form'&&me.role!=='admin'){const r=await store.feedbackOwn(get('date'));$('#feedback-history-result').innerHTML=r?`<section class="feedback-item"><p>${esc(r.message)}</p><h3>Jawaban admin</h3><p>${esc(r.reply||'Menunggu tanggapan')}</p></section>`:empty('Tidak ada pengaduan.');return;}
+        if(formId==='feedback-reply-form'&&me.role==='admin'){await store.feedbackReply(get('id'),get('reply'));}
+        else if(formId==='personal-form'){let avatar=personal.avatar||'';if(f.has('removeAvatar'))avatar='';if(f.get('avatar')?.size)avatar=await compress(f.get('avatar'));const value={nickname:get('nickname'),bio:get('bio'),avatar};await store.personalSave(value);personal=value;}
+        else if (formId === 'feedback-form' && me.role !== 'admin') {
             const errorNode = form.querySelector('#feedback-error');
             errorNode.hidden = true;
             try { await store.feedbackSend(get('category'),get('message')); }
@@ -721,16 +800,11 @@ document.addEventListener('submit', e => {
         }
         else if (formId.startsWith('x-')) await productivity.submit(formId,get);
         else if (formId === 'journal-form' && own()) {
-            let old = data.journals.find(j => j.id === modal.dataset.jid);
-            let pic = old?.fotoBukti || '';
-            if (f.has('hapusFoto'))
-                pic = '';
-            if (f.get('foto')?.size)
-                pic = await compress(f.get('foto'));
-            if (!get('judul') || !get('uraian'))
-                throw Error('Judul dan uraian wajib');
-            await store.journal({ tanggal: old?.tanggal || get('tanggal'), judul: get('judul'), uraian: get('uraian'), fotoBukti: pic });
-        }
+            const old=data.journals.find(j=>j.id===modal.dataset.jid), date=old?.tanggal||get('tanggal');
+            const pics=await collectPhotos(f,old,date!==day());
+            if(!get('judul')||!get('uraian'))throw Error('Judul dan uraian wajib');
+            await store.journal({tanggal:date,judul:get('judul'),uraian:get('uraian'),...pics});
+        }else if(formId==='admin-photo-form'&&me.role==='admin'){const old=data.journals.find(j=>j.id===modal.dataset.jid);if(!old)throw Error('Jurnal tidak ditemukan');await store.adminPhotos(old.id,await collectPhotos(f,old));}
         else if (formId === 'review-form' && canReview()) {
             if (get('status') === 'perbaikan' && !get('catatan'))
                 throw Error('Isi catatan perbaikan');
@@ -747,17 +821,20 @@ document.addEventListener('submit', e => {
             await store.themeSave(next);
             currentTheme = applyTheme(next);
         }
+        else if(formId==='late-checkin-form'&&own()){if(data.attendance.some(a=>a.uid===me.id&&a.tanggal===day())||attendancePhase(scheduleFor(data.settings,me))!=='late')throw Error('Presensi telah ditutup atau sudah tercatat.');await store.attend('checkin',get('reason'));}
+        else if(formId==='late-review-form'&&!own()){await store.reviewLate(get('id'),get('decision')==='approved',get('note'));}
         else if (formId === 'settings-form' && me.role === 'admin') {
             let c = { jamMasuk: get('jamMasuk'), batasTerlambat: get('batasTerlambat'), jamPulang: get('jamPulang'), mulai: get('mulai'), selesai: get('selesai'), hariKerja: f.getAll('hariKerja').map(Number) };
-            if (!validConfig(c))
-                throw Error('Periksa urutan jam, periode dan hari kerja.');
-            await store.settings(c);
+            if (!validConfig(c)||c.batasTerlambat>=c.jamPulang||!companyNames().includes(get('company')))
+                throw Error('Pilih perusahaan dan periksa urutan jam, periode serta hari kerja.');
+            await store.companySchedule(get('company'),c);
         }
         else if (formId === 'alfa-form' && me.role === 'admin') {
             await store.alfa(get('uid'), get('tanggal'));
         }
         else
             return;
+        if(form.dataset.dirty)delete form.dataset.dirty;
         if (modal.open)
             modal.close();
         toast('Data berhasil disimpan.');
@@ -773,7 +850,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=4.2.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=5.0.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)
