@@ -3,7 +3,7 @@ import { excelWorkbook } from './excel.js?v=5.3.0';
 import { installCerePresence, startPWA } from './pwa.js?v=5.3.0';
 import { firebaseConfig, allowDemo } from './firebase-config.js?v=5.3.0';
 import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=5.3.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.3.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=5.4.0';
 import { demoStore } from './store.js?v=5.3.0';
 import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=5.3.0';
 import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue } from './core.js?v=5.3.0';
@@ -17,6 +17,7 @@ let feedbackCursor=null, feedbackRows=[];
 let noticeCount=null, noticeEnabled=false, ticketCount=0, stopTickets, ticketRows=[],ticketCursor=null;
 const ticketLabels={password:'Lupa sandi',account:'Lupa akun',new:'Belum punya akun',login:'Kendala masuk',other:'Lainnya'};
 const roleNames={admin:'Administrator',siswa:'Siswa',pembimbing:'Pembimbing sekolah',instruktur:'Instruktur perusahaan'};
+const roleHints={admin:'Kelola akun, kehadiran dan perusahaan.',siswa:'Catat kehadiran dan selesaikan tugas.',pembimbing:'Pantau siswa dan tinjau jurnal.',instruktur:'Kelola tugas dan evaluasi tim PKL.'};
 const presenceText=uid=>{const t=presence[uid];const ms=t?.toMillis?.()??Date.parse(t||'');return Number.isFinite(ms)&&Date.now()-ms<300000?'Aktif baru-baru ini':'Tidak aktif / belum terdeteksi';};
 const presenceBadge=uid=>`<span class="presence ${presenceText(uid).startsWith('Aktif')?'on':''}">${presenceText(uid)}</span>`;
 const profilePage=()=>heading('', 'Profil saya','')+`<section class="card profile-cover"><div class="profile-avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="Foto profil">`:esc(me.nama.slice(0,1).toUpperCase())}</div><div><span class="role-chip">${roleNames[me.role]}</span><h1>${esc(me.nama)}</h1><p>${esc(personal.nickname||me.email||'')}</p><div data-presence="${esc(me.id)}">${presenceBadge(me.id)}</div></div>${btn('Edit profil','edit-self')}</section><section class="card profile-info"><h2>Tentang saya</h2><p>${esc(personal.bio||'Belum ada bio.')}</p><dl><dt>Email akun</dt><dd>${esc(me.email||'—')}</dd><dt>Kelas</dt><dd>${esc(me.kelas||'—')}</dd><dt>Angkatan</dt><dd>${esc(me.angkatan||'—')}</dd><dt>Instansi</dt><dd>${esc(me.tempatPKL||'—')}</dd></dl>${btn('Tema','nav:appearance','secondary')}${btn('Aktifkan notifikasi perangkat','device-notices','secondary')}</section>`;
@@ -31,7 +32,7 @@ const field = (name, label, value = '', type = 'text', extra = '') => `<label cl
 const heading = (k, t, sub, right = '') => `<div class="heading">
       <div>
       <h1>${t}</h1>
-      ${sub && /^(Filter|Presensi dan jurnal)/.test(sub) ? `<p class="muted">${sub}</p>` : ''}
+      ${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
       </div>${right}</div>`;
 const empty = (s = 'Belum ada data.') => `<p class="empty">${s}</p>`;
 function toast(s, e = false) {
@@ -94,7 +95,7 @@ function loginScreen() {
 }
 function menus() {
     const byRole={
-      admin:[['home','Dashboard'],['users','Akun'],['attendance','Presensi'],['journal','Jurnal'],['report','Rekap'],['work','Ruang kerja'],['mentoring','Evaluasi'],['settings','Atur'],['support','Bantuan akun']],
+      admin:[['home','Dashboard'],['users','Kelola akun'],['attendance','Presensi'],['journal','Jurnal'],['report','Rekap'],['work','Ruang kerja'],['mentoring','Evaluasi'],['settings','Pengaturan'],['support','Bantuan akun']],
       siswa:[['home','Beranda'],['attendance','Presensi'],['journal','Jurnal saya'],['work','Tugas'],['mentoring','Evaluasi'],['report','Rekap saya']],
       pembimbing:[['home','Binaan'],['attendance','Presensi'],['journal','Tinjau jurnal'],['report','Rekap kelas'],['mentoring','Evaluasi'],['work','Koordinasi']],
       instruktur:[['home','Tim PKL'],['work','Tugas'],['attendance','Presensi'],['journal','Jurnal'],['mentoring','Penilaian'],['report','Rekap']]
@@ -132,7 +133,7 @@ function render() {
     ].filter(Boolean).join('');
     const n=productivity.unread();if(noticeEnabled&&noticeCount!==null&&n>noticeCount&&window.Notification?.permission==='granted'){void (async()=>{try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification('CerePresence',{body:'Ada pemberitahuan baru.'});else new Notification('CerePresence',{body:'Ada pemberitahuan baru.'});}catch{}})();}noticeCount=n;
     const person = `<div class="header-identity"><span class="avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="">`:esc(me.nama.slice(0,1).toUpperCase())}</span><span class="profile-name">${esc(me.nama)}<small>${roleNames[me.role]}</small></span><span class="role-chip">${roleNames[me.role]}</span></div><div class="header-tools">${btn('Cari','x-palette','secondary small')}${btn('Notifikasi <span class="notification-count">'+productivity.unread()+'</span>','x-tab:notifications','secondary small notification-button')}${me.role==='admin'?btn('Bantuan akun <span class="notification-count" data-ticket-count>'+ (ticketCount>=50?'50+':ticketCount)+'</span>','nav:support','secondary small'):''}${btn('↓ Instal','install','small install-button')}${btn('Profil','nav:profile','secondary small')}${btn('Keluar','logout','secondary small')}</div>`;
-    const slots = { brand: brand(), person, role: roleNames[me.role], nav: nav(), crumb: esc(menus().find(item => item[0] === view)?.[1] || 'Tema'), today: esc(fmtDate(day())), banners, page, help: `<span>Absensi PKL</span><button type="button" class="help-link" data-act="feedback">${me.role==='admin'?'✉ Pengaduan pengguna':'✉ Pengaduan'}</button>` };
+    const slots = { brand: brand(), person, role: roleNames[me.role], roleHint: roleHints[me.role], status: esc(status), nav: nav(), crumb: esc(menus().find(item => item[0] === view)?.[1] || 'Tema'), today: esc(fmtDate(day())), banners, page, help: `<span>Absensi PKL</span><button type="button" class="help-link" data-act="feedback">${me.role==='admin'?'✉ Pengaduan pengguna':'✉ Pengaduan'}</button>` };
     const layout = root.querySelector('.layout');
     const menuKey = menus().map(([id, label]) => `${id}:${label}`).join('|');
     if (layout?.dataset.menuKey === menuKey) {
@@ -156,6 +157,8 @@ function render() {
         });
     }
     root.querySelector('.layout').dataset.role=me.role;
+    const themeLink=root.querySelector('.sidebar-theme');
+    if(themeLink){if(view==='appearance')themeLink.setAttribute('aria-current','page');else themeLink.removeAttribute('aria-current');}
     const pageNode = root.querySelector('.page');
     pageNode.dataset.page = view;
     pageNode.classList.remove('view-enter');
@@ -176,7 +179,7 @@ function render() {
         root.querySelector(".page")?.classList.add("view-enter");
     if (focusId && ["account-search", "month", "studentFilter", "statusFilter", "journalFilter", "cohortFilter"].includes(focusId))
         document.getElementById(focusId)?.focus({ preventScroll: true });
-    else if (navAction?.startsWith("nav:"))
+    else if (navAction?.startsWith("nav:") && !focus?.isConnected)
         Array.from(root.querySelectorAll(navParent + " button")).find(b => b.dataset.act === navAction)?.focus({ preventScroll: true });
     updateClock();
 }

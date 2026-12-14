@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=5.3.0">
+  <link rel="stylesheet" href="style.css?v=5.4.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -47,20 +47,22 @@
   <template id="workspace-template">
     <div class="layout">
       <header class="masthead">
-        <div data-slot="brand"></div>
+        <div class="mobile-brand" data-slot="brand"></div>
         <div class="masthead-person" data-slot="person"></div>
       </header>
-      <div class="workspace-navigation">
-        <div class="nav-caption"><span data-slot="role"></span></div>
-        <nav class="nav" aria-label="Navigasi utama; geser untuk menggulir; tahan untuk memilih" data-slot="nav"></nav>
-      </div>
+      <aside class="workspace-navigation" aria-label="Ruang kerja">
+        <div class="sidebar-brand" data-slot="brand"></div>
+        <div class="nav-caption"><span class="sidebar-overline">RUANG KERJA</span><strong data-slot="role"></strong><p data-slot="roleHint"></p></div>
+        <nav class="nav" aria-label="Navigasi utama" data-slot="nav"></nav>
+        <div class="sidebar-footer"><button type="button" class="sidebar-theme" data-act="nav:appearance">◐ Tema &amp; tampilan</button><span>Setiap hadir, berarti.</span></div>
+      </aside>
       <main id="main" class="content">
-        <div class="workspace-meta"><span data-slot="role"></span><span data-slot="today"></span></div>
+        <div class="workspace-meta"><div class="workspace-path"><span data-slot="role"></span><span aria-hidden="true">/</span><strong data-slot="crumb"></strong></div><div class="workspace-context"><span class="sync-state" data-slot="status"></span><span data-slot="today"></span></div></div>
         <div data-slot="banners"></div>
         <div class="page" data-slot="page"></div>
         <footer class="help-footer no-print" data-slot="help"></footer>
       </main>
-      <nav class="bottom-nav" aria-label="Navigasi HP; geser untuk menggulir; tahan untuk memilih" data-slot="nav"></nav>
+      <nav class="bottom-nav" aria-label="Navigasi HP; ketuk untuk membuka, usap untuk menggulir, tahan untuk memilih" data-slot="nav"></nav>
     </div>
   </template>
 
@@ -113,6 +115,6 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="app.js?v=5.3.0"></script>
+  <script type="module" src="app.js?v=5.4.0"></script>
 </body>
 </html>

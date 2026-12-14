@@ -129,3 +129,21 @@ test('V4.3 pending review is not accepted attendance',()=>{const p={status:'terl
 
 import {checkoutDue,closeMinute} from '../public/core.js';
 test('V5.1 checkout reminder and 15 minute grace',()=>{const c={...defaults,jamPulang:'17:00',batasTerlambat:'08:15',hariKerja:[0,1,2,3,4,5,6]};const at=t=>new Date('2026-12-11T'+t+':00+07:00');assert.equal(checkoutDue(c,at('16:59')),false);assert.equal(checkoutDue(c,at('17:00')),true);assert.equal(closeMinute(c),1035);assert.equal(attendancePhase(c,at('17:14')),'late');assert.equal(attendancePhase(c,at('17:15')),'closed');});
+
+// V5.4 mobile dock: deterministic frame-rate independent, bounded inertia.
+import { coastStep } from '../public/workspace.js';
+test('V5.4 momentum continues, decelerates and never crosses bounds',()=>{
+  const first=coastStep(100,1.5,16,1000);
+  assert.ok(first.position>100 && first.velocity>0 && first.velocity<1.5);
+  const end=coastStep(999,2.8,16,1000);
+  assert.deepEqual(end,{position:1000,velocity:0});
+  assert.deepEqual(coastStep(1,-2.8,16,1000),{position:0,velocity:0});
+});
+test('V5.4 momentum integrates equivalently at 60 and 120 Hz',()=>{
+  const start={position:100,velocity:1.6};
+  const a=coastStep(start.position,start.velocity,16,1000);
+  const half=coastStep(start.position,start.velocity,8,1000);
+  const b=coastStep(half.position,half.velocity,8,1000);
+  assert.ok(Math.abs(a.position-b.position)<1e-9);
+  assert.ok(Math.abs(a.velocity-b.velocity)<1e-9);
+});
