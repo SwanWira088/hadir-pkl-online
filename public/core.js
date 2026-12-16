@@ -76,4 +76,5 @@ export function minuteOf(value){const [h,m]=value.split(':').map(Number);return 
 export function checkinCutoff(cfg){return Math.min(600,minuteOf(cfg.jamPulang));}
 export function absenceDue(cfg,now=new Date()){return !!cfg && isWorkDate(day(now),cfg) && minuteOf(hm(now))>=checkinCutoff(cfg);}
 export function closeMinute(cfg){return Math.min(1440,minuteOf(cfg.jamPulang)+15);}
+export function canCheckout(row,cfg,now=new Date()){return !!row?.checkIn && !row.checkOut && isAcceptedAttendance(row) && checkoutDue(cfg,now) && attendancePhase(cfg,now)!=='closed';}
 export function checkoutDue(cfg,now=new Date()){return !!cfg && isWorkDate(day(now),cfg) && minuteOf(hm(now))>=minuteOf(cfg.jamPulang);}

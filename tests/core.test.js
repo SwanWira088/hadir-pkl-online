@@ -159,3 +159,6 @@ test('V6 cutoff and pending counts; checkout independent of new check-in',()=>{
  assert.equal(attendanceRate([{status:'hadir'},{status:'terlambat',lateReview:'approved'}]),100);
  assert.equal(attendanceRate([{status:'hadir'},{status:'alfa',lateReview:'rejected'}]),50);
 });
+
+import {canCheckout} from '../public/core.js';
+test('V7 checkout only at dismissal, approved attendance only',()=>{const c={...defaults,jamPulang:'16:00'},at=t=>new Date('2026-12-11T'+t+':00+07:00'),r={checkIn:'x',status:'hadir'};assert.equal(canCheckout(r,c,at('15:59')),false);assert.equal(canCheckout(r,c,at('16:00')),true);assert.equal(canCheckout(r,c,at('16:15')),false);assert.equal(canCheckout({...r,status:'terlambat',lateReview:'pending'},c,at('16:00')),false);assert.equal(canCheckout({...r,status:'alfa'},c,at('16:00')),false);assert.equal(canCheckout({...r,status:'terlambat',lateReview:'approved'},c,at('16:00')),true);});

@@ -1,12 +1,12 @@
-import { workspaceUI } from './expansion-ui.js?v=6.0.0';
-import { excelWorkbook } from './excel.js?v=6.0.0';
-import { installCerePresence, startPWA } from './pwa.js?v=6.0.0';
-import { firebaseConfig, allowDemo } from './firebase-config.js?v=6.0.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=6.0.0';
-import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=6.0.0';
-import { demoStore } from './store.js?v=6.0.0';
-import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=6.0.0';
-import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue, absenceDue } from './core.js?v=6.0.0';
+import { workspaceUI } from './expansion-ui.js?v=7.0.0';
+import { excelWorkbook } from './excel.js?v=7.0.0';
+import { installCerePresence, startPWA } from './pwa.js?v=7.0.0';
+import { firebaseConfig, allowDemo } from './firebase-config.js?v=7.0.0';
+import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=7.0.0';
+import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=7.0.0';
+import { demoStore } from './store.js?v=7.0.0';
+import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=7.0.0';
+import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, canCheckout, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue, absenceDue } from './core.js?v=7.0.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
 let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
 let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[],taskTemplates:[]}, extraError='', extraReady=false;
@@ -197,7 +197,7 @@ function updateClock() {
             if(!modal.open&&!busy&&!root.querySelector('[data-dragging],form :focus,#account-search:focus')&&view!=='settings')refresh();
         }
     }
-    if(me?.role==='siswa'&&data?.synced){const cfg=scheduleFor(data.settings,me),r=data.attendance.find(x=>x.uid===me.id&&x.tanggal===day());const phase=attendancePhase(cfg),kind=r?.status==='alfa'?'alfa':r?.checkIn&&!r.checkOut&&checkoutDue(cfg)&&phase!=='closed'&&['hadir','terlambat'].includes(r.status)?'checkout':'';if(kind){const key=me.id+'_'+day()+'_'+kind;if(attendanceNoticeKey!==key){attendanceNoticeKey=key;const msg=kind==='alfa'?'Presensi hari ini tercatat alfa.':'Jam pulang tiba. Silakan check-out.';toast(msg,kind==='alfa');if(noticeEnabled&&window.Notification?.permission==='granted')void(async()=>{try{const sw=await navigator.serviceWorker?.getRegistration();if(sw)await sw.showNotification('CerePresence',{body:msg});else new Notification('CerePresence',{body:msg});}catch{}})();}}}
+    if(me?.role==='siswa'&&data?.synced){const cfg=scheduleFor(data.settings,me),r=data.attendance.find(x=>x.uid===me.id&&x.tanggal===day());const phase=attendancePhase(cfg),kind=r?.status==='alfa'?'alfa':canCheckout(r,cfg)?'checkout':'';if(kind){const key=me.id+'_'+day()+'_'+kind;if(attendanceNoticeKey!==key){attendanceNoticeKey=key;const msg=kind==='alfa'?'Presensi hari ini tercatat alfa.':'Jam pulang tiba. Silakan check-out.';toast(msg,kind==='alfa');if(noticeEnabled&&window.Notification?.permission==='granted')void(async()=>{try{const sw=await navigator.serviceWorker?.getRegistration();if(sw)await sw.showNotification('CerePresence',{body:msg});else new Notification('CerePresence',{body:msg});}catch{}})();}}}
     let el = $('#live-clock');
     if (el)
         el.textContent = hm();
@@ -225,7 +225,7 @@ async function syncAutoAlfa(){
     if(autoRunning||busy||!me||!data?.synced||!navigator.onLine||document.visibilityState==='hidden'||month!==day().slice(0,7)||!['admin','siswa'].includes(me.role))return;
     const date=day(), session=me.id, rows=new Map(data.attendance.filter(a=>a.tanggal===date).map(a=>[a.uid,a]));
     const pending=new Set(extra.leaveRequests.filter(a=>a.date===date&&a.state!=='rejected').map(a=>a.uid));
-    const targets=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus&&(me.role==='admin'||u.id===me.id)).filter(u=>{const r=rows.get(u.id),cfg=scheduleFor(data.settings,u);return r? attendancePhase(cfg)==='closed'&&r.checkIn&&!r.checkOut&&['hadir','terlambat'].includes(r.status):absenceDue(cfg)&&!pending.has(u.id);});
+    const targets=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus&&(me.role==='admin'||u.id===me.id)).filter(u=>{const r=rows.get(u.id),cfg=scheduleFor(data.settings,u);return r? attendancePhase(cfg)==='closed'&&r.checkIn&&!r.checkOut&&isAcceptedAttendance(r):absenceDue(cfg)&&!pending.has(u.id);});
     const batch=targets.filter(u=>Date.now()-(autoAttempts.get(session+'_'+u.id+'_'+date)||0)>120000).slice(0,20);
     if(!batch.length)return;
     autoRunning=true;
@@ -315,10 +315,10 @@ function chart(rows) {
 function attendancePanel(){
     const today=day(),cur=data.attendance.find(a=>a.uid===me.id&&a.tanggal===today),cfg=scheduleFor(data.settings,me),phase=attendancePhase(cfg),due=checkoutDue(cfg),closed=phase==='closed',cutoff=absenceDue(cfg),pending=extra.leaveRequests.some(r=>r.uid===me.id&&r.date===today&&r.state==='pending');
     const unavailable=store.mode==='firebase'&&(!navigator.onLine||!data.synced),lock=unavailable?'disabled':'';
-    const recorded=cur?.checkIn&&['hadir','terlambat'].includes(cur.status),complete=recorded&&cur.checkOut;
+    const recorded=cur?.checkIn&&isAcceptedAttendance(cur),complete=recorded&&cur.checkOut;
     const state=cur?lateLabel(cur):pending?'Izin/sakit menunggu':cutoff?'Alfa · finalisasi':phase==='late'?'Terlambat · perlu izin':phase==='off'?'Libur':phase==='unset'?'Jadwal belum diatur':'Belum check-in';
     const checkIn=cur||cutoff||pending?btn(recorded?'✓ Check-in tercatat':'Check-in','checkin','secondary','disabled'):phase==='late'?btn('Ajukan keterlambatan','late-checkin','',lock):btn('Check-in','checkin','',phase==='open'?lock:'disabled');
-    const checkOut=complete?btn('✓ Check-out tercatat','checkout','secondary','disabled'):recorded&&!closed?btn(due?'Check-out sekarang':'Check-out','checkout',due?'checkout-due':'secondary',lock):btn(closed&&recorded?'Finalisasi otomatis':'Check-out','checkout','secondary','disabled');
+    const checkOut=complete?btn('✓ Check-out tercatat','checkout','secondary','disabled'):canCheckout(cur,cfg)?btn('Check-out sekarang','checkout','checkout-due',lock):btn(closed&&recorded?'Finalisasi otomatis':'Check-out','checkout','secondary','disabled');
     return `<section class="card hero attendance-panel"><div class="card-head"><h2>Presensi hari ini</h2><span class="pill ${cur?.status==='alfa'||cutoff&&!cur&&!pending?'alfa-indicator':phase==='late'&&!cur||cur?.lateReview==='pending'?'late-indicator':recorded?'hadir':''}">${esc(state)}</span></div><div class="clock" id="live-clock">${hm()}</div><div class="schedule-line"><span>WIB</span><span>${cfg?esc(cfg.jamMasuk+' – '+cfg.jamPulang):'—'}</span></div><div class="attendance-times"><div><small>Masuk</small><strong>${clock(cur?.checkIn)}</strong></div><div><small>Pulang${cur?.autoCheckout?' · otomatis':''}</small><strong>${clock(cur?.checkOut)}</strong></div></div>${recorded&&!complete&&due?`<p class="attendance-alert" role="status">${closed?'Check-out otomatis diproses.':'Jam pulang tiba. Silakan check-out.'}</p>`:''}${!cur&&cutoff&&!pending?'<p class="attendance-alert" role="status">Batas masuk berakhir. Alfa menunggu sinkronisasi.</p>':''}${cur?.status==='alfa'?'<p class="attendance-alert" role="status">Alfa · presensi terkunci.</p>':''}${cur?.lateReview==='pending'?'<p class="note">Alfa sementara. Menunggu keputusan instruktur.</p>':''}<div class="actions attendance-actions">${checkIn}${checkOut}</div>${(!cur||autoAlfaRow(cur))&&!pending?`<div class="actions">${btn('Ajukan izin','x-leave:izin','secondary',lock)}${btn('Ajukan sakit','x-leave:sakit','secondary',lock)}</div>`:''}</section>`;
 }
 function home() {
@@ -434,8 +434,8 @@ function accountPreview(){
     const a=sorted(data.attendance.filter(x=>ids.has(x.uid))),j=sorted(data.journals.filter(x=>ids.has(x.uid))),t=extra.tasks.filter(x=>ids.has(x.uid)),c=counts(a),done=t.filter(x=>x.state==='done').length;
     const e=data.mentoring.filter(x=>ids.has(x.uid));
     const detail=`<dl class="preview-details"><dt>Email</dt><dd>${esc(u.email||'—')}</dd><dt>Kelas / angkatan</dt><dd>${esc(u.kelas||'—')} / ${esc(u.angkatan||'—')}</dd><dt>Instansi</dt><dd>${esc(u.tempatPKL||'—')}</dd><dt>Instruktur</dt><dd>${esc(u.instrukturUid?nameOf(u.instrukturUid):'—')}</dd></dl>`;
-    const taskList=t.slice(0,12).map(x=>`<div class="list-row"><strong>${esc(x.title)}</strong><span>${esc(x.state==='done'?'Selesai':x.state==='review'?'Menunggu penilaian':x.state==='doing'?'Dikerjakan':'Belum dikerjakan')}</span></div>`).join('');
-    return heading('',esc(u.nama),'Lihat akun · hanya baca',btn('Kembali','nav:users','secondary'))+`<section class="card profile-cover"><div class="avatar">${esc(u.nama.slice(0,1))}</div><div><h2>${esc(roleNames[u.role])}</h2>${presenceBadge(u.id)}</div>${detail}</section><section class="card"><div class="card-head"><h2>Periode presensi dan jurnal</h2><input id="month" type="month" aria-label="Bulan laporan" value="${esc(month)}"></div></section>`+stats([['Hadir',c.hadir,''],['Terlambat',c.terlambat,''],['Alfa',c.alfa,''],['Alfa sementara',c.pendingLate,''],['Izin / sakit',c.izin+c.sakit,''],['Jurnal disetujui',j.filter(x=>x.statusPersetujuan==='disetujui').length+'/'+j.length,'']])+rateCard(a)+`<section class="card"><h2>Progres tugas · seluruh data dimuat</h2><strong>${extraReady?done+' / '+t.length+' selesai':'Memuat tugas…'}</strong><div class="rate-track"><span style="width:${t.length?Math.round(done/t.length*100):0}%"></span></div>${taskList||empty('Belum ada tugas.')}</section><section class="card"><h2>Evaluasi</h2>${e.length?e.slice(0,5).map(x=>`<div class="list-row"><strong>${esc(nameOf(x.uid))}</strong><span>${esc(x.score??'—')}</span></div>`).join(''):empty('Belum ada evaluasi.')}</section><section class="card"><h2>Presensi terbaru</h2>${table(a,15)}</section><h2>Jurnal terbaru</h2>${journalList(j.slice(0,5),false)}`;
+    const progress=t.length?Math.round(done/t.length*100):0; const taskList=t.slice(0,12).map(x=>`<div class="list-row"><strong>${esc(x.title)}</strong><span>${esc(x.state==='done'?'Selesai':x.state==='review'?'Menunggu penilaian':x.state==='doing'?'Dikerjakan':'Belum dikerjakan')}</span></div>`).join('');
+    return heading('',esc(u.nama),'Lihat akun · hanya baca',btn('Kembali','nav:users','secondary'))+`<section class="card profile-cover"><div class="avatar">${esc(u.nama.slice(0,1))}</div><div><h2>${esc(roleNames[u.role])}</h2>${presenceBadge(u.id)}</div>${detail}</section><section class="card"><div class="card-head"><h2>Periode presensi dan jurnal</h2><input id="month" type="month" aria-label="Bulan laporan" value="${esc(month)}"></div></section>`+stats([['Hadir',c.hadir,''],['Terlambat',c.terlambat,''],['Alfa total',c.alfa+c.pendingLate,'Termasuk menunggu'],['Menunggu instruktur',c.pendingLate,''],['Izin / sakit',c.izin+c.sakit,''],['Jurnal disetujui',j.filter(x=>x.statusPersetujuan==='disetujui').length+'/'+j.length,'']])+rateCard(a)+`<section class="card"><h2>Progres tugas</h2><strong>${extraReady?done+' / '+t.length+' selesai · '+progress+'%':'Memuat tugas…'}</strong><div class="rate-track"><span style="width:${t.length?Math.round(done/t.length*100):0}%"></span></div>${taskList||empty('Belum ada tugas.')}</section><section class="card"><h2>Evaluasi</h2>${e.length?e.slice(0,5).map(x=>`<div class="list-row"><strong>${esc(nameOf(x.uid))}</strong><span>${esc(x.score??'—')}</span></div>`).join(''):empty('Belum ada evaluasi.')}</section><section class="card"><h2>Presensi terbaru</h2>${table(a,15)}</section><h2>Jurnal terbaru</h2>${journalList(j.slice(0,5),false)}`;
 }
 function filterAccounts() {
     for (const row of root.querySelectorAll('[data-account-search]')) row.hidden = !row.dataset.accountSearch.includes(accountSearch.toLowerCase());
@@ -717,7 +717,7 @@ document.addEventListener('click', async (e) => {
             return;
         if(act==='checkin'&&attendancePhase(scheduleFor(data.settings,me))==='late')return document.querySelector('[data-act=late-checkin]')?.click()||render();
         return run(async () => {
-            if(act==='checkin')await store.attend('checkin');else if(attendancePhase(scheduleFor(data.settings,me))==='closed')await store.autoCheckout(me.id,day());else await store.checkout();
+            if(act==='checkin')await store.attend('checkin');else await store.checkout();
             const row=await store.verifyAttendance();if(!(act==='checkin'?row?.checkIn:row?.checkOut))throw Error('Presensi belum terkonfirmasi. Coba lagi.');toast('Presensi berhasil dicatat.');
         });
     }
@@ -869,7 +869,7 @@ window.addEventListener('offline', () => refresh());
 setInterval(updateClock, 1000);
 try {
     if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-        const { firebaseStore } = await import('./firebase-store.js?v=6.0.0');
+        const { firebaseStore } = await import('./firebase-store.js?v=7.0.0');
         store = await firebaseStore(firebaseConfig);
         let u = await store.restore();
         if (u)

@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=6.0.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=6.0.0';
-import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, absenceDue, isWorkDate, validConfig, defaults } from './core.js?v=6.0.0';
+import { firebaseExpansion } from './expansion-store.js?v=7.0.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=7.0.0';
+import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, canCheckout, absenceDue, isWorkDate, validConfig, defaults } from './core.js?v=7.0.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -171,7 +171,7 @@ export async function firebaseStore(config) {
         loginTicketWatch(fn,err){if(user?.role!=='admin')return()=>{};return f.onSnapshot(f.query(f.collection(db,'loginTickets'),f.where('handled','==',false),f.limit(50)),s=>{if(!s.metadata.fromCache)fn(s.size);},err);},
         async loginTicketPage(cursor){online();if(user?.role!=='admin')throw Error('Khusus admin');const q=[f.orderBy('createdAt','desc')];if(cursor)q.push(f.startAfter(cursor));q.push(f.limit(50));const s=await f.getDocsFromServer(f.query(f.collection(db,'loginTickets'),...q));return {rows:s.docs.map(x=>({id:x.id,...x.data()})),cursor:s.size===50?s.docs.at(-1):null};},
         async loginTicketHandle(id){online();if(user?.role!=='admin')throw Error('Khusus admin');await update('loginTickets',id,{handled:true,handledAt:stamp(),handledBy:user.id});},
-        async autoCheckout(uid,date){online();if(!user||!(user.role==='admin'||user.role==='siswa'&&user.id===uid))throw Error('Tidak diizinkan');const id=idFor(uid,date);await f.runTransaction(db,async tx=>{const [r,c,p]=await Promise.all([tx.get(ref('attendance',id)),tx.get(ref('settings','config')),tx.get(ref('users',uid))]);if(!r.exists()||!p.exists()||date!==day()||attendancePhase(scheduleFor(c.data(),p.data()))!=='closed')return;const v=r.data();if(!v.checkIn||v.checkOut||!['hadir','terlambat'].includes(v.status))return;tx.update(ref('attendance',id),{checkOut:stamp(),autoCheckout:true});});},
+        async autoCheckout(uid,date){online();if(!user||!(user.role==='admin'||user.role==='siswa'&&user.id===uid))throw Error('Tidak diizinkan');const id=idFor(uid,date);await f.runTransaction(db,async tx=>{const [r,c,p]=await Promise.all([tx.get(ref('attendance',id)),tx.get(ref('settings','config')),tx.get(ref('users',uid))]);if(!r.exists()||!p.exists()||date!==day()||attendancePhase(scheduleFor(c.data(),p.data()))!=='closed')return;const v=r.data();if(!v.checkIn||v.checkOut||!['hadir','terlambat'].includes(v.status)||v.lateReview==='pending')return;tx.update(ref('attendance',id),{checkOut:stamp(),autoCheckout:true});});},
         async verifyAttendance(){online();const r=await f.getDocFromServer(ref('attendance',idFor(user.id,day())));return r.exists()?r.data():null;},
         async personalRead(uid){const r=await f.getDocFromServer(ref('personalProfiles',uid));return r.exists()?r.data():null;},
         async personalSave(value){online();await f.setDoc(ref('personalProfiles',user.id),value);},
@@ -247,7 +247,7 @@ export async function firebaseStore(config) {
                 const cfg=scheduleFor(c.data(),p.data());
                 if(user.role!=='siswa'||!cfg||attendancePhase(cfg)==='closed')throw Error('Check-out tidak tersedia.');
                 if(r.exists()&&r.data().checkOut&&['hadir','terlambat'].includes(r.data().status))return;
-                if (!r.exists() || !['hadir','terlambat'].includes(r.data().status) || !r.data().checkIn)
+                if (!r.exists() || !canCheckout(r.data(),cfg))
                     throw Error('Check-out tidak tersedia');
                 tx.update(ref('attendance', id), { checkOut: stamp() });
             });
