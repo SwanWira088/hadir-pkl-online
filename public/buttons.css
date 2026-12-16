@@ -31,3 +31,12 @@ button:focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}.lay
 [data-theme=dark] button.btn[data-cp-kind=arrival],[data-theme=dark] button.btn[data-cp-kind=login],[data-theme=dark] button.btn[data-cp-kind=add],[data-theme=dark] button.btn[data-cp-kind=accept]{border-color:#8295b0}
 @media(max-width:767px){button.btn{min-height:44px;padding:9px 11px;font-size:.88rem;gap:.4em}}
 @media(prefers-reduced-motion:reduce){button,button *,button::before,button::after{transition:none!important;animation:none!important;transform:none!important}}
+/* Metallic action finish */
+button.btn{border-radius:999px;background:var(--wine);box-shadow:inset 0 1px 0 #ffffff35,0 3px 8px #101c3014;min-height:44px}button.btn[data-cp-kind=login],button.btn[data-cp-kind=arrival],button.btn[data-cp-kind=accept],button.btn[data-cp-kind=add]{background:var(--navy);border:1px solid #ffffff30;border-radius:999px}button.btn[data-cp-kind=departure],button.btn[data-cp-kind=save]{background:var(--wine);border:1px solid #ffffff30;border-radius:999px}button.btn.secondary,button.btn[data-cp-kind=detail],button.btn[data-cp-kind=edit],button.btn[data-cp-kind=export],button.btn[data-cp-kind=refresh]{background:var(--glass);color:var(--text);border:1px solid var(--border);border-radius:12px}button.btn[data-cp-kind=reject],button.btn[data-cp-kind=delete]{border-radius:12px}button.btn:disabled{box-shadow:none;transform:none!important}button.btn:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+:root[data-theme=dark] button.btn[data-cp-kind=login],:root[data-theme=dark] button.btn[data-cp-kind=arrival],:root[data-theme=dark] button.btn[data-cp-kind=accept],:root[data-theme=dark] button.btn[data-cp-kind=add]{background:var(--metal);color:#101c30}
+
+/* Glossy action surfaces, with native disabled and focus behavior retained. */
+button.btn:not(.secondary)[data-cp-kind=login],button.btn[data-cp-kind=arrival],button.btn[data-cp-kind=accept],button.btn[data-cp-kind=add]{background:var(--navy)}
+button.btn[data-cp-kind=departure],button.btn[data-cp-kind=save]{background:var(--wine)}
+:root[data-theme=dark] button.btn[data-cp-kind=login],:root[data-theme=dark] button.btn[data-cp-kind=arrival],:root[data-theme=dark] button.btn[data-cp-kind=accept],:root[data-theme=dark] button.btn[data-cp-kind=add]{background:var(--metal);color:#101c30}
+.layout .bottom-nav button{touch-action:pan-y pinch-zoom}

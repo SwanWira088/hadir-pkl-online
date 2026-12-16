@@ -9,9 +9,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?update">
-  <link rel="stylesheet" href="appearance.css?update">
-  <link rel="stylesheet" href="buttons.css?update">
+  <link rel="stylesheet" href="style.css?workspace">
+  <link rel="stylesheet" href="appearance.css?workspace">
+  <link rel="stylesheet" href="buttons.css?workspace">
+  <link rel="stylesheet" href="experience.css?20261216">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -21,16 +22,12 @@
 
   <!-- Edit layout login here. Dynamic elements use data-slot. -->
   <template id="login-template">
-    <div class="login signature-login">
-      <header class="signature-header"><div data-slot="brand"></div><button class="link" type="button" data-act="reset">Bantuan akun ↗</button></header>
-      <main id="main" class="signature-stage">
-        <section class="signature-story" aria-label="CerePresence">
-          <div class="signature-visual" aria-hidden="true"><div class="signature-ring"></div><div class="signature-ticket"><div class="ticket-top"><span>CerePresence</span><span>●</span></div><div class="ticket-check">✓</div><div class="ticket-bottom"><span>Presensi</span><span>WIB</span></div></div><div class="signature-stamp">CP</div></div>
-          <div><p class="signature-kicker">CEREPRESENCE / PKL</p><h1>Hadir dengan<br><em>tujuan.</em></h1></div>
-        </section>
-        <section class="login-main"><div class="login-card"><p class="signature-kicker"></p><h2>Masuk</h2><div data-slot="error"></div><div data-slot="auth"></div><button class="btn secondary" type="button" data-act="install">↓ Instal CerePresence</button></div></section>
-      </main>
-      <footer class="signature-footer"><span>Absensi PKL</span><span>© CerePresence</span></footer>
+    <div class="access-shell">
+      <header class="access-header"><div data-slot="brand"></div><button class="link" type="button" data-act="reset">Bantuan akun ↗</button></header>
+      <main id="main" class="access-stage">
+        <section class="access-intro"><span class="access-tag">CEREPRESENCE / PKL</span><h1>Hadir.<br>Terhubung.<br>Berkembang.</h1><p>Ruang yang membantu kamu menjalani praktik lapangan, satu langkah setiap hari.</p><div class="access-art" aria-hidden="true"><div class="access-plate"><img src="icon.svg" alt="">PRESENSI</div><div class="access-plate small-plate">JURNAL<br> &amp; PROGRES</div></div></section>
+        <section class="access-form"><div class="login-card"><span class="eyebrow">AKSES AKUN</span><h2>Selamat datang</h2><p class="muted">Gunakan akun dari pengelola PKL untuk melanjutkan.</p><div data-slot="error"></div><div data-slot="auth"></div><div class="access-progress" role="status"><strong>Memproses permintaan…</strong><span></span><span></span><span></span></div><button class="btn secondary" type="button" data-act="install">↓ Instal CerePresence</button></div></section>
+      </main><footer class="access-footer"><span>Absensi PKL</span><span>© CerePresence</span></footer>
     </div>
   </template>
 
