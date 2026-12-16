@@ -49,7 +49,7 @@ test('calendar renders the correct month, status and empty date label', () => {
 import { normalizeTheme, contrastText, contrastRatio } from '../public/theme.js';
 import { validateProfile, validateEvaluation, assignedTo } from '../public/profile.js';
 test('theme input is constrained and readable', () => {
-    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#6b1f2e' });
+    assert.deepEqual(normalizeTheme({ mode: 'script', accent: 'url(bad)' }), { mode: 'light', accent: '#800000' });
     assert.equal(contrastText('#ffffff'), '#000000');
     assert.equal(contrastText('#171717'), '#ffffff');
     assert.ok(contrastRatio('#171717', '#ffffff') > 4.5);
@@ -90,10 +90,10 @@ test('all derived theme colors are legible in light and dark', () => {
         }
     }
 });
-test('theme tints all surfaces, not just the button', () => {
-    const a = themePalette({mode:'light',accent:'#171717'}), b = themePalette({mode:'light',accent:'#6b1f2e'});
-    for (const key of ['surface','background','panel','input','subtle']) assert.notEqual(a[key], b[key]);
-    assert.notEqual(a.surface,'#ffffff');
+test('V6 fixed colours: only light and dark', () => {
+ const a=themePalette({mode:'light',accent:'#171717'}), b=themePalette({mode:'light',accent:'#6b1f2e'});
+ assert.deepEqual(a,b);assert.equal(a.background,'#ffffff');assert.equal(a.accent,'#800000');assert.equal(a.secondary,'#000080');
+ assert.notEqual(themePalette({mode:'dark'}).background,a.background);
 });
 test('invalid calendar dates and weekdays rejected before submitting', () => {
     assert.equal(validDate('2026-02-29'), false);
@@ -122,13 +122,13 @@ test('V4.3 company schedule and minute boundaries WIB',()=>{
  assert.equal(scheduleFor(c,{tempatPKL:'A'}),base);assert.equal(scheduleFor(c,{tempatPKL:'B'}),other);assert.equal(scheduleFor(c,{tempatPKL:'C'}),null);
  assert.equal(scheduleFor(base,{tempatPKL:'C'}),base);
  const at=t=>new Date('2026-12-11T'+t+':00+07:00');
- assert.equal(attendancePhase(base,at('08:15')),'open');assert.equal(attendancePhase(base,at('08:16')),'late');assert.equal(attendancePhase(base,at('16:59')),'late');assert.equal(attendancePhase(base,at('17:00')),'late');assert.equal(attendancePhase(base,at('17:14')),'late');assert.equal(attendancePhase(base,at('17:15')),'closed');assert.equal(attendancePhase(other,at('15:00')),'late');assert.equal(attendancePhase(other,at('15:15')),'closed');
+ assert.equal(attendancePhase(base,at('08:15')),'open');assert.equal(attendancePhase(base,at('08:30')),'open');assert.equal(attendancePhase(base,at('08:31')),'late');assert.equal(attendancePhase(base,at('09:59')),'late');assert.equal(attendancePhase(base,at('10:00')),'locked');assert.equal(attendancePhase(base,at('17:00')),'locked');assert.equal(attendancePhase(base,at('17:14')),'locked');assert.equal(attendancePhase(base,at('17:15')),'closed');assert.equal(attendancePhase(other,at('15:00')),'locked');assert.equal(attendancePhase(other,at('15:15')),'closed');
  assert.equal(attendancePhase(base,new Date('2026-12-12T10:00:00+07:00')),'off');assert.equal(attendancePhase(null,at('08:00')),'unset');
 });
-test('V4.3 pending review is not accepted attendance',()=>{const p={status:'terlambat',lateReview:'pending'};assert.equal(isAcceptedAttendance(p),false);assert.equal(counts([p]).terlambat,0);assert.equal(counts([p]).pendingLate,1);assert.equal(lateLabel(p),'Terlambat · menunggu');assert.equal(isAcceptedAttendance({...p,lateReview:'approved'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:null,keterangan:'Alfa otomatis'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:'x',keterangan:'Alfa otomatis'}),false);});
+test('V4.3 pending review is not accepted attendance',()=>{const p={status:'terlambat',lateReview:'pending'};assert.equal(isAcceptedAttendance(p),false);assert.equal(counts([p]).terlambat,0);assert.equal(counts([p]).pendingLate,1);assert.equal(lateLabel(p),'Alfa sementara · menunggu instruktur');assert.equal(isAcceptedAttendance({...p,lateReview:'approved'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:null,keterangan:'Alfa otomatis'}),true);assert.equal(autoAlfaRow({status:'alfa',checkIn:'x',keterangan:'Alfa otomatis'}),false);});
 
 import {checkoutDue,closeMinute} from '../public/core.js';
-test('V5.1 checkout reminder and 15 minute grace',()=>{const c={...defaults,jamPulang:'17:00',batasTerlambat:'08:15',hariKerja:[0,1,2,3,4,5,6]};const at=t=>new Date('2026-12-11T'+t+':00+07:00');assert.equal(checkoutDue(c,at('16:59')),false);assert.equal(checkoutDue(c,at('17:00')),true);assert.equal(closeMinute(c),1035);assert.equal(attendancePhase(c,at('17:14')),'late');assert.equal(attendancePhase(c,at('17:15')),'closed');});
+test('V5.1 checkout reminder and 15 minute grace',()=>{const c={...defaults,jamPulang:'17:00',batasTerlambat:'08:15',hariKerja:[0,1,2,3,4,5,6]};const at=t=>new Date('2026-12-11T'+t+':00+07:00');assert.equal(checkoutDue(c,at('16:59')),false);assert.equal(checkoutDue(c,at('17:00')),true);assert.equal(closeMinute(c),1035);assert.equal(attendancePhase(c,at('17:14')),'locked');assert.equal(attendancePhase(c,at('17:15')),'closed');});
 
 // V5.4 mobile dock: deterministic frame-rate independent, bounded inertia.
 import { coastStep } from '../public/workspace.js';
@@ -146,4 +146,16 @@ test('V5.4 momentum integrates equivalently at 60 and 120 Hz',()=>{
   const b=coastStep(half.position,half.velocity,8,1000);
   assert.ok(Math.abs(a.position-b.position)<1e-9);
   assert.ok(Math.abs(a.velocity-b.velocity)<1e-9);
+});
+
+import {absenceDue} from '../public/core.js';
+test('V6 cutoff and pending counts; checkout independent of new check-in',()=>{
+ const at=t=>new Date('2026-12-11T'+t+'+07:00'),c={...defaults,jamPulang:'17:00'};
+ assert.equal(absenceDue(c,at('09:59:59')),false);assert.equal(absenceDue(c,at('10:00:00')),true);
+ assert.equal(attendancePhase(c,at('08:30:59')),'open');assert.equal(attendancePhase(c,at('08:31:00')),'late');
+ assert.equal(attendancePhase({...c,jamPulang:'09:00'},at('09:00:00')),'locked');
+ assert.equal(absenceDue(c,new Date('2026-12-12T10:00:00+07:00')),false);
+ assert.equal(attendanceRate([{status:'hadir'},{status:'terlambat',lateReview:'pending'}]),50);
+ assert.equal(attendanceRate([{status:'hadir'},{status:'terlambat',lateReview:'approved'}]),100);
+ assert.equal(attendanceRate([{status:'hadir'},{status:'alfa',lateReview:'rejected'}]),50);
 });

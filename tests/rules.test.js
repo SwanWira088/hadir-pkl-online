@@ -12,7 +12,7 @@ before(async()=>{env=await initializeTestEnvironment({projectId:'demo-hadir-pkl'
   }catch(e){console.warn('Coverage unavailable: '+e.message);}finally{await env?.cleanup();}
 });
 const db=uid=>env.authenticatedContext(uid).firestore();const att=(uid)=>({uid,tanggal:today,angkatan:'2026',checkIn:serverTimestamp(),checkOut:null,status:'hadir',keterangan:'',createdAt:serverTimestamp()});
-test('access restrictions and server time',async()=>{let s=db('s1');await assertFails(getDoc(doc(s,'users','s2')));await assertFails(updateDoc(doc(s,'users','s1'),{role:'admin'}));await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),'settings','config')));let ref=doc(s,'attendance',idFor('s1',today));await assertFails(setDoc(ref,{...att('s1'),checkIn:new Date('2020-01-01')}));await assertFails(setDoc(ref,{...att('s1'),status:'terlambat'}));await assertSucceeds(setDoc(ref,att('s1')));await assertFails(setDoc(ref,att('s1')));await assertFails(getDoc(doc(db('s2'),'attendance',idFor('s1',today))));await assertSucceeds(getDoc(doc(db('p1'),'attendance',idFor('s1',today))));await assertFails(updateDoc(ref,{status:'izin'}));await assertSucceeds(updateDoc(ref,{checkOut:serverTimestamp()}));await assertFails(updateDoc(ref,{checkOut:serverTimestamp()}));});
+test('access restrictions and server time',async()=>{let s=db('s1');await assertFails(getDoc(doc(s,'users','s2')));await assertFails(updateDoc(doc(s,'users','s1'),{role:'admin'}));await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),'settings','config')));let ref=doc(s,'attendance',idFor('s1',today));await assertFails(setDoc(ref,{...att('s1'),checkIn:new Date('2020-01-01')}));await assertFails(setDoc(ref,{...att('s1'),status:'terlambat'}));const minute=Number(hm().slice(0,2))*60+Number(hm().slice(3));if(minute<=510){await assertSucceeds(setDoc(ref,att('s1')));}else if(minute<600){await assertSucceeds(setDoc(ref,{...att('s1'),status:'terlambat',keterangan:'Uji',lateReview:'pending'}));}else{await assertFails(setDoc(ref,att('s1')));await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'attendance',idFor('s1',today)),att('s1')));}await assertFails(setDoc(ref,att('s1')));await assertFails(getDoc(doc(db('s2'),'attendance',idFor('s1',today))));await assertSucceeds(getDoc(doc(db('p1'),'attendance',idFor('s1',today))));await assertFails(updateDoc(ref,{status:'izin'}));await assertSucceeds(updateDoc(ref,{checkOut:serverTimestamp()}));await assertFails(updateDoc(ref,{checkOut:serverTimestamp()}));});
 test('journal approval only staff, approved journal locked',async()=>{let s=db('s1'),id=idFor('s1',today),j={uid:'s1',tanggal:today,angkatan:'2026',judul:'Uji',uraian:'Kegiatan',fotoBukti:'',statusPersetujuan:'menunggu',catatanPembimbing:'',updatedAt:serverTimestamp()};let ref=doc(s,'journals',id);await assertSucceeds(setDoc(ref,j));await assertFails(updateDoc(ref,{statusPersetujuan:'disetujui'}));await assertSucceeds(updateDoc(doc(db('p1'),'journals',id),{statusPersetujuan:'disetujui',catatanPembimbing:'OK',reviewedAt:serverTimestamp(),reviewedBy:'p1'}));await assertFails(setDoc(ref,j));});
 
 test('manual UID registration, protected profiles and instructor isolation', async () => {
@@ -28,7 +28,7 @@ test('manual UID registration, protected profiles and instructor isolation', asy
     await assertFails(updateDoc(doc(a,'users','s3'),{role:'instruktur'}));
     await assertFails(updateDoc(doc(db('s3'),'users','s3'),{aktif:false}));
     await assertSucceeds(updateDoc(doc(a,'users','s3'),{nama:'Siswa binaan'}));
-    await assertSucceeds(setDoc(doc(db('s1'),'preferences','s1'),{mode:'dark',accent:'#6b1f2e'}));
+    await assertSucceeds(setDoc(doc(db('s1'),'preferences','s1'),{mode:'dark',accent:'#800000'}));
     await assertFails(setDoc(doc(db('s1'),'preferences','s2'),{mode:'light',accent:'#171717'}));
     await assertFails(setDoc(doc(db('s1'),'preferences','s1'),{mode:'light',accent:'url(bad)'}));
     await assertFails(getDoc(doc(a,'preferences','s1')));
@@ -37,7 +37,7 @@ test('manual UID registration, protected profiles and instructor isolation', asy
     await assertFails(getDocs(collection(instructor,'users')));
     await assertFails(getDoc(doc(instructor,'users','s1')));
     await assertSucceeds(getDoc(doc(instructor,'users','s3')));
-    await assertSucceeds(setDoc(doc(db('s3'),'attendance',idFor('s3',today)),att('s3')));
+    await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'attendance',idFor('s3',today)),att('s3')));
     await assertSucceeds(getDocs(query(collection(instructor,'attendance'),where('uid','==','s3'),where('tanggal','>=',today),where('tanggal','<=',today))));
     await assertFails(getDocs(query(collection(instructor,'attendance'),where('uid','==','s1'))));
     await assertFails(getDocs(collection(instructor,'attendance')));
@@ -74,7 +74,7 @@ test('archive and restore preserve UID/history and reject old sessions', async (
     const ref=doc(a,'users',uid);
     const old=env.authenticatedContext(uid,{auth_time:1}).firestore();
     await assertSucceeds(setDoc(ref,original));
-    await assertSucceeds(setDoc(doc(old,'attendance',idFor(uid,today)),att(uid)));
+    await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'attendance',idFor(uid,today)),att(uid)));
     await assertFails(updateDoc(doc(old,'users',uid),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
     await assertFails(updateDoc(doc(db('p1'),'users',uid),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
     await assertFails(updateDoc(doc(a,'users','a1'),{aktif:false,dihapus:true,archivedAt:serverTimestamp()}));
@@ -184,48 +184,36 @@ test('V4.2 feedback is private, daily, immutable and admin-readable',async()=>{
 });
 
 // These cases use the emulator's actual server minute. Skip only at the midnight edge.
-test('V4.3 per-company time, late review and automatic alfa permissions',async(t)=>{
- const now=hm(),minute=Number(now.slice(0,2))*60+Number(now.slice(3));
- if(minute<20||minute>1436){t.skip('Jendela uji terlalu dekat tengah malam WIB');return;}
- const format=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+// Fixed-clock fixtures evaluate the real rules with only minuteNow() substituted.
+// Never deploy the fixture rules. The actual-clock smoke test above uses the original file.
+test('V6 attendance boundary, instructor-only decision, alfa and checkout',async()=>{
+ const rules=fs.readFileSync('firestore.rules','utf8');
+ const marker='function minuteNow(){let t=localTime();return t.hours()*60+t.minutes();}';assert.ok(rules.includes(marker));
  const a=db('a1'),cfgRef=doc(a,'settings','config'),base=(await getDoc(cfgRef)).data();
- const late={...base,jamMasuk:'00:00',batasTerlambat:format(minute-2),jamPulang:format(Math.min(1439,minute+3))};
- const open={...base,jamMasuk:'00:00',batasTerlambat:format(minute+2),jamPulang:format(Math.min(1439,minute+3))};
- const closed={...base,jamMasuk:'00:00',batasTerlambat:format(minute-18),jamPulang:format(minute-16)};
- const users=[['late43','Late43'],['lateReject43','Late43'],['open43','Open43'],['closed43','Closed43'],['missing43','Missing43']];
- await env.withSecurityRulesDisabled(async ctx=>{const d=ctx.firestore();for(const [uid,company] of users)await setDoc(doc(d,'users',uid),v4profile('siswa',{tempatPKL:company,instrukturUid:'v4i'}));});
- await assertSucceeds(setDoc(cfgRef,{...base,jadwalPerusahaan:{Late43:late,Open43:open,Closed43:closed}}));
- await assertFails(updateDoc(doc(db('late43'),'settings','config'),{jadwalPerusahaan:{}}));
+ const schedule={...base,jamMasuk:'00:00',batasTerlambat:'08:00',jamPulang:'17:00'};
+ const early={...schedule,jamPulang:'09:00'};
+ const pupils=['on6','late6','reject6','last6','alpha6','early6','no6','pendingLeave6'];
+ await env.withSecurityRulesDisabled(async ctx=>{const d=ctx.firestore();for(const uid of pupils)await setDoc(doc(d,'users',uid),v4profile('siswa',{tempatPKL:uid==='early6'?'Early6':uid==='no6'?'Missing6':'CP6',instrukturUid:'v4i'}));});
+ await assertSucceeds(setDoc(cfgRef,{...base,jadwalPerusahaan:{CP6:schedule,Early6:early}}));
+ await assertFails(updateDoc(doc(db('on6'),'settings','config'),{jadwalPerusahaan:{}}));
  const row=(uid,ctx)=>doc(db(ctx||uid),'attendance',idFor(uid,today));
- const pending=uid=>({...att(uid),status:'terlambat',keterangan:'Transportasi',lateReview:'pending'});
+ const late=uid=>({...att(uid),status:'terlambat',keterangan:'Transportasi',lateReview:'pending'});
  const alpha=uid=>({...att(uid),checkIn:null,status:'alfa',keterangan:'Alfa otomatis'});
- const decision=(who,yes)=>({status:yes?'terlambat':'alfa',lateReview:yes?'approved':'rejected',lateReviewedBy:who,lateReviewedAt:serverTimestamp(),lateReviewNote:yes?'':'Alasan tidak diterima'});
- await assertFails(setDoc(row('late43'),att('late43')));
- await assertFails(setDoc(row('late43'),{...pending('late43'),keterangan:''}));
- await assertFails(setDoc(row('late43'),{...pending('late43'),lateReview:'approved'}));
- await assertSucceeds(setDoc(row('late43'),pending('late43')));
- await assertFails(updateDoc(row('late43'),decision('late43',true)));
- await assertFails(updateDoc(row('late43','v4other'),decision('v4other',true)));
- await assertSucceeds(updateDoc(row('late43','v4i'),decision('v4i',true)));
- await assertFails(updateDoc(row('late43','a1'),decision('a1',false)));
- await assertSucceeds(setDoc(row('lateReject43'),pending('lateReject43')));
- await assertSucceeds(updateDoc(row('lateReject43','p1'),decision('p1',false)));
- await assertFails(updateDoc(row('lateReject43'),{checkOut:serverTimestamp()}));
- await assertFails(setDoc(row('open43'),alpha('open43')));
- await assertSucceeds(setDoc(row('open43'),att('open43')));
- await assertFails(setDoc(row('closed43'),pending('closed43')));
- await assertFails(setDoc(row('closed43','late43'),alpha('closed43')));
- await assertSucceeds(setDoc(row('closed43'),alpha('closed43')));
- await assertFails(updateDoc(row('open43','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
- await env.withSecurityRulesDisabled(async ctx=>{const d=ctx.firestore();await setDoc(doc(d,'users','auto51'),v4profile('siswa',{tempatPKL:'Closed43',instrukturUid:'v4i'}));await setDoc(doc(d,'attendance',idFor('auto51',today)),{...att('auto51'),checkIn:new Date(Date.now()-3600000),createdAt:new Date(Date.now()-3600000)});});
- await assertFails(updateDoc(row('auto51','late43'),{checkOut:serverTimestamp(),autoCheckout:true}));
- await assertSucceeds(updateDoc(row('auto51','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
- await assertFails(updateDoc(row('auto51','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
- await assertFails(setDoc(row('missing43'),att('missing43')));
- // A valid later leave review can replace only the automatic absence, never an actual check-in.
- const uid='closed43',id=idFor(uid,today),v={uid,date:today,kind:'sakit',reason:'Sakit',state:'pending',reviewNote:''};
- await assertSucceeds(commitAudited(db(uid),'leaveRequests',id,v,'ev43-leave','closed43'));
- const p=db('p1'),b=writeBatch(p);b.set(doc(p,'attendance',id),{...alpha(uid),status:'sakit',keterangan:'Sakit disetujui'});audited(b,p,'leaveRequests',id,{...v,state:'approved'},'ev43-approve','p1');await assertSucceeds(b.commit());
+ const decision=(who,yes)=>({status:yes?'terlambat':'alfa',lateReview:yes?'approved':'rejected',lateReviewedBy:who,lateReviewedAt:serverTimestamp(),lateReviewNote:yes?'':'Ditolak'});
+ // Reload rules on the same emulator project; other test fixtures remain intact.
+ const fixtures=[];async function clockAt(n){const e=await initializeTestEnvironment({projectId:'demo-hadir-pkl',firestore:{rules:rules.replace(marker,'function minuteNow(){return '+n+';}')}});fixtures.push(e);}
+ try{
+  await clockAt(510);await assertSucceeds(setDoc(row('on6'),att('on6')));await assertFails(setDoc(row('late6'),late('late6')));await assertFails(setDoc(row('no6'),att('no6')));
+  await clockAt(511);await assertFails(setDoc(row('late6'),att('late6')));await assertFails(setDoc(row('late6'),{...late('late6'),keterangan:''}));await assertFails(setDoc(row('late6'),{...late('late6'),lateReview:'approved'}));await assertSucceeds(setDoc(row('late6'),late('late6')));await assertSucceeds(setDoc(row('reject6'),late('reject6')));
+  await assertFails(updateDoc(row('late6'),decision('late6',true)));await assertFails(updateDoc(row('late6','a1'),decision('a1',true)));await assertFails(updateDoc(row('late6','p1'),decision('p1',true)));await assertFails(updateDoc(row('late6','v4other'),decision('v4other',true)));await assertSucceeds(updateDoc(row('late6','v4i'),decision('v4i',true)));await assertSucceeds(updateDoc(row('reject6','v4i'),decision('v4i',false)));await assertFails(updateDoc(row('reject6'),{checkOut:serverTimestamp()}));
+  await clockAt(540);await assertFails(setDoc(row('early6'),late('early6')));await assertSucceeds(setDoc(row('early6'),alpha('early6')));
+  await clockAt(599);await assertSucceeds(setDoc(row('last6'),late('last6')));await assertFails(setDoc(row('alpha6'),alpha('alpha6')));
+  await clockAt(600);await assertFails(setDoc(row('alpha6'),late('alpha6')));await assertFails(setDoc(row('alpha6','late6'),alpha('alpha6')));await assertSucceeds(setDoc(row('alpha6'),alpha('alpha6')));await assertFails(updateDoc(row('alpha6'),{checkOut:serverTimestamp()}));
+  await clockAt(1020);await assertSucceeds(updateDoc(row('on6'),{checkOut:serverTimestamp()}));await assertSucceeds(updateDoc(row('last6'),{checkOut:serverTimestamp()}));await assertFails(updateDoc(row('on6'),{checkOut:serverTimestamp()}));await assertFails(updateDoc(row('late6','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
+  await clockAt(1035);await assertFails(updateDoc(row('late6'),{checkOut:serverTimestamp()}));await assertSucceeds(updateDoc(row('late6','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));await assertFails(updateDoc(row('late6','a1'),{checkOut:serverTimestamp(),autoCheckout:true}));
+  const uid='alpha6',id=idFor(uid,today),v={uid,date:today,kind:'sakit',reason:'Sakit',state:'pending',reviewNote:''};
+  await assertSucceeds(commitAudited(db(uid),'leaveRequests',id,v,'ev6-leave',uid));const p=db('p1'),b=writeBatch(p);b.set(doc(p,'attendance',id),{...alpha(uid),status:'sakit',keterangan:'Sakit disetujui'});audited(b,p,'leaveRequests',id,{...v,state:'approved'},'ev6-approve','p1');await assertSucceeds(b.commit());
+ }finally{const e=await initializeTestEnvironment({projectId:'demo-hadir-pkl',firestore:{rules}});await e.cleanup();for(const x of fixtures)await x.cleanup();}
 });
 
 // V5 additions: test privacy, editing scope, irreversible hiding, photo lock, and support contact.
