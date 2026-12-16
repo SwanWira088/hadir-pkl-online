@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "node server.mjs",
     "test": "node --test tests/core.test.js tests/expansion.test.js",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-hadir-pkl \"node --test tests/rules.test.js\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-hadir-pkl \"node --test tests/rules.test.js\"",
+    "hosting": "firebase deploy --only hosting:baru --project hadir-pkl-wira",
+    "deploy": "npm run test && npm run hosting"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
