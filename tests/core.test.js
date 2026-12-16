@@ -90,9 +90,9 @@ test('all derived theme colors are legible in light and dark', () => {
         }
     }
 });
-test('V6 fixed colours: only light and dark', () => {
+test('CerePresence fixed colours: only light and dark', () => {
  const a=themePalette({mode:'light',accent:'#171717'}), b=themePalette({mode:'light',accent:'#6b1f2e'});
- assert.deepEqual(a,b);assert.equal(a.background,'#ffffff');assert.equal(a.accent,'#800000');assert.equal(a.secondary,'#000080');
+ assert.deepEqual(a,b);assert.equal(a.background,'#f3f5f7');assert.equal(a.accent,'#632b39');assert.equal(a.secondary,'#101c30');
  assert.notEqual(themePalette({mode:'dark'}).background,a.background);
 });
 test('invalid calendar dates and weekdays rejected before submitting', () => {

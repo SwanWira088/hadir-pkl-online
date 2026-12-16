@@ -36,9 +36,9 @@ function readable(candidate, surfaces, fallback) {
 export function themePalette(value) {
   const dark = normalizeTheme(value).mode === 'dark';
   return dark ? {
-    background:'#080f26',surface:'#111b36',panel:'#182440',subtle:'#202d48',input:'#111b36',secondary:'#000080',text:'#ffffff',muted:'#b8c6dc','panel-ink':'#ffffff',accent:'#800000','accent-ink':'#ffc2c2','on-accent':'#ffffff',border:'#3c4a65',focus:'#ffc2c2',danger:'#800000','on-danger':'#ffffff'
+    background:'#101c30',surface:'#19283d',panel:'#182440',subtle:'#202d48',input:'#19283d',secondary:'#101c30',text:'#ffffff',muted:'#c2cbd8','panel-ink':'#ffffff',accent:'#632b39','accent-ink':'#f2bdc9','on-accent':'#ffffff',border:'#405067',focus:'#f2bdc9',danger:'#632b39','on-danger':'#ffffff'
   } : {
-    background:'#ffffff',surface:'#ffffff',panel:'#f1f4fa',subtle:'#e8edf5',input:'#ffffff',secondary:'#000080',text:'#111b36',muted:'#47546b','panel-ink':'#111b36',accent:'#800000','accent-ink':'#800000','on-accent':'#ffffff',border:'#d3dbe8',focus:'#800000',danger:'#800000','on-danger':'#ffffff'
+    background:'#f3f5f7',surface:'#ffffff',panel:'#edf0f4',subtle:'#e7ebf0',input:'#ffffff',secondary:'#101c30',text:'#19283d',muted:'#47546b','panel-ink':'#19283d',accent:'#632b39','accent-ink':'#632b39','on-accent':'#ffffff',border:'#d3dbe8',focus:'#632b39',danger:'#632b39','on-danger':'#ffffff'
   };
 }
 export function applyTheme(value) {
@@ -47,6 +47,6 @@ export function applyTheme(value) {
   root.dataset.theme = theme.mode;
   const palette = themePalette(theme);
   for (const [key, color] of Object.entries(palette)) root.style.setProperty(`--${key}`, color);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#000080');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#101c30');
   return theme;
 }

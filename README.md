@@ -30,3 +30,9 @@ Admin: menu Kelola akun > Lihat akun membuka halaman hanya baca, tanpa mengubah 
 
 ## GitHub
 Repository tujuan: https://github.com/SwanWira088/hadir-pkl-online.git. Clone repository asli, salin isi paket ke root setelah backup dan review, lalu gunakan git status, git add -A, git diff --cached, git commit dan git push. Jangan force push. Hapus folder lama hanya setelah memastikan bukan bagian deployment atau workflow yang masih diperlukan. Repository tidak dapat diakses dari lingkungan pengerjaan; belum dibandingkan atau diubah.
+
+## CerePresence Update — tampilan
+
+Paket ini mempertahankan Firebase, Rules, penyimpanan, presensi dan logo dari arsip sumber. Perubahan: CSS solid, palet, layout login, skeleton, toast, dan motion.js. GSAP 3.13.0, ScrollTrigger dan Lenis 1.3.11 dimuat opsional melalui jsDelivr; jika gagal, animasi native dan scroll biasa digunakan. Tidak perlu menjalankan npm install tambahan untuk animasi. Pengujian CDN dan browser belum berhasil karena pembatasan lingkungan. Unit test 32/32 lulus; semua JS lulus node --check. Jangan deploy Rules atau indexes untuk update visual ini.
+
+Windows PowerShell: `npm.cmd ci`, `npm.cmd test`, `npm.cmd run dev`. Buka localhost:5173. Gunakan repository lokal yang sudah tersambung, periksa `git status`, `git diff`, commit dan push. Deploy hosting saja: `npx.cmd firebase deploy --only hosting:baru --project hadir-pkl-wira`.

@@ -42,8 +42,8 @@ function toast(s, e = false) {
     t.textContent = s;
     t.className = 'show' + (e ? ' err' : '');
     toastTimer = setTimeout(() => {
-        t.className = '';
-        t.textContent = '';
+        t.className = 'cp-exit' + (e ? ' err' : '');
+        setTimeout(() => { if (t.classList.contains('cp-exit')) { t.className = ''; t.textContent = ''; } }, 240);
     }, 6000);
 }
 async function loadFeedback(){const page=await store.feedbackPage(feedbackCursor);feedbackRows.push(...page.rows);feedbackCursor=page.cursor;const html=`<div class="feedback-list">${feedbackRows.map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${esc(nameOf(r.uid))}</strong><span class="pill ${r.reply?'disetujui':'menunggu'}">${r.reply?'Terjawab':'Belum dijawab'}</span></div><small>${esc(r.date)} · ${esc(r.category)}</small><p>${esc(r.message)}</p>${r.reply?`<p class="note">Jawaban: ${esc(r.reply)}</p>`:''}${btn(r.reply?'Ubah jawaban':'Balas','feedback-reply:'+esc(r.id),'secondary small')}</article>`).join('')||empty('Belum ada pengaduan.')}</div>${feedbackCursor?btn('Muat berikutnya','feedback-more','secondary'):''}`;if(modal.open)modal.close();dialog('Pengaduan pengguna',html);}
