@@ -1,0 +1,33 @@
+/* CerePresence: semantic action families, solid surfaces and accessible motion. */
+:root{--cp-navy:#101c30;--cp-wine:#632b39;--cp-white:#fff;--cp-button-outline:#526071}
+button.btn,button.link,button.help-link,button.password-toggle,.layout .nav button,.layout .bottom-nav button,.sidebar-theme{transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s,transform .16s cubic-bezier(.2,.8,.2,1)!important;touch-action:manipulation;cursor:pointer}
+button.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:44px;max-width:100%;padding:10px 15px;border:1px solid transparent;border-radius:8px;background:var(--cp-wine);color:white;font-weight:650;line-height:1.35;white-space:normal;text-align:center;box-shadow:none;filter:none}
+button.btn.secondary{background:var(--surface);color:var(--text);border-color:var(--border)}
+button.btn[data-cp-kind=login]{background:var(--cp-navy);color:white;border-radius:6px;min-height:50px;box-shadow:0 3px 0 #632b39}
+button.btn[data-cp-kind=arrival]{background:var(--cp-navy);color:white;border-radius:12px 12px 12px 3px;min-height:52px;border-left:4px solid #aebed3}
+button.btn[data-cp-kind=departure]{background:var(--cp-wine);color:white;border-radius:3px 12px 12px 12px;min-height:52px;border-right:4px solid #e9b8c4}
+button.btn[data-cp-kind=request]{background:var(--surface);color:var(--text);border:2px dashed var(--accent-ink);border-radius:10px}
+button.btn[data-cp-kind=save]{background:var(--cp-wine);color:white;border-radius:6px;border-bottom:3px solid #391923}
+button.btn[data-cp-kind=accept]{background:var(--cp-navy);color:white;border-radius:20px;border:1px solid #73849c}
+button.btn[data-cp-kind=reject],button.btn[data-cp-kind=delete]{background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent-ink);border-radius:6px}
+button.btn[data-cp-kind=delete]{border-left-width:4px}
+button.btn[data-cp-kind=cancel]{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:20px}
+button.btn[data-cp-kind=detail]{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:5px;border-right:3px solid var(--accent-ink)}
+button.btn[data-cp-kind=export]{background:var(--surface);color:var(--text);border:1px solid var(--border);border-bottom:3px solid var(--accent-ink);border-radius:5px}
+button.btn[data-cp-kind=filter]{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:999px}
+button.btn[data-cp-kind=filter][aria-current=page]{background:var(--cp-wine);color:white;border-color:var(--cp-wine)}
+button.btn[data-cp-kind=edit]{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px 12px 4px 4px}
+button.btn[data-cp-kind=add]{background:var(--cp-navy);color:white;border-radius:999px;border:1px solid #73849c}
+button.btn[data-cp-kind=refresh]{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px}
+button.btn[data-cp-kind=logout]{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:5px}
+button.btn .cp-action-icon{width:1.1em;height:1.1em;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease;pointer-events:none}
+button.link,button.help-link{color:var(--accent-ink);text-underline-offset:4px;border-radius:4px}
+button.password-toggle{border-radius:50%}
+.layout .nav button[aria-current=page],.layout .bottom-nav button[aria-current=page],.sidebar-theme[aria-current=page]{box-shadow:inset 3px 0 0 #e9b8c4}
+@media(hover:hover) and (pointer:fine){button.btn:not(:disabled):hover{transform:translateY(-2px)!important;box-shadow:0 4px 10px #101c3020;filter:none}button.btn[data-cp-kind=detail]:hover .cp-action-icon,button.btn[data-cp-kind=departure]:hover .cp-action-icon{transform:translateX(3px)}button.btn[data-cp-kind=refresh]:hover .cp-action-icon{transform:rotate(35deg)}button.btn[data-cp-kind=add]:hover .cp-action-icon{transform:rotate(90deg)}button.btn[data-cp-kind=delete]:not(:disabled):hover,button.btn[data-cp-kind=reject]:not(:disabled):hover{background:var(--cp-wine);color:white}button.link:hover,button.help-link:hover{text-decoration:underline}}
+button.btn:not(:disabled):active,.layout .nav button:not(:disabled):active,.layout .bottom-nav button:not(:disabled):active{transform:scale(.97)!important;box-shadow:none}
+button.btn:disabled,button.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed;transform:none!important;box-shadow:none!important;filter:none!important}
+button:focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}.layout .nav button:focus-visible{outline-color:#fff}
+[data-theme=dark] button.btn[data-cp-kind=arrival],[data-theme=dark] button.btn[data-cp-kind=login],[data-theme=dark] button.btn[data-cp-kind=add],[data-theme=dark] button.btn[data-cp-kind=accept]{border-color:#8295b0}
+@media(max-width:767px){button.btn{min-height:44px;padding:9px 11px;font-size:.88rem;gap:.4em}}
+@media(prefers-reduced-motion:reduce){button,button *,button::before,button::after{transition:none!important;animation:none!important;transform:none!important}}
