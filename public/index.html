@@ -9,26 +9,22 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?workspace">
-  <link rel="stylesheet" href="appearance.css?workspace">
-  <link rel="stylesheet" href="buttons.css?workspace">
-  <link rel="stylesheet" href="experience.css?20261216">
+  <link rel="stylesheet" href="interface.css?workspace-new">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
-  <div id="app"><div class="loading cp-loading" role="status"><img src="icon.svg" alt=""><div class="cp-skeleton" aria-hidden="true"><i></i><i></i><i></i></div><span class="loading-track"></span><strong>Memuat CerePresence</strong></div></div>
+  <div id="app"><div class="loading cp-loading" role="status"><img src="icon.svg" alt=""><div class="cp-skeleton" aria-hidden="true"><i></i><i></i><i></i></div><div class="boot-fields" aria-hidden="true"><i></i><i></i><i></i></div><span class="loading-track"></span><strong>Memuat CerePresence</strong></div></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 
   <!-- Edit layout login here. Dynamic elements use data-slot. -->
   <template id="login-template">
-    <div class="access-shell">
-      <header class="access-header"><div data-slot="brand"></div><button class="link" type="button" data-act="reset">Bantuan akun ↗</button></header>
-      <main id="main" class="access-stage">
-        <section class="access-intro"><span class="access-tag">CEREPRESENCE / PKL</span><h1>Hadir.<br>Terhubung.<br>Berkembang.</h1><p>Ruang yang membantu kamu menjalani praktik lapangan, satu langkah setiap hari.</p><div class="access-art" aria-hidden="true"><div class="access-plate"><img src="icon.svg" alt="">PRESENSI</div><div class="access-plate small-plate">JURNAL<br> &amp; PROGRES</div></div></section>
-        <section class="access-form"><div class="login-card"><span class="eyebrow">AKSES AKUN</span><h2>Selamat datang</h2><p class="muted">Gunakan akun dari pengelola PKL untuk melanjutkan.</p><div data-slot="error"></div><div data-slot="auth"></div><div class="access-progress" role="status"><strong>Memproses permintaan…</strong><span></span><span></span><span></span></div><button class="btn secondary" type="button" data-act="install">↓ Instal CerePresence</button></div></section>
-      </main><footer class="access-footer"><span>Absensi PKL</span><span>© CerePresence</span></footer>
-    </div>
+    <main id="main" class="login signature-stage">
+      <header class="login-top"><div data-slot="brand"></div><button class="link" data-act="reset">Bantuan akun ↗</button></header>
+      <section class="login-main"><div class="login-card"><p class="eyebrow">PORTAL PKL / 01</p><h1>Ruang untuk<br>bertumbuh.</h1><p class="muted">Masuk untuk melanjutkan aktivitasmu.</p><div data-slot="error"></div><div data-slot="auth"></div><button class="btn secondary" data-act="install">↓ Instal aplikasi</button></div></section>
+      <aside class="signature-story"><div class="orb"><img src="icon.svg" alt=""></div><div><p class="eyebrow">CEREPRESENCE</p><h2>Setiap langkah<br>punya arti.</h2><p>Hadir. Belajar. Berkembang.</p></div></aside>
+      <footer class="login-foot">CerePresence · Ruang praktik lapangan</footer>
+    </main>
   </template>
 
   <!-- Login form for the online application. -->
@@ -105,7 +101,6 @@
     </form>
   </template>
   <script type="module" src="motion.js?update"></script>
-  <script type="module" src="buttons.js?update"></script>
-  <script type="module" src="app.js?v=7.0.0"></script>
+  <script type="module" src="app.js?workspace-new"></script>
 </body>
 </html>

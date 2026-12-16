@@ -32,6 +32,7 @@ const btn = (label, act, cls = '', extra = '') => `<button type="button" class="
 const field = (name, label, value = '', type = 'text', extra = '') => `<label class="field">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
 const heading = (k, t, sub, right = '') => `<div class="heading">
       <div>
+      ${k ? `<span class="page-kicker">${esc(k)}</span>` : ''}
       <h1>${t}</h1>
       ${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
       </div>${right}</div>`;
@@ -58,6 +59,8 @@ async function run(fn) {
         return;
     busy = true;
     document.body.classList.add('cp-busy');
+    root.setAttribute('aria-busy','true');
+    const progress = document.createElement('div'); progress.className='operation-progress'; progress.setAttribute('role','status'); progress.textContent='Sedang memproses…'; document.body.append(progress);
     const controls = Array.from(document.querySelectorAll('[data-act],form button[type=submit]')).filter(x => !x.disabled);
     controls.forEach(x => x.disabled = true);
     try {
@@ -69,6 +72,8 @@ async function run(fn) {
     finally {
         busy = false;
         document.body.classList.remove('cp-busy');
+        root.removeAttribute('aria-busy');
+        progress.remove();
         controls.forEach(x => x.disabled = false);
         if (me) {
             if (!modal.open) {
@@ -134,7 +139,7 @@ function render() {
         store.mode === 'firebase' && !data.synced ? '<div class="banner">Data belum dikonfirmasi server.</div>' : '',
         !data.settings ? '<div class="banner">Jadwal PKL belum tersedia.</div>' : ''
     ].filter(Boolean).join('');
-    const n=productivity.unread();if(noticeEnabled&&noticeCount!==null&&n>noticeCount&&window.Notification?.permission==='granted'){void (async()=>{try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification('CerePresence',{body:'Ada pemberitahuan baru.'});else new Notification('CerePresence',{body:'Ada pemberitahuan baru.'});}catch{}})();}noticeCount=n;
+    const n=productivity.unread();if(noticeCount!==null&&n>noticeCount)toast('Ada pemberitahuan baru. Buka menu Notifikasi.');if(noticeEnabled&&noticeCount!==null&&n>noticeCount&&window.Notification?.permission==='granted'){void (async()=>{try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification('CerePresence',{body:'Ada pemberitahuan baru.'});else new Notification('CerePresence',{body:'Ada pemberitahuan baru.'});}catch{}})();}noticeCount=n;
     const person = `<div class="header-identity"><span class="avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="">`:esc(me.nama.slice(0,1).toUpperCase())}</span><span class="profile-name">${esc(me.nama)}<small>${roleNames[me.role]}</small></span><span class="role-chip">${roleNames[me.role]}</span></div><div class="header-tools">${btn('Cari','x-palette','secondary small')}${btn('Notifikasi <span class="notification-count">'+productivity.unread()+'</span>','x-tab:notifications','secondary small notification-button')}${me.role==='admin'?btn('Bantuan akun <span class="notification-count" data-ticket-count>'+ (ticketCount>=50?'50+':ticketCount)+'</span>','nav:support','secondary small'):''}${btn('↓ Instal','install','small install-button')}${btn('Profil','nav:profile','secondary small')}${btn('Keluar','logout','secondary small')}</div>`;
     const slots = { brand: brand(), person, role: roleNames[me.role], roleHint: roleHints[me.role], status: esc(status), nav: nav(), crumb: esc(menus().find(item => item[0] === view)?.[1] || (view==='account'?'Lihat akun':'Tema')), today: esc(fmtDate(day())), banners, page, help: `<span>Absensi PKL</span><button type="button" class="help-link" data-act="feedback">${me.role==='admin'?'✉ Pengaduan pengguna':'✉ Pengaduan'}</button>` };
     const layout = root.querySelector('.layout');
@@ -164,6 +169,11 @@ function render() {
     if(themeLink){if(view==='appearance')themeLink.setAttribute('aria-current','page');else themeLink.removeAttribute('aria-current');}
     const pageNode = root.querySelector('.page');
     pageNode.dataset.page = view;
+    pageNode.setAttribute('aria-label', menus().find(item=>item[0]===view)?.[1] || 'Ruang kerja');
+    if (view === 'home') {
+        const priorities = {admin:['users','Kelola akun','report','Buka rekap'],siswa:['attendance','Presensi saya','journal','Jurnal saya'],instruktur:['mentoring','Evaluasi siswa','work','Ruang tugas'],pembimbing:['journal','Tinjau jurnal','report','Rekap binaan']}[me.role];
+        if(priorities){const strip=document.createElement('section');strip.className='quick-deck';strip.setAttribute('aria-label','Akses cepat');strip.innerHTML=priorities.filter((_,i)=>i%2===0).map((id,i)=>`<button data-act="nav:${id}"><span>0${i+1} / AKSES CEPAT</span><strong>${priorities[i*2+1]}</strong><span aria-hidden="true">↗</span></button>`).join('');const h=pageNode.querySelector('.heading');if(h)h.after(strip);else pageNode.prepend(strip);}
+    }
     pageNode.classList.remove('view-enter');
     bindSlidingNav(root, navigate);
     prepareForms(root);
