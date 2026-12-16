@@ -4,7 +4,6 @@ node_modules/
 firebase-debug.log
 firestore-debug.log
 *.local
-.firebaserc
 serviceAccount*.json
 
 .wrangler/
@@ -17,3 +16,7 @@ serviceAccount*.json
 *secrets*.json
 CerePresence-backup-*.json
 *.log
+
+Hadir-PKL-Demo.html
+rules-coverage*.html
+*backup*/

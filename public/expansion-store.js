@@ -1,5 +1,5 @@
-import { taskInput, leaveInput, companyInput, taskNext, safeUid, cleanText, millis, templateInput, structuredTask, resultInput, taskIsCurrent } from './expansion-core.js?v=5.3.0';
-import { day, idFor, scheduleFor, autoAlfaRow } from './core.js?v=5.3.0';
+import { taskInput, leaveInput, companyInput, taskNext, safeUid, cleanText, millis, templateInput, structuredTask, resultInput, taskIsCurrent } from './expansion-core.js?v=6.0.0';
+import { day, idFor, scheduleFor, autoAlfaRow } from './core.js?v=6.0.0';
 export const expansionCollections=['tasks','leaveRequests','companies','placements','activityLog','taskTemplates'];
 const blank=()=>Object.fromEntries(expansionCollections.map(c=>[c,[]]));
 const staff=u=>['admin','pembimbing'].includes(u.role);

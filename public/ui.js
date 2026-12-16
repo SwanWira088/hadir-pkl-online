@@ -1,4 +1,4 @@
-import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=5.3.0';
+import { day, fmtDate, isWorkDate, monthRange, esc, counts, isAcceptedAttendance, lateLabel } from './core.js?v=6.0.0';
 
 const paths = {
   support: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
@@ -30,7 +30,7 @@ export function brand() {
 // Percentage is based on recorded statuses, not inferred absences.
 export function attendanceRate(rows) {
   const c = counts(rows);
-  const total=rows.length-c.pendingLate; return total ? Math.round((c.hadir+c.terlambat)/total*100) : null;
+  const total=rows.length; return total ? Math.round((c.hadir+c.terlambat)/total*100) : null;
 }
 
 export function rateCard(rows) {
@@ -39,7 +39,7 @@ export function rateCard(rows) {
     <h2>Persentase kehadiran tercatat</h2>
     <strong>${rate === null ? '—' : rate + '%'}</strong>
     <div class="rate-track" aria-hidden="true"><span style="width:${rate ?? 0}%"></span></div>
-    <p class="muted">Berdasarkan presensi final.</p>
+    <p class="muted">Termasuk alfa sementara yang belum disetujui.</p>
   </section>`;
 }
 

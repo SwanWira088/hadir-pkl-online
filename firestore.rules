@@ -87,14 +87,14 @@ service cloud.firestore {
   }
   // Validate the common shape once; dispatch by operation before reading profiles/schedules.
   function validAtt(d,id){return d.keys().hasAll(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt']) && d.keys().hasOnly(['uid','tanggal','angkatan','checkIn','checkOut','status','keterangan','createdAt','lateReview']) && d.uid is string && d.tanggal is string && id==d.uid+'_'+d.tanggal && d.angkatan is string && bounded(d.keterangan,500) && d.createdAt==request.time && d.checkOut==null;}
-  function checkinTime(d,c){let n=minuteNow();return n<mins(c.jamPulang)+15 && (n>mins(c.batasTerlambat) ? (d.status=='terlambat' && d.keterangan.size()>0 && d.get('lateReview','')=='pending') : (d.status=='hadir' && d.keterangan=='' && !d.keys().hasAny(['lateReview'])));}
+  function checkinTime(d,c){let n=minuteNow();return n<600 && n<mins(c.jamPulang) && (n>510 ? (d.status=='terlambat' && d.keterangan.size()>0 && d.get('lateReview','')=='pending') : (d.status=='hadir' && d.keterangan=='' && !d.keys().hasAny(['lateReview'])));}
   function studentCheckin(d){let p=me();let c=companyCfgFor(p,cfg());return activeProfile(p) && p.role=='siswa' && d.angkatan==p.angkatan && workDateFor(d.tanggal,c) && checkinTime(d,c);}
-  function alfaTime(d,c,baseCfg){return d.tanggal==today() ? (baseCfg.keys().hasAny(['jadwalPerusahaan']) && minuteNow()>=mins(c.jamPulang)+15 && d.keterangan=='Alfa otomatis') : (d.keterangan=='Dicatat admin' && dateNum(d.tanggal)<dateNum(today()) && admin());}
+  function alfaTime(d,c,baseCfg){return d.tanggal==today() ? ((minuteNow()>=600 || minuteNow()>=mins(c.jamPulang)) && d.keterangan=='Alfa otomatis') : (d.keterangan=='Dicatat admin' && dateNum(d.tanggal)<dateNum(today()) && admin());}
   function alfaFor(d,id){let p=studentDoc(d.uid);let baseCfg=cfg();let c=companyCfgFor(p,baseCfg);return liveStudent(p) && d.angkatan==p.angkatan && workDateFor(d.tanggal,c) && alfaTime(d,c,baseCfg) && noPendingLeave(id);}
   function markAlfa(d,id){return d.checkIn==null && !d.keys().hasAny(['lateReview']) && signed() && (admin() || (d.uid==request.auth.uid && student())) && alfaFor(d,id);}
-  function lateDecision(d){return resource.data.status=='terlambat' && resource.data.get('lateReview','')=='pending' && d.diff(resource.data).affectedKeys().hasOnly(['status','lateReview','lateReviewedBy','lateReviewedAt','lateReviewNote']) && (staff() || assigned(resource.data.uid)) && d.lateReviewedBy==request.auth.uid && d.lateReviewedAt==request.time && bounded(d.lateReviewNote,500) && ((d.lateReview=='approved' && d.status=='terlambat') || (d.lateReview=='rejected' && d.status=='alfa' && d.lateReviewNote.size()>0));}
-  function createAtt(d,id){return validAtt(d,id) && (d.status in ['hadir','terlambat'] ? (signed() && d.uid==request.auth.uid && d.tanggal==today() && d.checkIn==request.time && studentCheckin(d)) : (d.status=='alfa' ? markAlfa(d,id) : (d.status in ['izin','sakit'] && !d.keys().hasAny(['lateReview']) && leaveAttendance(d,id))));}
-  function checkoutAtt(d){let c=companyCfg(resource.data.uid);return (c==null || (validTime(c.jamPulang) && minuteNow()<mins(c.jamPulang)+15)) && resource.data.status in ['hadir','terlambat'] && resource.data.checkIn is timestamp && resource.data.checkOut==null && d.diff(resource.data).affectedKeys().hasOnly(['checkOut']) && d.checkOut==request.time && request.time>=resource.data.checkIn && signed() && resource.data.uid==request.auth.uid && resource.data.tanggal==today() && student();}
+  function lateDecision(d){return resource.data.status=='terlambat' && resource.data.get('lateReview','')=='pending' && d.diff(resource.data).affectedKeys().hasOnly(['status','lateReview','lateReviewedBy','lateReviewedAt','lateReviewNote']) && assigned(resource.data.uid) && d.lateReviewedBy==request.auth.uid && d.lateReviewedAt==request.time && bounded(d.lateReviewNote,500) && ((d.lateReview=='approved' && d.status=='terlambat') || (d.lateReview=='rejected' && d.status=='alfa' && d.lateReviewNote.size()>0));}
+  function createAtt(d,id){return validAtt(d,id) && (d.status in ['hadir','terlambat'] ? (signed() && d.uid==request.auth.uid && d.tanggal==today() && d.checkIn==request.time && studentCheckin(d) && noPendingLeave(id)) : (d.status=='alfa' ? markAlfa(d,id) : (d.status in ['izin','sakit'] && !d.keys().hasAny(['lateReview']) && leaveAttendance(d,id))));}
+  function checkoutAtt(d){let c=companyCfg(resource.data.uid);return (c is map && validTime(c.jamPulang) && minuteNow()<mins(c.jamPulang)+15) && resource.data.status in ['hadir','terlambat'] && resource.data.checkIn is timestamp && resource.data.checkOut==null && d.diff(resource.data).affectedKeys().hasOnly(['checkOut']) && d.checkOut==request.time && request.time>=resource.data.checkIn && signed() && resource.data.uid==request.auth.uid && resource.data.tanggal==today() && student();}
   function autoCheckoutAtt(d){
    let old=resource.data;let c=companyCfg(old.uid);
    return old.status in ['hadir','terlambat'] && old.checkIn is timestamp && old.checkOut==null
@@ -135,7 +135,7 @@ service cloud.firestore {
      && request.resource.data.keys().hasOnly(['mode','accent'])
      && request.resource.data.mode in ['light','dark']
      && request.resource.data.accent is string
-     && request.resource.data.accent.matches('^#[0-9a-fA-F]{6}$');
+     && request.resource.data.accent == '#800000';
    allow list, delete: if false;
   }
   // Instructor reads only assigned students; evaluations never grant access by themselves.

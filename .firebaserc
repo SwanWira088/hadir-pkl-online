@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "hadir-pkl-wira"
+  },
+  "targets": {
+    "hadir-pkl-wira": {
+      "hosting": {
+        "baru": [
+          "cerepresence"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

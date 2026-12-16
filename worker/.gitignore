@@ -1,8 +1,0 @@
-node_modules/
-.wrangler/
-.dev.vars*
-.env*
-*serviceAccount*.json
-*service-account*.json
-*private-key*.json
-*secrets*.json

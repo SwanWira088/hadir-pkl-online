@@ -1,6 +1,6 @@
 export const statuses = ['hadir', 'terlambat', 'izin', 'sakit', 'alfa'];
 export const roles = ['siswa', 'pembimbing', 'instruktur', 'admin'];
-export const defaults = { jamMasuk: '08:00', batasTerlambat: '08:00', jamPulang: '16:00', mulai: '2026-01-01', selesai: '2027-12-31', hariKerja: [1, 2, 3, 4, 5] };
+export const defaults = { jamMasuk: '08:00', batasTerlambat: '08:30', jamPulang: '16:00', mulai: '2026-01-01', selesai: '2027-12-31', hariKerja: [1, 2, 3, 4, 5] };
 export function day(d = new Date()) {
     return new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 10);
 }
@@ -59,10 +59,11 @@ export function attendancePhase(cfg, now = new Date()) {
     if (!cfg) return 'unset';
     if (!isWorkDate(day(now), cfg)) return 'off';
     if (minuteOf(hm(now)) >= closeMinute(cfg)) return 'closed';
-    return hm(now) > cfg.batasTerlambat ? 'late' : 'open';
+    if (minuteOf(hm(now)) >= checkinCutoff(cfg)) return 'locked';
+    return minuteOf(hm(now)) > 510 ? 'late' : 'open';
 }
 export function lateLabel(row) {
-    return row.lateReview === 'pending' ? 'Terlambat · menunggu' : row.lateReview === 'rejected' ? 'Alfa · ditolak' : row.status;
+    return row.lateReview === 'pending' ? 'Alfa sementara · menunggu instruktur' : row.lateReview === 'rejected' ? 'Alfa · ditolak' : row.status;
 }
 export function isAcceptedAttendance(row) {
     return ['hadir','terlambat'].includes(row.status) && row.lateReview !== 'pending';
@@ -72,5 +73,7 @@ export function autoAlfaRow(row) {
 }
 
 export function minuteOf(value){const [h,m]=value.split(':').map(Number);return h*60+m;}
+export function checkinCutoff(cfg){return Math.min(600,minuteOf(cfg.jamPulang));}
+export function absenceDue(cfg,now=new Date()){return !!cfg && isWorkDate(day(now),cfg) && minuteOf(hm(now))>=checkinCutoff(cfg);}
 export function closeMinute(cfg){return Math.min(1440,minuteOf(cfg.jamPulang)+15);}
 export function checkoutDue(cfg,now=new Date()){return !!cfg && isWorkDate(day(now),cfg) && minuteOf(hm(now))>=minuteOf(cfg.jamPulang);}

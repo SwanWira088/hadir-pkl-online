@@ -1,6 +1,6 @@
-import { firebaseExpansion } from './expansion-store.js?v=5.3.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=5.3.0';
-import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, isWorkDate, validConfig, defaults } from './core.js?v=5.3.0';
+import { firebaseExpansion } from './expansion-store.js?v=6.0.0';
+import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=6.0.0';
+import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, absenceDue, isWorkDate, validConfig, defaults } from './core.js?v=6.0.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
     const [a, b, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
@@ -224,7 +224,8 @@ export async function firebaseStore(config) {
             if (status !== 'checkin') throw Error('Gunakan pengajuan izin.');
             let tanggal = day(), id = idFor(user.id, tanggal);
             await f.runTransaction(db, async (tx) => {
-                let [r, c, p] = await Promise.all([tx.get(ref('attendance', id)), tx.get(ref('settings', 'config')), tx.get(ref('users',user.id))]);
+                let [r, c, p, l] = await Promise.all([tx.get(ref('attendance', id)), tx.get(ref('settings', 'config')), tx.get(ref('users',user.id)),tx.get(ref('leaveRequests',id))]);
+                if(l.exists()&&l.data().state!=='rejected')throw Error('Pengajuan izin/sakit sedang diproses.');
                 if (r.exists()) {if(r.data().checkIn&&['hadir','terlambat'].includes(r.data().status))return;throw Error('Presensi hari ini sudah ada');}
                 const cfg = scheduleFor(c.data(), p.data()), phase = attendancePhase(cfg);
                 if (!['open','late'].includes(phase)) throw Error('Check-in ditutup atau jadwal belum diatur.');
@@ -234,7 +235,7 @@ export async function firebaseStore(config) {
             });
         }, async reviewLate(id, approved, note='') {
             online();
-            if (!['admin','pembimbing','instruktur'].includes(user.role)) throw Error('Tidak diizinkan.');
+            if (user.role!=='instruktur') throw Error('Hanya instruktur siswa yang dapat meninjau.');
             note=note.trim(); if(note.length>500 || (!approved&&!note)) throw Error('Isi catatan penolakan.');
             await update('attendance',id,{status:approved?'terlambat':'alfa',lateReview:approved?'approved':'rejected',lateReviewNote:note,lateReviewedBy:user.id,lateReviewedAt:stamp()});
             if(instructorRefresh) await instructorRefresh();
@@ -242,7 +243,9 @@ export async function firebaseStore(config) {
             online();
             let id = idFor(user.id, day());
             await f.runTransaction(db, async (tx) => {
-                let r = await tx.get(ref('attendance', id));
+                const [r,c,p] = await Promise.all([tx.get(ref('attendance',id)),tx.get(ref('settings','config')),tx.get(ref('users',user.id))]);
+                const cfg=scheduleFor(c.data(),p.data());
+                if(user.role!=='siswa'||!cfg||attendancePhase(cfg)==='closed')throw Error('Check-out tidak tersedia.');
                 if(r.exists()&&r.data().checkOut&&['hadir','terlambat'].includes(r.data().status))return;
                 if (!r.exists() || !['hadir','terlambat'].includes(r.data().status) || !r.data().checkIn)
                     throw Error('Check-out tidak tersedia');
@@ -318,7 +321,7 @@ export async function firebaseStore(config) {
                 let [u, r, c, l] = await Promise.all([tx.get(ref('users', uid)), tx.get(ref('attendance', id)), tx.get(ref('settings','config')),tx.get(ref('leaveRequests',id))]);
                 if(r.exists() || !u.exists() || u.data().role!=='siswa' || !u.data().aktif || u.data().dihapus || (l.exists() && l.data().state!=='rejected')) {if(automatic)return;throw Error('Presensi atau pengajuan sudah ada, atau siswa tidak aktif.');}
                 const cfg=scheduleFor(c.data(),u.data());
-                if(!cfg || !isWorkDate(tanggal,cfg) || (automatic ? tanggal!==day() || attendancePhase(cfg)!=='closed' : tanggal>=day())) {if(automatic)return;throw Error('Tanggal di luar jadwal perusahaan.');}
+                if(!cfg || !isWorkDate(tanggal,cfg) || (automatic ? tanggal!==day() || !absenceDue(cfg) : tanggal>=day())) {if(automatic)return;throw Error('Tanggal di luar jadwal perusahaan.');}
                 tx.set(ref('attendance', id), { uid, tanggal, angkatan: u.data().angkatan, status: 'alfa', checkIn: null, checkOut: null, keterangan: automatic?'Alfa otomatis':'Dicatat admin', createdAt: stamp() });
             });
         } };
