@@ -1,0 +1,321 @@
+Unit tests:
+
+> hadir-pkl-online@1.0.0 test
+> node --test tests/core.test.js tests/expansion.test.js
+
+TAP version 13
+# Subtest: WIB date rollover
+ok 1 - WIB date rollover
+  ---
+  duration_ms: 1.848738
+  type: 'test'
+  ...
+# Subtest: late boundary
+ok 2 - late boundary
+  ---
+  duration_ms: 0.299809
+  type: 'test'
+  ...
+# Subtest: calendar and period
+ok 3 - calendar and period
+  ---
+  duration_ms: 1.377173
+  type: 'test'
+  ...
+# Subtest: status totals and stable IDs
+ok 4 - status totals and stable IDs
+  ---
+  duration_ms: 0.221327
+  type: 'test'
+  ...
+# Subtest: setting validation
+ok 5 - setting validation
+  ---
+  duration_ms: 0.690991
+  type: 'test'
+  ...
+# Subtest: escape prevents markup
+ok 6 - escape prevents markup
+  ---
+  duration_ms: 0.360859
+  type: 'test'
+  ...
+# Subtest: attendance percentage uses recorded rows only
+ok 7 - attendance percentage uses recorded rows only
+  ---
+  duration_ms: 0.352066
+  type: 'test'
+  ...
+# Subtest: journal reminders exclude leave, future dates and completed journals
+ok 8 - journal reminders exclude leave, future dates and completed journals
+  ---
+  duration_ms: 0.182816
+  type: 'test'
+  ...
+# Subtest: calendar renders the correct month, status and empty date label
+ok 9 - calendar renders the correct month, status and empty date label
+  ---
+  duration_ms: 40.976006
+  type: 'test'
+  ...
+# Subtest: theme input is constrained and readable
+ok 10 - theme input is constrained and readable
+  ---
+  duration_ms: 0.620975
+  type: 'test'
+  ...
+# Subtest: account creation rejects privilege escalation and bad input
+ok 11 - account creation rejects privilege escalation and bad input
+  ---
+  duration_ms: 1.17783
+  type: 'test'
+  ...
+# Subtest: instructor assignment requires active student and exact UID
+ok 12 - instructor assignment requires active student and exact UID
+  ---
+  duration_ms: 0.103459
+  type: 'test'
+  ...
+# Subtest: evaluation validates score, month and text
+ok 13 - evaluation validates score, month and text
+  ---
+  duration_ms: 0.305255
+  type: 'test'
+  ...
+# Subtest: all derived theme colors are legible in light and dark
+ok 14 - all derived theme colors are legible in light and dark
+  ---
+  duration_ms: 1.994195
+  type: 'test'
+  ...
+# Subtest: CerePresence fixed colours: only light and dark
+ok 15 - CerePresence fixed colours: only light and dark
+  ---
+  duration_ms: 0.180889
+  type: 'test'
+  ...
+# Subtest: invalid calendar dates and weekdays rejected before submitting
+ok 16 - invalid calendar dates and weekdays rejected before submitting
+  ---
+  duration_ms: 0.195383
+  type: 'test'
+  ...
+# Subtest: role-specific profile fields preserve existing schema
+ok 17 - role-specific profile fields preserve existing schema
+  ---
+  duration_ms: 0.247519
+  type: 'test'
+  ...
+# Subtest: V4.3 company schedule and minute boundaries WIB
+ok 18 - V4.3 company schedule and minute boundaries WIB
+  ---
+  duration_ms: 0.461748
+  type: 'test'
+  ...
+# Subtest: V4.3 pending review is not accepted attendance
+ok 19 - V4.3 pending review is not accepted attendance
+  ---
+  duration_ms: 0.164985
+  type: 'test'
+  ...
+# Subtest: V5.1 checkout reminder and 15 minute grace
+ok 20 - V5.1 checkout reminder and 15 minute grace
+  ---
+  duration_ms: 0.130611
+  type: 'test'
+  ...
+# Subtest: V5.4 momentum continues, decelerates and never crosses bounds
+ok 21 - V5.4 momentum continues, decelerates and never crosses bounds
+  ---
+  duration_ms: 0.181791
+  type: 'test'
+  ...
+# Subtest: V5.4 momentum integrates equivalently at 60 and 120 Hz
+ok 22 - V5.4 momentum integrates equivalently at 60 and 120 Hz
+  ---
+  duration_ms: 0.088212
+  type: 'test'
+  ...
+# Subtest: V6 cutoff and pending counts; checkout independent of new check-in
+ok 23 - V6 cutoff and pending counts; checkout independent of new check-in
+  ---
+  duration_ms: 0.377308
+  type: 'test'
+  ...
+# Subtest: V7 checkout only at dismissal, approved attendance only
+ok 24 - V7 checkout only at dismissal, approved attendance only
+  ---
+  duration_ms: 0.18072
+  type: 'test'
+  ...
+# Subtest: task fields and allowed transition matrix
+ok 25 - task fields and allowed transition matrix
+  ---
+  duration_ms: 2.279894
+  type: 'test'
+  ...
+# Subtest: leave rejects future, weekends, out-of-period and missing reason
+ok 26 - leave rejects future, weekends, out-of-period and missing reason
+  ---
+  duration_ms: 0.450904
+  type: 'test'
+  ...
+# Subtest: company and timeline normalize inputs and clamp calendar progress
+ok 27 - company and timeline normalize inputs and clamp calendar progress
+  ---
+  duration_ms: 0.383194
+  type: 'test'
+  ...
+# Subtest: demo role scopes, task review, immutable-like event history and placement
+ok 28 - demo role scopes, task review, immutable-like event history and placement
+  ---
+  duration_ms: 8.072665
+  type: 'test'
+  ...
+# Subtest: Excel generates real ZIP XLSX with formula-like input encoded as inline strings
+ok 29 - Excel generates real ZIP XLSX with formula-like input encoded as inline strings
+  ---
+  duration_ms: 3.493953
+  type: 'test'
+  ...
+# Subtest: V5.2 company template CRUD, scoped assignment, immutable columns and required results
+ok 30 - V5.2 company template CRUD, scoped assignment, immutable columns and required results
+  ---
+  duration_ms: 1.794189
+  type: 'test'
+  ...
+# Subtest: V5.3 preset uses 12 typed columns and validates checklist, date, dropdown, number
+ok 31 - V5.3 preset uses 12 typed columns and validates checklist, date, dropdown, number
+  ---
+  duration_ms: 1.279311
+  type: 'test'
+  ...
+# Subtest: V5.3 company and division scope, draft, typed review, transfer and immutable brief
+ok 32 - V5.3 company and division scope, draft, typed review, transfer and immutable brief
+  ---
+  duration_ms: 2.538553
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 138.438495
+
+Chromium UI checks (isolated inline demo):
+carousel 1440 02 / 03
+1440 admin home ['cards stat-ledger dash-stats', 'card dash-chart', 'card rate-card dash-rate', 'card dash-checkin', 'card dash-journal'] overflow 0 errors []
+   nav:users users overflow 0
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:report report overflow 0
+   nav:work work overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:settings settings overflow 0
+   nav:support support overflow 0
+   nav:profile profile overflow 0
+compact layout rail-compact
+errors final []
+1440 siswa home ['card hero attendance-panel dash-attendance', 'card dash-schedule', 'quick-section', 'card reminder no-print dash-reminder', 'cards stat-ledger dash-stats', 'card rate-card dash-rate', 'card dash-history'] overflow 0 errors []
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:work work overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:report report overflow 0
+   nav:profile profile overflow 0
+errors final []
+1440 instruktur home ['directory-intro dash-team', 'cards stat-ledger dash-stats', 'card dash-roster'] overflow 0 errors []
+   nav:work work overflow 0
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:report report overflow 0
+   nav:profile profile overflow 0
+errors final []
+1440 pembimbing home ['card school-overview dash-school', 'card rate-card dash-rate', 'card dash-groups'] overflow 0 errors []
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:report report overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:work work overflow 0
+   nav:profile profile overflow 0
+errors final []
+carousel 390 02 / 03
+390 admin home ['cards stat-ledger dash-stats', 'card dash-chart', 'card rate-card dash-rate', 'card dash-checkin', 'card dash-journal'] overflow 0 errors []
+   nav:users users overflow 0
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:report report overflow 0
+   nav:work work overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:settings settings overflow 0
+   nav:support support overflow 0
+   nav:profile profile overflow 0
+errors final []
+390 siswa home ['card hero attendance-panel dash-attendance', 'card dash-schedule', 'quick-section', 'card reminder no-print dash-reminder', 'cards stat-ledger dash-stats', 'card rate-card dash-rate', 'card dash-history'] overflow 0 errors []
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:work work overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:report report overflow 0
+   nav:profile profile overflow 0
+errors final []
+390 instruktur home ['directory-intro dash-team', 'cards stat-ledger dash-stats', 'card dash-roster'] overflow 0 errors []
+   nav:work work overflow 0
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:report report overflow 0
+   nav:profile profile overflow 0
+errors final []
+390 pembimbing home ['card school-overview dash-school', 'card rate-card dash-rate', 'card dash-groups'] overflow 0 errors []
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:report report overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:work work overflow 0
+   nav:profile profile overflow 0
+errors final []
+carousel 768 02 / 03
+768 admin home ['cards stat-ledger dash-stats', 'card dash-chart', 'card rate-card dash-rate', 'card dash-checkin', 'card dash-journal'] overflow 0 errors []
+   nav:users users overflow 0
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:report report overflow 0
+   nav:work work overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:settings settings overflow 0
+   nav:support support overflow 0
+   nav:profile profile overflow 0
+errors final []
+768 siswa home ['card hero attendance-panel dash-attendance', 'card dash-schedule', 'quick-section', 'card reminder no-print dash-reminder', 'cards stat-ledger dash-stats', 'card rate-card dash-rate', 'card dash-history'] overflow 0 errors []
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:work work overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:report report overflow 0
+   nav:profile profile overflow 0
+errors final []
+768 instruktur home ['directory-intro dash-team', 'cards stat-ledger dash-stats', 'card dash-roster'] overflow 0 errors []
+   nav:work work overflow 0
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:report report overflow 0
+   nav:profile profile overflow 0
+errors final []
+768 pembimbing home ['card school-overview dash-school', 'card rate-card dash-rate', 'card dash-groups'] overflow 0 errors []
+   nav:attendance attendance overflow 0
+   nav:journal journal overflow 0
+   nav:report report overflow 0
+   nav:mentoring mentoring overflow 0
+   nav:work work overflow 0
+   nav:profile profile overflow 0
+errors final []
+
+Additional checks: touch tap, mouse hold-drag-release, mouse drag-scroll, floating toast close, mock login password visibility/pending/error (desktop and mobile) passed.
+Firebase live and rules emulator not run.

@@ -9,29 +9,40 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="interface.css?workspace-new">
+  <link rel="stylesheet" href="interface.css?v=7.1.0">
+  <link rel="stylesheet" href="immersive.css?v=7.1.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
-  <div id="app"><div class="loading cp-loading" role="status"><img src="icon.svg" alt=""><div class="cp-skeleton" aria-hidden="true"><i></i><i></i><i></i></div><div class="boot-fields" aria-hidden="true"><i></i><i></i><i></i></div><span class="loading-track"></span><strong>Memuat CerePresence</strong></div></div>
-  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="app" aria-busy="true"><div class="boot-shell" role="status"><div class="boot-art" aria-hidden="true"><img src="icon.svg" alt=""><i></i><i></i><i></i></div><div class="boot-form"><img src="icon.svg" alt=""><strong>Memuat CerePresence</strong><p>Menyiapkan koneksi dan sesi akun…</p><div class="boot-fields" aria-hidden="true"><i></i><i></i><i></i></div></div></div></div>
+  <div id="toast" class="toast-stack" popover="manual" aria-label="Pemberitahuan"></div>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 
-  <!-- Edit layout login here. Dynamic elements use data-slot. -->
   <template id="login-template">
     <main id="main" class="login signature-stage">
-      <header class="login-top"><div data-slot="brand"></div><button class="link" data-act="reset">Bantuan akun ↗</button></header>
-      <section class="login-main"><div class="login-card"><p class="eyebrow">PORTAL PKL / 01</p><h1>Ruang untuk<br>bertumbuh.</h1><p class="muted">Masuk untuk melanjutkan aktivitasmu.</p><div data-slot="error"></div><div data-slot="auth"></div><button class="btn secondary" data-act="install">↓ Instal aplikasi</button></div></section>
-      <aside class="signature-story"><div class="orb"><img src="icon.svg" alt=""></div><div><p class="eyebrow">CEREPRESENCE</p><h2>Setiap langkah<br>punya arti.</h2><p>Hadir. Belajar. Berkembang.</p></div></aside>
-      <footer class="login-foot">CerePresence · Ruang praktik lapangan</footer>
+      <aside class="signature-story" aria-label="Mengenal CerePresence">
+        <div class="story-brand" data-slot="brand"></div>
+        <div class="story-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orb"><img src="icon.svg" alt=""></div><span class="orbit-spark"></span><span class="orbit-spark second"></span><div class="art-tag"><span>01 / WORKSPACE</span><strong>Hadir &amp; berkembang.</strong></div></div>
+        <div class="story-carousel" data-carousel aria-roledescription="carousel" aria-label="Fitur CerePresence">
+          <div class="story-track" data-carousel-track tabindex="0" aria-label="Geser untuk melihat fitur">
+            <article class="story-slide"><p class="eyebrow">01 / PRESENSI</p><h2>Setiap hadir,<br>punya arti.</h2><p>Mulai hari dengan presensi dan jadwal yang jelas.</p></article>
+            <article class="story-slide"><p class="eyebrow">02 / JURNAL &amp; TUGAS</p><h2>Belajar lewat<br>setiap langkah.</h2><p>Catat pengalaman dan kelola pekerjaan dalam satu ruang.</p></article>
+            <article class="story-slide"><p class="eyebrow">03 / PEMBINAAN</p><h2>Tumbuh dengan<br>arahan.</h2><p>Hubungkan siswa, sekolah dan instruktur perusahaan.</p></article>
+          </div><div class="carousel-controls"><button type="button" data-carousel-prev aria-label="Slide sebelumnya">←</button><span data-carousel-count aria-live="polite">01 / 03</span><button type="button" data-carousel-next aria-label="Slide berikutnya">→</button></div>
+        </div>
+      </aside>
+      <section class="login-main"><header class="login-top"><div class="login-mobile-brand" data-slot="brand"></div><span class="login-edition">PORTAL PRAKTIK KERJA LAPANGAN</span><button class="link" data-act="reset">Bantuan ↗</button></header>
+        <div class="login-card"><span class="login-kicker"><i></i> RUANG KERJA PKL</span><h1>Selamat<br>datang kembali<span>.</span></h1><p class="muted">Masuk dengan akun yang diberikan admin untuk melanjutkan aktivitas PKL.</p><div data-slot="error"></div><div data-slot="auth"></div><div class="login-install"><div><strong>Lebih dekat dengan aktivitasmu</strong><small>Pasang CerePresence di perangkat.</small></div><button class="btn secondary" data-act="install">Instal ↗</button></div></div>
+        <footer class="login-foot"><span>CerePresence · V7.1</span><span>Ruang praktik lapangan</span></footer>
+      </section>
     </main>
   </template>
 
   <!-- Login form for the online application. -->
   <template id="auth-form-template">
     <form id="login-form" class="form" autocomplete="on">
-      <label class="field">Email<input name="email" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-      <label class="field">Kata sandi<span class="password-wrap"><input name="password" type="password" required autocomplete="current-password"><button type="button" class="password-toggle" data-act="toggle-password" aria-pressed="false">Lihat</button></span></label>
+      <label class="field">Email akun<input placeholder="nama@contoh.com" name="email" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="field">Kata sandi<span class="password-wrap"><input name="password" placeholder="Masukkan kata sandi" type="password" required autocomplete="current-password"><button type="button" class="password-toggle" data-act="toggle-password" aria-pressed="false">Lihat</button></span></label>
       <label class="remember-login"><input type="checkbox" name="remember" checked> Tetap masuk di perangkat ini</label>
       <button class="btn" type="submit">Masuk <span aria-hidden="true">↗</span></button>
       <button class="link" type="button" data-act="reset">Lupa sandi / akun?</button>
@@ -41,21 +52,16 @@
   <!-- Edit navigation / workspace structure here. -->
   <template id="workspace-template">
     <div class="layout">
-      <header class="masthead">
-        <div class="mobile-brand" data-slot="brand"></div>
-        <div class="masthead-person" data-slot="person"></div>
-      </header>
       <aside class="workspace-navigation" aria-label="Ruang kerja">
-        <div class="sidebar-brand" data-slot="brand"></div>
-        <div class="nav-caption"><span class="sidebar-overline">RUANG KERJA</span><strong data-slot="role"></strong><p data-slot="roleHint"></p></div>
-        <nav class="nav" aria-label="Navigasi utama" data-slot="nav"></nav>
-        <div class="sidebar-footer"><button type="button" class="sidebar-theme" data-act="nav:appearance">◐ Tema &amp; tampilan</button><span>Setiap hadir, berarti.</span></div>
+        <div class="sidebar-top"><div class="sidebar-brand" data-slot="brand"></div><button class="rail-toggle" type="button" data-rail-toggle aria-label="Ringkas sidebar" aria-expanded="true">‹</button></div>
+        <div class="nav-caption"><span class="sidebar-overline">WORKSPACE / AKUN</span><strong data-slot="role"></strong><p data-slot="roleHint"></p></div>
+        <span class="rail-label">NAVIGASI UTAMA</span><nav class="nav" aria-label="Navigasi utama" data-slot="nav"></nav>
+        <div class="sidebar-footer"><button type="button" class="sidebar-theme" data-act="nav:appearance" title="Tema dan tampilan">◐ <span>Tema &amp; tampilan</span></button><button type="button" class="sidebar-theme" data-act="feedback" title="Pengaduan">✉ <span>Pengaduan</span></button><span class="rail-label">CEREPRESENCE / V7.1</span></div>
       </aside>
+      <header class="masthead"><div class="masthead-start"><div class="mobile-brand" data-slot="brand"></div><div class="workspace-path"><span data-slot="role"></span><span aria-hidden="true">/</span><strong data-slot="crumb"></strong></div></div><div class="masthead-person" data-slot="person"></div></header>
       <main id="main" class="content">
-        <div class="workspace-meta"><div class="workspace-path"><span data-slot="role"></span><span aria-hidden="true">/</span><strong data-slot="crumb"></strong></div><div class="workspace-context"><span class="sync-state" data-slot="status"></span><span data-slot="today"></span></div></div>
-        <div data-slot="banners"></div>
-        <div class="page" data-slot="page"></div>
-        <footer class="help-footer no-print" data-slot="help"></footer>
+        <div class="workspace-meta"><span class="workspace-edition">CEREPRESENCE <span> / </span> RUANG KERJA</span><div class="workspace-context"><span class="sync-state" data-slot="status"></span><span data-slot="today"></span></div></div>
+        <div data-slot="banners"></div><div class="page" data-slot="page"></div><footer class="help-footer no-print" data-slot="help"></footer>
       </main>
       <nav class="bottom-nav" aria-label="Navigasi HP; ketuk untuk membuka, usap untuk menggulir, tahan untuk memilih" data-slot="nav"></nav>
     </div>
@@ -66,7 +72,7 @@
       <p class="note">Buat akun di Firebase, lalu salin UID dan email.</p>
       <label class="field">UID Firebase<input name="uid" required maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
       <label class="field">Nama lengkap<input name="nama" required maxlength="100"></label>
-      <label class="field">Email<input name="email" type="email" required maxlength="150"></label>
+      <label class="field">Email akun<input placeholder="nama@contoh.com" name="email" type="email" required maxlength="150"></label>
       <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
       <p class="note role-hint" data-role-hint aria-live="polite">Pilih peran untuk menampilkan kolom yang sesuai.</p>
       <label class="field role-field" data-roles="siswa" hidden>Kelas<input name="kelas" maxlength="80" disabled></label>
@@ -100,7 +106,7 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="motion.js?update"></script>
-  <script type="module" src="app.js?workspace-new"></script>
+  <script type="module" src="motion.js?v=7.1.0"></script>
+  <script type="module" src="app.js?v=7.1.0"></script>
 </body>
 </html>

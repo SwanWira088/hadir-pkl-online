@@ -1,18 +1,36 @@
-# CerePresence V7 — satu folder
+# CerePresence V7.1 — satu folder project lengkap
 
-Sumber: Projects 1/pkl-online (V6), bukan backup versi lama. Hotfix jurnal diterapkan secara terbatas tanpa menimpa Rules V6. Konfigurasi Firebase asli dipertahankan. Tidak ada perubahan data cloud.
+Ekstrak ZIP langsung ke `C:\` sehingga folder akhirnya `C:\CerePresence`. Jika folder lama sudah ada, pindahkan/rename sebagai backup terlebih dahulu. Jangan menimpa folder yang masih memiliki perubahan lokal yang belum disimpan. Buka folder CerePresence di VS Code, bukan folder `public`.
 
-## Cara membuka
-Ekstrak ZIP, buka folder CerePresence di VS Code. Instal Node.js 22 jika belum tersedia. Klik MULAI.cmd atau jalankan `npm run dev`, lalu buka http://localhost:5173. Login menggunakan Firebase asli; jangan membuat data uji pada produksi.
+## Tiga tombol utama
 
-## Struktur
-- public/: aplikasi web dan aset; dipisahkan agar file konfigurasi dan tes tidak ikut dipublikasikan.
-- tests/: unit test dan tes keamanan.
-- File konfigurasi, server dan panduan berada langsung di folder utama.
-- Tidak ada backup, overlay, node_modules, log, Git history atau backend lama dalam ZIP.
+- `MULAI.cmd`: pilihan demo aman di http://127.0.0.1:5174 atau website lokal dengan Firebase asli di http://localhost:5173. Demo memakai konfigurasi simulasi dan tidak mengubah Firebase. Mode asli bisa mengubah data produksi. Tutup terminal atau Ctrl+C untuk menghentikan server.
+- `TEST.cmd`: instal dependensi melalui `npm ci` jika paket yang diperlukan belum tersedia, jalankan unit test dan Firestore Rules Emulator (`demo-hadir-pkl`). Memerlukan Node.js 22, Java JDK 21, dan internet untuk unduhan awal. Jika ada kegagalan, keluar dengan kode 1.
+- `DEPLOY.cmd`: jalankan TEST.cmd, periksa branch main dan remote asli, fetch untuk memastikan riwayat remote tidak mendahului/berbeda dari lokal, tampilkan status, minta konfirmasi, commit, push ke GitHub, lalu deploy Hosting. Tidak melakukan force push. Berhenti pada kegagalan. Jika push berhasil tetapi hosting gagal, commit tetap berada di GitHub.
 
-## Pengujian dan deploy
-Jalankan `npm ci`, `npm test`, dan `npm run test:rules` (memerlukan Java dan Firebase Emulator). Jangan deploy jika tes gagal. Setelah review perubahan dan login Firebase CLI, target yang dipertahankan adalah `cerepresence.web.app` pada project `hadir-pkl-wira`: `npx firebase deploy --only "firestore:rules,firestore:indexes,hosting:baru" --project hadir-pkl-wira`. Tidak ada deploy otomatis. Jangan hapus data atau site lama. Jika menggunakan Git, integrasikan perubahan ke repository yang sudah ada setelah review; ZIP ini tidak menyertakan riwayat Git.
+## Persiapan pertama
+
+Instal Node.js 22, Git for Windows dan JDK 21 (pastikan PATH tersedia). Jalankan TEST.cmd untuk menginstal dependensi. Login GitHub ketika diminta Git Credential Manager, dan login Firebase CLI melalui PowerShell di folder project:
+
+```powershell
+cd C:\CerePresence
+npx.cmd firebase login
+```
+
+Gunakan akun yang memang mempunyai akses ke project Firebase `hadir-pkl-wira` dan repository GitHub asli. Setelah itu, DEPLOY.cmd dapat digunakan. Jika remote telah berubah sejak arsip sumber, integrasikan perubahan Git terlebih dahulu; script tidak melakukan pull/merge otomatis.
+
+## Struktur dan batasan
+
+- `public/`: seluruh aplikasi V7.1 dan aset web, satu-satunya folder yang dipublikasikan Firebase Hosting.
+- `tests/`: unit test dan tes keamanan Firestore.
+- `.git/`: riwayat dan konfigurasi repository asli dari CerePresence.zip, branch main, remote origin. Perubahan V7.1 belum di-commit. Tidak termasuk konfigurasi GUI Git dan sample hooks yang tidak diperlukan.
+- `package.json`, `package-lock.json`, konfigurasi Firebase, Rules, server lokal, dan preview berada di root project.
+- `node_modules/`, cache Firebase, log dan backup tidak dibundel; dependensi dibuat ulang oleh npm ci. Tidak perlu folder project kedua atau installer overlay.
+- `HOSTING.cmd` dan `PREVIEW.cmd` digabungkan fungsinya ke tiga tombol utama.
+
+Hosting tetap `cerepresence.web.app` pada project `hadir-pkl-wira`. Deploy hanya Hosting, seperti script awal. Rules dan indexes tetap ada dan diuji lokal, tetapi tidak otomatis dipublikasikan. Tidak ada deploy atau push yang dilakukan saat membuat paket.
+
+Unit test 32/32 lulus saat pengemasan. Firestore Emulator, login Firebase produksi, eksekusi file CMD di Windows, serta push/deploy aktual belum diverifikasi dalam lingkungan ini. `QA-V7.1.txt` menyimpan catatan pengujian UI sebelumnya.
 
 ## Kebijakan waktu WIB
 - Sampai 08:30:59: hadir (apabila hari kerja dan belum jam pulang). 08:31–09:59: terlambat, wajib alasan, status `lateReview: pending`. Hanya instruktur yang ditugaskan dapat menerima/menolak. Sementara tidak dihitung hadir; rekap menampilkan alfa sementara dan persentase memasukkannya pada penyebut. Persetujuan menjadi terlambat; penolakan menjadi alfa. Tidak ada pengubahan riwayat final lama.
@@ -25,14 +43,3 @@ Navy #000080, White #FFFFFF, Maroon #800000; turunan netral untuk keterbacaan, s
 
 Admin: menu Kelola akun > Lihat akun membuka halaman hanya baca, tanpa mengubah sesi pengguna. Presensi dan jurnal mengikuti periode yang dipilih, tugas mengikuti data tambahan yang dimuat, evaluasi sesuai data tersedia. Pengelolaan profil/konfigurasi lama tetap di menu terpisah. Tidak ada akses impersonasi. Fitur bisnis template 12 kolom dan modul lama dipertahankan.
 
-## Verifikasi paket
-32 unit test lulus. Tes Rules dan login Firebase asli belum diverifikasi.
-
-## GitHub
-Repository tujuan: https://github.com/SwanWira088/hadir-pkl-online.git. Clone repository asli, salin isi paket ke root setelah backup dan review, lalu gunakan git status, git add -A, git diff --cached, git commit dan git push. Jangan force push. Hapus folder lama hanya setelah memastikan bukan bagian deployment atau workflow yang masih diperlukan. Repository tidak dapat diakses dari lingkungan pengerjaan; belum dibandingkan atau diubah.
-
-## CerePresence Update — tampilan
-
-Paket ini mempertahankan Firebase, Rules, penyimpanan, presensi dan logo dari arsip sumber. Perubahan: CSS solid, palet, layout login, skeleton, toast, dan motion.js. GSAP 3.13.0, ScrollTrigger dan Lenis 1.3.11 dimuat opsional melalui jsDelivr; jika gagal, animasi native dan scroll biasa digunakan. Tidak perlu menjalankan npm install tambahan untuk animasi. Pengujian CDN dan browser belum berhasil karena pembatasan lingkungan. Unit test 32/32 lulus; semua JS lulus node --check. Jangan deploy Rules atau indexes untuk update visual ini.
-
-Windows PowerShell: `npm.cmd ci`, `npm.cmd test`, `npm.cmd run dev`. Buka localhost:5173. Gunakan repository lokal yang sudah tersambung, periksa `git status`, `git diff`, commit dan push. Deploy hosting saja: `npx.cmd firebase deploy --only hosting:baru --project hadir-pkl-wira`.

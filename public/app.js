@@ -1,3 +1,4 @@
+import { enhanceWorkspace, enhanceLogin, notify, clearNotices, raiseNotices, showWorkspaceLoading } from './immersive.js?v=7.1.0';
 import { workspaceUI } from './expansion-ui.js?v=7.0.0';
 import { excelWorkbook } from './excel.js?v=7.0.0';
 import { installCerePresence, startPWA } from './pwa.js?v=7.0.0';
@@ -8,7 +9,7 @@ import { demoStore } from './store.js?v=7.0.0';
 import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=7.0.0';
 import { day, hm, shiftDay, fmtDate, clock, counts, defaults, isWorkDate, validConfig, esc, roles, statuses, monthRange, scheduleFor, attendancePhase, canCheckout, lateLabel, isAcceptedAttendance, autoAlfaRow, checkoutDue, absenceDue } from './core.js?v=7.0.0';
 const $ = s => document.querySelector(s), root = $('#app'), modal = $('#modal');
-let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', toastTimer, refreshSeq = 0;
+let store, me, data, unsub, view = 'home', month = day().slice(0, 7), studentFilter = '', statusFilter = '', journalFilter = '', busy = false, err = '', refreshSeq = 0;
 let extra = {tasks:[],leaveRequests:[],companies:[],placements:[],activityLog:[],taskTemplates:[]}, extraError='', extraReady=false;
 let attendanceNoticeKey='';
 let stopExtra, selectedCompany='', clockKey='', autoRunning=false;
@@ -37,16 +38,7 @@ const heading = (k, t, sub, right = '') => `<div class="heading">
       ${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
       </div>${right}</div>`;
 const empty = (s = 'Belum ada data.') => `<p class="empty">${s}</p>`;
-function toast(s, e = false) {
-    clearTimeout(toastTimer);
-    let t = $('#toast');
-    t.textContent = s;
-    t.className = 'show' + (e ? ' err' : '');
-    toastTimer = setTimeout(() => {
-        t.className = 'cp-exit' + (e ? ' err' : '');
-        setTimeout(() => { if (t.classList.contains('cp-exit')) { t.className = ''; t.textContent = ''; } }, 240);
-    }, 6000);
-}
+function toast(s, e = false) { notify(s, e); }
 async function loadFeedback(){const page=await store.feedbackPage(feedbackCursor);feedbackRows.push(...page.rows);feedbackCursor=page.cursor;const html=`<div class="feedback-list">${feedbackRows.map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${esc(nameOf(r.uid))}</strong><span class="pill ${r.reply?'disetujui':'menunggu'}">${r.reply?'Terjawab':'Belum dijawab'}</span></div><small>${esc(r.date)} · ${esc(r.category)}</small><p>${esc(r.message)}</p>${r.reply?`<p class="note">Jawaban: ${esc(r.reply)}</p>`:''}${btn(r.reply?'Ubah jawaban':'Balas','feedback-reply:'+esc(r.id),'secondary small')}</article>`).join('')||empty('Belum ada pengaduan.')}</div>${feedbackCursor?btn('Muat berikutnya','feedback-more','secondary'):''}`;if(modal.open)modal.close();dialog('Pengaduan pengguna',html);}
 function ticketPage(){return heading('', 'Bantuan akun','',btn('Muat ulang','tickets-reload','secondary'))+`<section class="card ticket-inbox"><div class="card-head"><h2>Pengaduan sebelum masuk</h2><span class="pill menunggu"><span data-ticket-count>${ticketCount>=50?'50+':ticketCount}</span> baru</span></div>${ticketRows.map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${esc(r.name)}</strong><span class="pill ${r.handled?'disetujui':'menunggu'}">${r.handled?'Ditangani':'Baru'}</span></div><small>${esc(r.date)} · ${esc(ticketLabels[r.category]||r.category)}</small><p>${esc(r.message)}</p>${r.handled?'':btn('Tandai ditangani','ticket-handle:'+esc(r.id),'secondary small')}</article>`).join('')||empty('Belum ada pengaduan.')}${ticketCursor?btn('Muat berikutnya','tickets-more','secondary'):''}</section>`;}
 async function loadTickets(){const page=await store.loginTicketPage(ticketCursor);ticketRows.push(...page.rows);ticketCursor=page.cursor;}
@@ -60,6 +52,10 @@ async function run(fn) {
     busy = true;
     document.body.classList.add('cp-busy');
     root.setAttribute('aria-busy','true');
+    const activeForm = document.activeElement?.closest('form');
+    activeForm?.setAttribute('aria-busy','true');
+    const submit = activeForm?.querySelector('button[type=submit]');
+    submit?.classList.add('is-processing');
     const progress = document.createElement('div'); progress.className='operation-progress'; progress.setAttribute('role','status'); progress.textContent='Sedang memproses…'; document.body.append(progress);
     const controls = Array.from(document.querySelectorAll('[data-act],form button[type=submit]')).filter(x => !x.disabled);
     controls.forEach(x => x.disabled = true);
@@ -73,6 +69,8 @@ async function run(fn) {
         busy = false;
         document.body.classList.remove('cp-busy');
         root.removeAttribute('aria-busy');
+        activeForm?.removeAttribute('aria-busy');
+        submit?.classList.remove('is-processing');
         progress.remove();
         controls.forEach(x => x.disabled = false);
         if (me) {
@@ -94,7 +92,9 @@ function loginScreen() {
         <div class="form spaced">${roles.map(r => btn('Masuk sebagai ' + cap(r), 'login:' + r, r === 'siswa' ? '' : 'secondary')).join('')}</div><button type="button" class="link" data-act="reset">Bantuan akun / lupa sandi?</button>` :
         '<div class="subtle">Firebase belum dikonfigurasi atau gagal dimuat. Periksa konfigurasi dan koneksi.</div>';
     root.replaceChildren(fillTemplate('login-template', { brand: brand(), auth, error: err ? `<div class="error">${esc(err)}</div>` : '' }));
+    root.removeAttribute('aria-busy');
     prepareForms(root);
+    enhanceLogin(root);
     bindSlidingNav(root, navigate);
     if (animate) {
         root.querySelector('.login-card')?.classList.add('view-enter');
@@ -110,7 +110,7 @@ function menus() {
     };return [...byRole[me.role],['profile','Profil']];
 }
 function canReview() { return ['admin', 'pembimbing'].includes(me?.role); }
-const nav = () => menus().map(([id, t]) => `<button data-act="nav:${id}" ${(view === id || view==='account'&&id==='users') ? 'aria-current="page"' : ''}><span class="symbol" aria-hidden="true">${icon(id)}</span><span>${t}${id==='support'?` <span class="notification-count" data-ticket-count>${ticketCount>=50?'50+':ticketCount}</span>`:''}</span></button>`).join('');
+const nav = () => menus().map(([id, t]) => `<button title="${t}" aria-label="${t}" data-act="nav:${id}" ${(view === id || view==='account'&&id==='users') ? 'aria-current="page"' : ''}><span class="symbol" aria-hidden="true">${icon(id)}</span><span>${t}${id==='support'?` <span class="notification-count" data-ticket-count>${ticketCount>=50?'50+':ticketCount}</span>`:''}</span></button>`).join('');
 const nameOf = uid => data.users.find(u => u.id === uid)?.nama || uid;
 const sorted = rs => [...rs].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || String(a.uid).localeCompare(String(b.uid)));
 const own = () => me.role === 'siswa';
@@ -131,6 +131,7 @@ function render() {
     const navAction = focus?.dataset?.act;
     const navParent = focus?.closest(".bottom-nav") ? ".bottom-nav" : ".nav";
     const oldNavScroll = ['.nav', '.bottom-nav'].map(selector => root.querySelector(selector)?.scrollLeft || 0);
+    const oldDeckScroll = view === 'home' && !animate ? root.querySelector('.quick-deck')?.scrollLeft || 0 : 0;
     const page = ({ home, attendance, journal: journals, report, users, account: accountPreview, settings, mentoring, appearance, profile:profilePage, support:ticketPage, work:()=>productivity.render() }[view] || home)();
     const status = store.mode === 'demo' ? 'Demo lokal' : !navigator.onLine ? 'Offline' : data.synced ? (me.role === 'instruktur' ? 'Data server' : '● Sinkron') : 'Belum sinkron';
     const banners = [
@@ -170,10 +171,8 @@ function render() {
     const pageNode = root.querySelector('.page');
     pageNode.dataset.page = view;
     pageNode.setAttribute('aria-label', menus().find(item=>item[0]===view)?.[1] || 'Ruang kerja');
-    if (view === 'home') {
-        const priorities = {admin:['users','Kelola akun','report','Buka rekap'],siswa:['attendance','Presensi saya','journal','Jurnal saya'],instruktur:['mentoring','Evaluasi siswa','work','Ruang tugas'],pembimbing:['journal','Tinjau jurnal','report','Rekap binaan']}[me.role];
-        if(priorities){const strip=document.createElement('section');strip.className='quick-deck';strip.setAttribute('aria-label','Akses cepat');strip.innerHTML=priorities.filter((_,i)=>i%2===0).map((id,i)=>`<button data-act="nav:${id}"><span>0${i+1} / AKSES CEPAT</span><strong>${priorities[i*2+1]}</strong><span aria-hidden="true">↗</span></button>`).join('');const h=pageNode.querySelector('.heading');if(h)h.after(strip);else pageNode.prepend(strip);}
-    }
+    enhanceWorkspace(root, {role:me.role, view, menus:menus(), icon, deckScroll:oldDeckScroll});
+    root.removeAttribute('aria-busy');
     pageNode.classList.remove('view-enter');
     bindSlidingNav(root, navigate);
     prepareForms(root);
@@ -188,6 +187,7 @@ function render() {
     }
     for(const filter of root.querySelectorAll('.filter'))for(const label of [...filter.children].filter(x=>x.tagName==='LABEL'&&x.htmlFor)){const input=filter.querySelector('#'+CSS.escape(label.htmlFor));if(input&&input.parentElement===filter){const pair=document.createElement('div');pair.className='filter-pair';label.before(pair);pair.append(label,input);}}
     labelTables(root);
+    for(const wrap of root.querySelectorAll('.table-wrap')){wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Tabel data; geser horizontal jika diperlukan');}
     if (animate)
         root.querySelector(".page")?.classList.add("view-enter");
     if (focusId && ["account-search", "month", "studentFilter", "statusFilter", "journalFilter", "cohortFilter"].includes(focusId))
@@ -227,7 +227,12 @@ async function refresh() {
     }
     catch (e) {
         err = e.message;
-        if (!modal.open && !root.querySelector('[data-dragging], form :focus')) render();
+        if (!data) {
+            root.removeAttribute('aria-busy');
+            root.replaceChildren();
+            const box=document.createElement('section');box.className='boot-error card';
+            box.innerHTML='<h1>Data belum dapat dimuat.</h1><p class="muted">Periksa koneksi dan coba lagi.</p><p class="error">'+esc(err)+'</p>'+btn('Coba lagi','retry-workspace')+btn('Keluar','logout','secondary');root.append(box);
+        } else if (!modal.open && !root.querySelector('[data-dragging], form :focus')) render();
     }
 }
 // Firebase Spark: reconcile the current day only while an authorised client is open.
@@ -252,6 +257,8 @@ function watch() {
 }
 async function enter(u) {
     me = u;
+    data = null;
+    showWorkspaceLoading(root);
     personal={};presence={};noticeCount=null;noticeEnabled=false;stopPresence?.();clearInterval(heartbeatTimer);
     stopTickets?.();ticketCount=0;ticketRows=[];ticketCursor=null;if(u.role==='admin')stopTickets=store.loginTicketWatch(n=>{if(n>ticketCount&&root.querySelector('.layout'))toast('Ada pengaduan akun baru.');ticketCount=n;for(const el of root.querySelectorAll('[data-ticket-count]'))el.textContent=n>=50?'50+':n;},e=>console.warn('Bantuan:',e.code||e.message));
     try {personal=await store.personalRead(u.id)||{};} catch(e){console.warn('Profil:',e.message);}
@@ -299,7 +306,7 @@ function navigate(v) {
 function stats(items) {
     return `<div class="cards stat-ledger">${items.map(([name, n, desc]) => `<section class="stat">
       <div class="muted"><i class="dot"></i>${name}</div><strong>${n}</strong>
-      
+      ${desc ? `<small>${esc(desc)}</small>` : ''}
       </section>`).join('')}</div>`;
 }
 function table(rows, limit = Infinity) {
@@ -499,6 +506,7 @@ function dialog(title, body, closeLabel = 'Tutup') {
     modal.innerHTML = `<h2 id="dialog-title">${title}</h2>${body}<div class="actions spaced">${btn(closeLabel, 'close', 'secondary')}</div>`;
     prepareForms(modal);
     modal.showModal();
+    raiseNotices();
     if (closeLabel === 'Batal') modal.querySelector('[data-act=close]')?.focus();
 }
 function journalDialog(j) {
@@ -694,13 +702,12 @@ document.addEventListener('click', async (e) => {
             await store.logout();
             unsub?.(); stopExtra?.(); stopPresence?.();stopTickets?.();clearInterval(heartbeatTimer);personal={};presence={}; productivity.reset();
             if (modal.open) modal.close();
-            clearTimeout(toastTimer);
-            $("#toast").className = "";
-            $("#toast").textContent = "";
+            clearNotices();
             me = null;
             data = null;
             loginScreen();
         });
+    if (act === 'retry-workspace' && me) { showWorkspaceLoading(root); return refresh(); }
     if (act === 'nav')
         return navigate(id);
     if (act === 'close') {
@@ -871,6 +878,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('keydown',e=>{if(me&&!busy&&!modal.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();productivity.click('x-palette',[],menus());}});
 modal.addEventListener('close', () => {
+    raiseNotices();
     if (me && !busy)
         refresh();
 });
