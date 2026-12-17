@@ -41,12 +41,20 @@ export function themePalette(value) {
     background:'#f3f5f7',surface:'#ffffff',panel:'#edf0f4',subtle:'#e7ebf0',input:'#ffffff',secondary:'#101c30',text:'#19283d',muted:'#47546b','panel-ink':'#19283d',accent:'#632b39','accent-ink':'#632b39','on-accent':'#ffffff',border:'#d3dbe8',focus:'#632b39',danger:'#632b39','on-danger':'#ffffff'
   };
 }
+// Three visual modes, with the original server schema left intact.
+// Identity is a device preference; light/dark may still sync to the account.
+export const appearanceModes = ['light','dark','identity'];
+export const appearanceMode = value => appearanceModes.includes(value) ? value : 'light';
+const appearanceKey = 'cp-v8-appearance';
+export function deviceTheme(){try{const v=localStorage.getItem(appearanceKey);return appearanceModes.includes(v)?v:null;}catch{return null;}}
+export function rememberAppearance(mode){try{localStorage.setItem(appearanceKey,appearanceMode(mode));}catch{}}
 export function applyTheme(value) {
-  const theme = normalizeTheme(value);
-  const root = document.documentElement;
-  root.dataset.theme = theme.mode;
-  const palette = themePalette(theme);
-  for (const [key, color] of Object.entries(palette)) root.style.setProperty(`--${key}`, color);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#101c30');
+  const mode=appearanceMode(value?.mode), theme={mode,accent:defaultTheme.accent};
+  const root=document.documentElement;
+  root.dataset.theme=mode==='light'?'light':'dark';
+  root.dataset.appearance=mode;
+  // CSS owns the actual palette; no inline variables can override it.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', {light:'#ffffff',dark:'#100a0e',identity:'#0b1426'}[mode]);
+  for(const button of document.querySelectorAll('[data-act^="login-theme:"]'))button.setAttribute('aria-pressed',String(button.dataset.act==='login-theme:'+mode));
   return theme;
 }

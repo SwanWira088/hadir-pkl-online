@@ -1,9 +1,9 @@
-import { enhanceWorkspace, enhanceLogin, notify, clearNotices, raiseNotices, showWorkspaceLoading } from './immersive.js?v=7.1.0';
-import { workspaceUI } from './expansion-ui.js?v=7.0.0';
+import { enhanceWorkspace, enhanceLogin, notify, clearNotices, raiseNotices, showWorkspaceLoading } from './immersive.js?v=8.0.0';
+import { workspaceUI } from './expansion-ui.js?v=8.0.0';
 import { excelWorkbook } from './excel.js?v=7.0.0';
 import { installCerePresence, startPWA } from './pwa.js?v=7.0.0';
 import { firebaseConfig, allowDemo } from './firebase-config.js?v=7.0.0';
-import { defaultTheme, normalizeTheme, applyTheme } from './theme.js?v=7.0.0';
+import { defaultTheme, normalizeTheme, applyTheme, appearanceMode, deviceTheme, rememberAppearance } from './theme.js?v=8.0.0';
 import { fillTemplate, templateMarkup, typewriter, evaluationCard, bindSlidingNav, prepareForms } from './workspace.js?v=7.0.0';
 import { demoStore } from './store.js?v=7.0.0';
 import { brand, icon, rateCard, calendar, journalReminder, labelTables, attendanceRate } from './ui.js?v=7.0.0';
@@ -21,7 +21,7 @@ const roleNames={admin:'Administrator',siswa:'Siswa',pembimbing:'Pembimbing seko
 const roleHints={admin:'Kelola akun, kehadiran dan perusahaan.',siswa:'Catat kehadiran dan selesaikan tugas.',pembimbing:'Pantau siswa dan tinjau jurnal.',instruktur:'Kelola tugas dan evaluasi tim PKL.'};
 const presenceText=uid=>{const t=presence[uid];const ms=t?.toMillis?.()??Date.parse(t||'');return Number.isFinite(ms)&&Date.now()-ms<300000?'Aktif baru-baru ini':'Tidak aktif / belum terdeteksi';};
 const presenceBadge=uid=>`<span class="presence ${presenceText(uid).startsWith('Aktif')?'on':''}">${presenceText(uid)}</span>`;
-const profilePage=()=>heading('', 'Profil saya','')+`<section class="card profile-cover"><div class="profile-avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="Foto profil">`:esc(me.nama.slice(0,1).toUpperCase())}</div><div><span class="role-chip">${roleNames[me.role]}</span><h1>${esc(me.nama)}</h1><p>${esc(personal.nickname||me.email||'')}</p><div data-presence="${esc(me.id)}">${presenceBadge(me.id)}</div></div>${btn('Edit profil','edit-self')}</section><section class="card profile-info"><h2>Tentang saya</h2><p>${esc(personal.bio||'Belum ada bio.')}</p><dl><dt>Email akun</dt><dd>${esc(me.email||'—')}</dd><dt>Kelas</dt><dd>${esc(me.kelas||'—')}</dd><dt>Angkatan</dt><dd>${esc(me.angkatan||'—')}</dd><dt>Instansi</dt><dd>${esc(me.tempatPKL||'—')}</dd></dl>${btn('Tema','nav:appearance','secondary')}${btn('Aktifkan notifikasi perangkat','device-notices','secondary')}</section>`;
+const profilePage=()=>heading('Akun pribadi', 'Profil saya','Kelola identitas dan preferensi akun.')+`<section class="card profile-cover"><div class="profile-cover-art" aria-hidden="true"><span>CP / ID</span><img src="icon.svg" alt=""></div><div class="profile-person"><div class="profile-avatar">${personal.avatar?`<img src="${esc(personal.avatar)}" alt="Foto profil">`:esc(me.nama.slice(0,1).toUpperCase())}</div><div class="profile-identity"><span class="role-chip">${roleNames[me.role]}</span><h2>${esc(me.nama)}</h2><p>${esc(personal.nickname||me.email||'')}</p><div data-presence="${esc(me.id)}">${presenceBadge(me.id)}</div></div>${btn('Edit profil','edit-self')}</div></section><div class="profile-grid"><section class="card profile-info"><h2>Informasi akun</h2><dl>${[['Email akun',me.email],['Kelas',me.kelas],['Angkatan',me.angkatan],['Instansi',me.tempatPKL]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('')}</dl></section><section class="card profile-preferences"><h2>Tentang saya</h2><p>${esc(personal.bio||'Belum ada bio.')}</p><div class="profile-settings"><h3>Preferensi perangkat</h3>${btn('Tema & tampilan','nav:appearance','secondary')}${btn('Aktifkan notifikasi perangkat','device-notices','secondary')}</div></section></div>`;
 const autoAttempts=new Map();
 const productivity = workspaceUI({getContext:()=>({me,data,extra,extraError,extraReady,store}),dialog,run,navigate,refresh,toast});
 startPWA();
@@ -86,13 +86,14 @@ async function run(fn) {
 function loginScreen() {
     const animate = renderedView !== 'login';
     renderedView = 'login';
-    applyTheme(defaultTheme);
+    applyTheme({mode:deviceTheme()||defaultTheme.mode});
     const auth = store?.mode === 'firebase' ? templateMarkup('auth-form-template') :
         store?.mode === 'demo' ? `<div class="banner">MODE DEMO · Data lokal, bukan presensi resmi.</div>
         <div class="form spaced">${roles.map(r => btn('Masuk sebagai ' + cap(r), 'login:' + r, r === 'siswa' ? '' : 'secondary')).join('')}</div><button type="button" class="link" data-act="reset">Bantuan akun / lupa sandi?</button>` :
         '<div class="subtle">Firebase belum dikonfigurasi atau gagal dimuat. Periksa konfigurasi dan koneksi.</div>';
     root.replaceChildren(fillTemplate('login-template', { brand: brand(), auth, error: err ? `<div class="error">${esc(err)}</div>` : '' }));
     root.removeAttribute('aria-busy');
+    applyTheme({mode:deviceTheme()||defaultTheme.mode});
     prepareForms(root);
     enhanceLogin(root);
     bindSlidingNav(root, navigate);
@@ -204,7 +205,7 @@ function updateClock() {
         if(old&&me&&data){
             void syncAutoAlfa();
             if(old.slice(0,10)!==day()&&view==='home'){month=day().slice(0,7);watch();}
-            if(!modal.open&&!busy&&!root.querySelector('[data-dragging],form :focus,#account-search:focus')&&view!=='settings')refresh();
+            if(!modal.open&&!busy&&!root.querySelector('[data-dragging],form :focus,form[data-dirty=true],#account-search:focus')&&!['settings','appearance'].includes(view))refresh();
         }
     }
     if(me?.role==='siswa'&&data?.synced){const cfg=scheduleFor(data.settings,me),r=data.attendance.find(x=>x.uid===me.id&&x.tanggal===day());const phase=attendancePhase(cfg),kind=r?.status==='alfa'?'alfa':canCheckout(r,cfg)?'checkout':'';if(kind){const key=me.id+'_'+day()+'_'+kind;if(attendanceNoticeKey!==key){attendanceNoticeKey=key;const msg=kind==='alfa'?'Presensi hari ini tercatat alfa.':'Jam pulang tiba. Silakan check-out.';toast(msg,kind==='alfa');if(noticeEnabled&&window.Notification?.permission==='granted')void(async()=>{try{const sw=await navigator.serviceWorker?.getRegistration();if(sw)await sw.showNotification('CerePresence',{body:msg});else new Notification('CerePresence',{body:msg});}catch{}})();}}}
@@ -268,7 +269,8 @@ async function enter(u) {
     currentTheme = { ...defaultTheme };
     try { currentTheme = normalizeTheme(await store.themeRead()); }
     catch { toast('Tema tersimpan belum dapat dimuat.', true); }
-    applyTheme(currentTheme);
+    currentTheme = applyTheme({mode:deviceTheme()||currentTheme.mode});
+    rememberAppearance(currentTheme.mode);
     accountSearch = ''; selectedCompany=''; autoAttempts.clear();
     view = 'home';
     month = day().slice(0, 7);
@@ -288,11 +290,11 @@ root.addEventListener('input', e => {
 });
 function navigate(v) {
     if (busy || !me) return;
-    if (view === 'appearance' && v !== 'appearance') applyTheme(currentTheme);
     if (v !== 'appearance' && !(v==='account'&&me.role==='admin') && !menus().some(m => m[0] === v))
         return;
     if (view === v) return;
     if(root.querySelector('form[data-dirty=true]')&&!confirm('Tinggalkan perubahan yang belum disimpan?'))return;
+    if (view === 'appearance' && v !== 'appearance') applyTheme(currentTheme);
     view = v;
     accountSearch = '';
     if(v==='support'&&me.role==='admin'){ticketRows=[];ticketCursor=null;void run(loadTickets);}
@@ -301,7 +303,7 @@ function navigate(v) {
         watch();
     }
     render();
-    window.scrollTo(0, 0);
+    window.scrollTo({top:0,left:0,behavior:'instant'});
 }
 function stats(items) {
     return `<div class="cards stat-ledger">${items.map(([name, n, desc]) => `<section class="stat">
@@ -336,7 +338,7 @@ function attendancePanel(){
     const state=cur?lateLabel(cur):pending?'Izin/sakit menunggu':cutoff?'Alfa · finalisasi':phase==='late'?'Terlambat · perlu izin':phase==='off'?'Libur':phase==='unset'?'Jadwal belum diatur':'Belum check-in';
     const checkIn=cur||cutoff||pending?btn(recorded?'✓ Check-in tercatat':'Check-in','checkin','secondary','disabled'):phase==='late'?btn('Ajukan keterlambatan','late-checkin','',lock):btn('Check-in','checkin','',phase==='open'?lock:'disabled');
     const checkOut=complete?btn('✓ Check-out tercatat','checkout','secondary','disabled'):canCheckout(cur,cfg)?btn('Check-out sekarang','checkout','checkout-due',lock):btn(closed&&recorded?'Finalisasi otomatis':'Check-out','checkout','secondary','disabled');
-    return `<section class="card hero attendance-panel"><div class="card-head"><h2>Presensi hari ini</h2><span class="pill ${cur?.status==='alfa'||cutoff&&!cur&&!pending?'alfa-indicator':phase==='late'&&!cur||cur?.lateReview==='pending'?'late-indicator':recorded?'hadir':''}">${esc(state)}</span></div><div class="clock" id="live-clock">${hm()}</div><div class="schedule-line"><span>WIB</span><span>${cfg?esc(cfg.jamMasuk+' – '+cfg.jamPulang):'—'}</span></div><div class="attendance-times"><div><small>Masuk</small><strong>${clock(cur?.checkIn)}</strong></div><div><small>Pulang${cur?.autoCheckout?' · otomatis':''}</small><strong>${clock(cur?.checkOut)}</strong></div></div>${recorded&&!complete&&due?`<p class="attendance-alert" role="status">${closed?'Check-out otomatis diproses.':'Jam pulang tiba. Silakan check-out.'}</p>`:''}${!cur&&cutoff&&!pending?'<p class="attendance-alert" role="status">Batas masuk berakhir. Alfa menunggu sinkronisasi.</p>':''}${cur?.status==='alfa'?'<p class="attendance-alert" role="status">Alfa · presensi terkunci.</p>':''}${cur?.lateReview==='pending'?'<p class="note">Alfa sementara. Menunggu keputusan instruktur.</p>':''}<div class="actions attendance-actions">${checkIn}${checkOut}</div>${(!cur||autoAlfaRow(cur))&&!pending?`<div class="actions">${btn('Ajukan izin','x-leave:izin','secondary',lock)}${btn('Ajukan sakit','x-leave:sakit','secondary',lock)}</div>`:''}</section>`;
+    return `<section class="card hero attendance-panel"><div class="hero-ambient" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="card-head"><h2>Presensi hari ini</h2><span class="pill ${cur?.status==='alfa'||cutoff&&!cur&&!pending?'alfa-indicator':phase==='late'&&!cur||cur?.lateReview==='pending'?'late-indicator':recorded?'hadir':''}">${esc(state)}</span></div><div class="attendance-body"><div class="attendance-clock"><div class="clock" id="live-clock">${hm()}</div><div class="schedule-line"><span>WIB</span><span>${cfg?esc(cfg.jamMasuk+' – '+cfg.jamPulang):'Jadwal belum tersedia'}</span></div></div><div class="attendance-times"><div><small>Masuk</small><strong>${clock(cur?.checkIn)}</strong></div><div><small>Pulang${cur?.autoCheckout?' · otomatis':''}</small><strong>${clock(cur?.checkOut)}</strong></div></div></div>${recorded&&!complete&&due?`<p class="attendance-alert" role="status">${closed?'Check-out otomatis diproses.':'Jam pulang tiba. Silakan check-out.'}</p>`:''}${!cur&&cutoff&&!pending?'<p class="attendance-alert" role="status">Batas masuk berakhir. Alfa menunggu sinkronisasi.</p>':''}${cur?.status==='alfa'?'<p class="attendance-alert" role="status">Alfa · presensi terkunci.</p>':''}${cur?.lateReview==='pending'?'<p class="note">Alfa sementara. Menunggu keputusan instruktur.</p>':''}<div class="attendance-footer"><div class="actions attendance-actions">${checkIn}${checkOut}</div>${(!cur||autoAlfaRow(cur))&&!pending?`<div class="actions leave-actions">${btn('Ajukan izin','x-leave:izin','secondary',lock)}${btn('Ajukan sakit','x-leave:sakit','secondary',lock)}</div>`:''}</div></section>`;
 }
 function home() {
     if (me.role === 'instruktur') return instructorHome();
@@ -350,7 +352,7 @@ function home() {
       <div class="card-head">
       <h2>Jadwal perusahaan</h2><span class="pill">WIB</span>
       </div>
-      <div class="list">${[['Jam masuk', cfg?.jamMasuk], ['Batas terlambat', cfg?'08:30':'—'], ['Tutup check-in',cfg?(cfg.jamPulang<'10:00'?cfg.jamPulang:'10:00'):'—'], ['Jam pulang', cfg?.jamPulang], ['Tempat PKL', me.tempatPKL]].map(([k, v]) => `<div class="list-row"><span class="muted">${k}</span><strong>${esc(v || '—')}</strong>
+      <div class="list">${!cfg?`<div class="schedule-unset"><h3>Jadwal belum tersedia</h3><p>Hubungi admin untuk menetapkan jadwal perusahaan. Check-in tetap terkunci sampai jadwal tersedia.</p></div><div class="list-row"><span class="muted">Tempat PKL</span><strong>${esc(me.tempatPKL||'—')}</strong></div>`:[['Jam masuk', cfg?.jamMasuk], ['Batas terlambat', cfg?'08:30':'—'], ['Tutup check-in',cfg?(cfg.jamPulang<'10:00'?cfg.jamPulang:'10:00'):'—'], ['Jam pulang', cfg?.jamPulang], ['Tempat PKL', me.tempatPKL]].map(([k, v]) => `<div class="list-row"><span class="muted">${k}</span><strong>${esc(v || '—')}</strong>
       </div>`).join('')}</div>
       </section>
       </div>` + studentReminder(rows) + stats([['Hadir', c.hadir, ''], ['Terlambat', c.terlambat, ''], ['Alfa',c.alfa,''], ['Alfa sementara',c.pendingLate,'']]) + rateCard(rows) + `<section class="card">
@@ -391,7 +393,7 @@ function filters(withStatus = true) {
     return `<div class="filter no-print"><label for="month">Bulan</label><input id="month" type="month" value="${month}">${own() ? '' : `<label for="studentFilter">Siswa</label><select id="studentFilter"><option value="">Semua siswa</option>${data.users.filter(u => u.role === 'siswa').map(u => `<option value="${esc(u.id)}" ${studentFilter === u.id ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select>`}${own() ? '' : `<label for="cohortFilter">Angkatan</label><select id="cohortFilter"><option value="">Semua angkatan</option>${[...new Set([...data.users, ...data.attendance, ...data.journals].map(u => u.angkatan).filter(Boolean))].sort().map(y => `<option value="${esc(y)}" ${cohortFilter === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>`}${own()?'':`<label for="classFilter">Kelas</label><select id="classFilter"><option value="">Semua kelas</option>${[...new Set(data.users.filter(u=>u.role==='siswa').map(u=>u.kelas).filter(Boolean))].sort().map(k=>`<option ${classFilter===k?'selected':''} value="${esc(k)}">${esc(k)}</option>`).join('')}</select>`}${withStatus ? `<label for="statusFilter">Status</label><select id="statusFilter"><option value="">Semua status</option>${statuses.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}<option value="pendingLate" ${statusFilter==='pendingLate'?'selected':''}>Alfa sementara</option></select>` : ''}</div>`;
 }
 function attendance() {
-    return heading('Presensi', 'Riwayat kehadiran', 'Filter bulan dan status.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + (own()?attendancePanel():'') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
+    return heading('Presensi', 'Kehadiran', 'Catat presensi dan tinjau riwayat kehadiran.', me.role === 'admin' ? btn('Catat alfa', 'alfa', 'secondary') : '') + (own()?attendancePanel():'') + `<section class="card">${filters()}<div class="spaced">${table(filtered())}</div>
       </section>` + (me.role!=='instruktur'?`<section class="card">${productivity.renderLeaves()}</section>`:'') + (own() || studentFilter ? calendar(month, data.attendance.filter(a => matchesCohort(a) && (!studentFilter || a.uid === studentFilter)), scheduleFor(data.settings,own()?me:data.users.find(u=>u.id===studentFilter))) : '');
 }
 function journalPhotos(j){return [j?.fotoBukti,...(Array.isArray(j?.fotoTambahan)?j.fotoTambahan:[])].filter(v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v));}
@@ -458,7 +460,7 @@ function filterAccounts() {
     for (const row of root.querySelectorAll('[data-account-search]')) row.hidden = !row.dataset.accountSearch.includes(accountSearch.toLowerCase());
 }
 function appearance() {
-    return heading('Preferensi akun', 'Mode tampilan', 'Terang atau gelap.') + templateMarkup('theme-template');
+    return heading('Preferensi', 'Tema & tampilan', 'Sesuaikan pengalaman visualmu.') + templateMarkup('theme-template');
 }
 function schoolHome(){const pupils=data.users.filter(u=>u.role==='siswa'&&u.aktif&&!u.dihapus),groups=new Map();for(const u of pupils){const k=(u.kelas||'Belum ada kelas')+' · '+(u.angkatan||'—');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(u);}const pending=data.journals.filter(j=>j.statusPersetujuan==='menunggu').length,late=data.attendance.filter(a=>a.lateReview==='pending').length;return heading('','Binaan sekolah','')+`<section class="card school-overview"><div><span class="eyebrow">Siswa binaan</span><strong>${pupils.length}</strong></div><div class="actions">${btn('Tinjau jurnal · '+pending,'nav:journal')}${btn('Presensi · '+late,'nav:attendance','secondary')}</div></section><section class="card"><div class="card-head"><h2>Kelas dan angkatan</h2>${btn('Rekap kelas','nav:report','secondary')}</div><div class="school-groups">${[...groups].map(([name,us])=>`<article class="school-group"><h3>${esc(name)}</h3><strong>${us.length}</strong><span class="muted">siswa</span><div class="school-names">${us.slice(0,4).map(u=>`<span>${esc(u.nama)}</span>`).join('')}${us.length>4?`<span>+${us.length-4} lainnya</span>`:''}</div></article>`).join('')||empty('Belum ada siswa.')}</div></section>${rateCard(data.attendance)}`;}
 function instructorHome() {
@@ -677,6 +679,7 @@ document.addEventListener('click', async (e) => {
     if (!b || b.disabled || busy)
         return;
     let [act, id, ...rest] = b.dataset.act.split(':');
+    if(act==='login-theme'&&!me){const mode=appearanceMode(id);rememberAppearance(mode);applyTheme({mode});return;}
     if(act==='toggle-password'&&!me){const input=root.querySelector('[name=password]');if(input){const visible=input.type==='password';input.type=visible?'text':'password';b.textContent=visible?'Sembunyi':'Lihat';b.setAttribute('aria-pressed',String(visible));}return;}
     if(act==='tickets-reload'&&me?.role==='admin')return run(async()=>{ticketRows=[];ticketCursor=null;await loadTickets();});
     if(act==='tickets-more'&&me?.role==='admin')return run(loadTickets);
@@ -853,9 +856,10 @@ document.addEventListener('submit', async e => {
             await store.evaluate({ uid: get('uid'), month, score: Number(get('score')), target: get('target'), feedback: get('feedback') });
         }
         else if (formId === 'theme-form') {
-            const next = normalizeTheme({ mode: get('mode'), accent: get('accent') });
-            await store.themeSave(next);
-            currentTheme = applyTheme(next);
+            const mode=appearanceMode(get('mode'));
+            if(mode!=='identity') await store.themeSave(normalizeTheme({mode}));
+            rememberAppearance(mode);
+            currentTheme=applyTheme({mode});
         }
         else if(formId==='late-checkin-form'&&own()){if(data.attendance.some(a=>a.uid===me.id&&a.tanggal===day())||attendancePhase(scheduleFor(data.settings,me))!=='late')throw Error('Presensi telah ditutup atau sudah tercatat.');await store.attend('checkin',get('reason'));}
         else if(formId==='late-review-form'&&me.role==='instruktur'){await store.reviewLate(get('id'),get('decision')==='approved',get('note'));}

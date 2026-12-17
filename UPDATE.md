@@ -1,11 +1,3 @@
-# CerePresence V7.2 — Motion & Visual Refinement
+# CerePresence V8.0 — Studio
 
-Paket project lengkap berdasarkan CerePresence-V7.1-Satu-Folder.zip.
-
-- `public/refinement.css`: sistem tombol solid, spacing, typography, input, nav, dark mode, breakpoints dan micro-interaction.
-- `public/motion.js`: animasi native lokal, reveal berdasarkan viewport, ripple, spotlight, animasi bar chart, progres carousel. Menggantikan loader CDN lama; tidak mengubah gesture handler yang ada.
-- `public/index.html`: memuat stylesheet baru dan cache-busting motion, label versi.
-- `MULAI.cmd`: label V7.2.
-- `README.md`, `QA-V7.2.txt`: dokumentasi dan hasil tes.
-
-Seluruh kode aplikasi, konfigurasi Firebase, Rules, indexes, unit test, TEST.cmd, DEPLOY.cmd dan snapshot .git tidak diubah. Tidak ada deploy/push. Untuk pengguna yang sudah commit/push V7.1, pertahankan .git lokal dan salin hanya tiga file public tersebut (lihat README).
+Basis: arsip CerePresence.rar, HEAD 8195fb4. Perombakan visual: `public/studio.css`, `grain.png`, `motion.js`, `index.html`, `theme.js`, `app.js`, `expansion-ui.js`. `refinement.css` V7.2 tidak lagi dimuat. Perubahan tema mempertahankan skema Firestore, identitas lokal perangkat. Jadwal kosong dijelaskan tanpa mengaktifkan presensi. Layout profil, presensi, timeline dan komponen umum ditata ulang. `MULAI.cmd` label versi; dua unit test ditambahkan. Rules, indexes, konfigurasi, data store, logika presensi, TEST.cmd, DEPLOY.cmd dan HOSTING.cmd tidak diubah. Gunakan README untuk instalasi aman.

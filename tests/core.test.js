@@ -162,3 +162,18 @@ test('V6 cutoff and pending counts; checkout independent of new check-in',()=>{
 
 import {canCheckout} from '../public/core.js';
 test('V7 checkout only at dismissal, approved attendance only',()=>{const c={...defaults,jamPulang:'16:00'},at=t=>new Date('2026-12-11T'+t+':00+07:00'),r={checkIn:'x',status:'hadir'};assert.equal(canCheckout(r,c,at('15:59')),false);assert.equal(canCheckout(r,c,at('16:00')),true);assert.equal(canCheckout(r,c,at('16:15')),false);assert.equal(canCheckout({...r,status:'terlambat',lateReview:'pending'},c,at('16:00')),false);assert.equal(canCheckout({...r,status:'alfa'},c,at('16:00')),false);assert.equal(canCheckout({...r,status:'terlambat',lateReview:'approved'},c,at('16:00')),true);});
+
+import { appearanceMode, appearanceModes } from '../public/theme.js';
+import { readFileSync } from 'node:fs';
+test('V8 appearance supports exactly three modes; identity never enters server schema', () => {
+    assert.deepEqual(appearanceModes,['light','dark','identity']);
+    assert.equal(appearanceMode('identity'),'identity');
+    assert.equal(appearanceMode('url(bad)'),'light');
+    assert.deepEqual(normalizeTheme({mode:'identity'}),{mode:'light',accent:'#800000'});
+});
+test('V8 actual palette tokens meet 4.5:1 for normal text and selected controls', () => {
+    const css=readFileSync(new URL('../public/studio.css',import.meta.url),'utf8');
+    const get=mode=>Object.fromEntries([...css.match(new RegExp('\\[data-appearance='+mode+'\\]\\{([^}]+)\\}'))[1].matchAll(/--([\w-]+):(#(?:[0-9a-f]{6}|[0-9a-f]{3}))(?=;|$)/gi)].map(m=>[m[1],m[2].length===4?'#'+m[2].slice(1).split('').map(x=>x+x).join(''):m[2]]));
+    const base=get('light');
+    for(const mode of appearanceModes){const p={...base,...get(mode)};for(const [a,b] of [['ink','canvas'],['ink','paper'],['ink','soft'],['ink-muted','canvas'],['ink-muted','paper'],['ink-muted','soft'],['brand','paper'],['action-ink','action'],['selected-ink','selected'],['success','success-bg'],['danger-ink','danger-bg'],['warning-ink','warning-bg']])assert.ok(contrastRatio(p[a],p[b])>=4.5,`${mode} ${a}/${b}: ${contrastRatio(p[a],p[b])}`);}
+});

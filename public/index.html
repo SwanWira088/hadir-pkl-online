@@ -9,9 +9,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="pwa-192.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="interface.css?v=7.1.0">
-  <link rel="stylesheet" href="immersive.css?v=7.1.0">
-  <link rel="stylesheet" href="refinement.css?v=7.2.0">
+  <script>try{const m=localStorage.getItem('cp-v8-appearance');if(['light','dark','identity'].includes(m)){document.documentElement.dataset.appearance=m;document.documentElement.dataset.theme=m==='light'?'light':'dark';}}catch{}</script>
+  <link rel="stylesheet" href="interface.css?v=8.0.0">
+  <link rel="stylesheet" href="immersive.css?v=8.0.0">
+  <link rel="stylesheet" href="studio.css?v=8.0.0">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -23,7 +24,7 @@
     <main id="main" class="login signature-stage">
       <aside class="signature-story" aria-label="Mengenal CerePresence">
         <div class="story-brand" data-slot="brand"></div>
-        <div class="story-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orb"><img src="icon.svg" alt=""></div><span class="orbit-spark"></span><span class="orbit-spark second"></span><div class="art-tag"><span>01 / WORKSPACE</span><strong>Hadir &amp; berkembang.</strong></div></div>
+        <div class="story-art" aria-hidden="true"><div class="ambient-particles"><i style="--i:0;--x:14%;--y:14%"></i><i style="--i:1;--x:51%;--y:37%"></i><i style="--i:2;--x:88%;--y:60%"></i><i style="--i:3;--x:31%;--y:83%"></i><i style="--i:4;--x:68%;--y:16%"></i><i style="--i:5;--x:11%;--y:39%"></i><i style="--i:6;--x:48%;--y:62%"></i><i style="--i:7;--x:85%;--y:85%"></i><i style="--i:8;--x:28%;--y:18%"></i><i style="--i:9;--x:65%;--y:41%"></i><i style="--i:10;--x:8%;--y:64%"></i><i style="--i:11;--x:45%;--y:87%"></i></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orb"><img src="icon.svg" alt=""></div><span class="orbit-spark"></span><span class="orbit-spark second"></span><div class="art-tag"><span>01 / WORKSPACE</span><strong>Hadir &amp; berkembang.</strong></div></div>
         <div class="story-carousel" data-carousel aria-roledescription="carousel" aria-label="Fitur CerePresence">
           <div class="story-track" data-carousel-track tabindex="0" aria-label="Geser untuk melihat fitur">
             <article class="story-slide"><p class="eyebrow">01 / PRESENSI</p><h2>Setiap hadir,<br>punya arti.</h2><p>Mulai hari dengan presensi dan jadwal yang jelas.</p></article>
@@ -33,8 +34,8 @@
         </div>
       </aside>
       <section class="login-main"><header class="login-top"><div class="login-mobile-brand" data-slot="brand"></div><span class="login-edition">PORTAL PRAKTIK KERJA LAPANGAN</span><button class="link" data-act="reset">Bantuan ↗</button></header>
-        <div class="login-card"><span class="login-kicker"><i></i> RUANG KERJA PKL</span><h1>Selamat<br>datang kembali<span>.</span></h1><p class="muted">Masuk dengan akun yang diberikan admin untuk melanjutkan aktivitas PKL.</p><div data-slot="error"></div><div data-slot="auth"></div><div class="login-install"><div><strong>Lebih dekat dengan aktivitasmu</strong><small>Pasang CerePresence di perangkat.</small></div><button class="btn secondary" data-act="install">Instal ↗</button></div></div>
-        <footer class="login-foot"><span>CerePresence · V7.2</span><span>Ruang praktik lapangan</span></footer>
+        <div class="login-card"><div class="login-theme" role="group" aria-label="Tema tampilan"><span class="theme-label">Tampilan</span><div class="theme-segment"><button type="button" data-act="login-theme:light" aria-pressed="true"><i class="theme-dot light"></i>Terang</button><button type="button" data-act="login-theme:dark" aria-pressed="false"><i class="theme-dot dark"></i>Gelap</button><button type="button" data-act="login-theme:identity" aria-pressed="false"><i class="theme-dot identity"></i>Identitas</button></div></div><span class="login-kicker"><i></i> RUANG KERJA PKL</span><h1>Selamat datang<span>.</span></h1><p class="muted">Masuk untuk melanjutkan aktivitas praktik kerja lapangan.</p><div data-slot="error"></div><div data-slot="auth"></div><div class="login-install"><div><strong>Lebih dekat dengan aktivitasmu</strong><small>Pasang CerePresence di perangkat.</small></div><button class="btn secondary" data-act="install">Instal ↗</button></div></div>
+        <footer class="login-foot"><span>CerePresence · V8.0</span><span>Ruang praktik lapangan</span></footer>
       </section>
     </main>
   </template>
@@ -57,7 +58,7 @@
         <div class="sidebar-top"><div class="sidebar-brand" data-slot="brand"></div><button class="rail-toggle" type="button" data-rail-toggle aria-label="Ringkas sidebar" aria-expanded="true">‹</button></div>
         <div class="nav-caption"><span class="sidebar-overline">WORKSPACE / AKUN</span><strong data-slot="role"></strong><p data-slot="roleHint"></p></div>
         <span class="rail-label">NAVIGASI UTAMA</span><nav class="nav" aria-label="Navigasi utama" data-slot="nav"></nav>
-        <div class="sidebar-footer"><button type="button" class="sidebar-theme" data-act="nav:appearance" title="Tema dan tampilan">◐ <span>Tema &amp; tampilan</span></button><button type="button" class="sidebar-theme" data-act="feedback" title="Pengaduan">✉ <span>Pengaduan</span></button><span class="rail-label">CEREPRESENCE / V7.2</span></div>
+        <div class="sidebar-footer"><button type="button" class="sidebar-theme" data-act="nav:appearance" title="Tema dan tampilan">◐ <span>Tema &amp; tampilan</span></button><button type="button" class="sidebar-theme" data-act="feedback" title="Pengaduan">✉ <span>Pengaduan</span></button><span class="rail-label">CEREPRESENCE / V8.0</span></div>
       </aside>
       <header class="masthead"><div class="masthead-start"><div class="mobile-brand" data-slot="brand"></div><div class="workspace-path"><span data-slot="role"></span><span aria-hidden="true">/</span><strong data-slot="crumb"></strong></div></div><div class="masthead-person" data-slot="person"></div></header>
       <main id="main" class="content">
@@ -87,13 +88,16 @@
 
   <template id="theme-template">
     <section class="card theme-panel">
-      <div class="theme-copy"><p class="eyebrow">TEMA AKUN</p><h2>Mode tampilan</h2><p class="muted">Terang atau gelap.</p></div>
+      <div class="theme-copy"><p class="eyebrow">PREFERENSI VISUAL</p><h2>Pilih suasana ruang kerja</h2><p class="muted">Pratinjau langsung. Pilihan perangkat berlaku sejak login; terang dan gelap juga dapat disimpan ke akun.</p></div>
       <form id="theme-form" class="form">
-        <label class="field">Mode<select name="mode"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
+        <fieldset class="theme-options"><legend class="sr-only">Tema tampilan</legend>
+          <label class="theme-option"><input type="radio" name="mode" value="light" checked><span class="theme-sample sample-light"><i></i><b></b><em></em></span><strong>Terang</strong><small>Pure White</small></label>
+          <label class="theme-option"><input type="radio" name="mode" value="dark"><span class="theme-sample sample-dark"><i></i><b></b><em></em></span><strong>Gelap</strong><small>Burgundy Black</small></label>
+          <label class="theme-option"><input type="radio" name="mode" value="identity"><span class="theme-sample sample-identity"><i></i><b></b><em></em></span><strong>Identitas</strong><small>Deep Ink Navy · perangkat</small></label>
+        </fieldset>
         <input name="accent" type="hidden" value="#800000">
         <div class="actions"><button class="btn" type="submit">Simpan tema</button><button class="btn secondary" type="button" data-act="themeReset">Reset tema</button></div>
       </form>
-      <div class="theme-preview"><span>PRATINJAU</span><strong>CerePresence</strong><i aria-hidden="true"></i><div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
     </section>
   </template>
 
@@ -107,7 +111,7 @@
       <button class="btn" type="submit">Simpan evaluasi</button>
     </form>
   </template>
-  <script type="module" src="motion.js?v=7.2.0"></script>
-  <script type="module" src="app.js?v=7.1.0"></script>
+  <script type="module" src="motion.js?v=8.0.0"></script>
+  <script type="module" src="app.js?v=8.0.0"></script>
 </body>
 </html>
