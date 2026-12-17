@@ -1,0 +1,125 @@
+/* V7.2 Motion & Visual Refinement — presentation only, layered after V7.1. */
+:root {
+  --action-primary:#76334d; --action-primary-end:#54243a; --action-secondary:#e9dce4;
+  --action-secondary-ink:#51283d; --action-danger:#9c3652; --action-success:#27634e;
+  --action-neutral:#e8e3e9; --action-neutral-ink:#433541;
+  --control-fill:#f2eef2; --control-line:#d8cbd5; --hover-glow:#b76f8c13;
+  --ease-spring:cubic-bezier(.2,.8,.2,1); --ease-out:cubic-bezier(.16,1,.3,1);
+  --space-page:clamp(18px,2.6vw,38px); --space-card:clamp(17px,1.8vw,28px);
+  --lift:0 3px 8px #34202c05,0 14px 34px #34202c09;
+}
+:root[data-theme=dark] {
+  --action-primary:#a24b69; --action-primary-end:#77364f; --action-secondary:#493444;
+  --action-secondary-ink:#f7e8f0; --action-danger:#a63858; --action-success:#28654f;
+  --action-neutral:#39313d; --action-neutral-ink:#f2eaf2;
+  --control-fill:#302833; --control-line:#5b4858; --hover-glow:#e4a4c01b;
+  --lift:0 4px 10px #0002,0 16px 36px #0003;
+}
+/* Comfortable typography and consistent spacing. */
+body{font-size:15px;line-height:1.65;letter-spacing:.005em}
+h1,h2,h3{line-height:1.22;letter-spacing:-.025em;text-wrap:pretty}
+h1{letter-spacing:-.04em}h2{font-size:19px}h3{font-size:16px}
+.content{max-width:1760px;padding:var(--space-page) var(--space-page) 48px}
+.page{gap:clamp(20px,2vw,30px)}.workspace-meta{margin-bottom:24px;gap:12px;font-size:12px}
+.heading p{font-size:14px;line-height:1.65;margin-top:9px}.dashboard-heading{row-gap:12px!important}
+.dashboard-grid{gap:clamp(16px,1.6vw,24px)}.stat-ledger{gap:clamp(12px,1.25vw,18px)}
+.card,.stat,.x-task,.school-group,.feedback-item,.account-row,.x-row{padding:var(--space-card)}
+.card-head{gap:12px;margin-bottom:20px}.card-head h2{font-size:17px}.card-head .muted,.list-row .muted{font-size:13px}
+.card p:not(.eyebrow)+p{margin-top:9px}.list-row{padding:16px 0;gap:12px}.list-row strong{font-size:14px}
+.stat{gap:9px;min-height:124px}.stat .muted{font-size:13px}.stat small{font-size:11px}.stat strong{letter-spacing:-.045em}
+.rate-card{gap:16px}.rate-card .muted{font-size:13px}.module-heading{padding:var(--space-card)!important}
+.actions,.header-tools{gap:9px}.actions.spaced{margin-top:20px}.form,.form-grid,.filter{gap:18px}.field{font-size:14px;gap:9px;line-height:1.45}
+.filter-pair{gap:8px}.filter-pair label,.filter>label{font-size:12px}.filter{padding:18px}.module-card-grid,.settings-grid{gap:20px}
+.account-identity{gap:5px}.account-identity .muted,.account-identity .note{font-size:12px}.account-row{gap:16px}
+.table-wrap table{font-size:13px}th,td{padding:15px 14px;line-height:1.5}th{font-size:12px;letter-spacing:.015em}
+.x-work,.x-task,.x-row{gap:14px}.x-lane{padding:15px}.x-task h3{margin:9px 0}.x-task-results{font-size:13px;gap:6px}.x-task-results dd{padding:10px}
+.note,.muted{line-height:1.6}.pill,.role-chip{line-height:1.4;padding:5px 10px}.help-footer{gap:12px;flex-wrap:wrap}
+/* Filled action families. No hairline outlines or transparent action surfaces. */
+button:is(.btn,.link,.help-link,.sidebar-theme,.rail-toggle),.x-tabs button,.bw-tools button,.carousel-controls button,.notice-close,.password-toggle {
+  border:0;box-shadow:inset 0 1px 0 #ffffff24,0 2px 5px #28172212;
+  transition:background-color .22s,color .22s,box-shadow .24s,transform .18s var(--ease-spring),filter .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+button.btn{
+  background:linear-gradient(145deg,var(--action-primary),var(--action-primary-end));color:#fff;border:0;border-radius:13px;
+  padding:12px 18px;min-height:46px;font-size:14px;line-height:1.35;gap:8px;white-space:normal;text-align:center;
+  box-shadow:inset 0 1px 0 #ffffff30,0 4px 9px #54243a20;
+}
+button.btn.secondary,button.link,button.help-link,.bw-tools button,.x-tabs button,.password-toggle,.rail-toggle,.notice-close {
+  background:var(--action-secondary);color:var(--action-secondary-ink);border:0;border-radius:12px;
+  box-shadow:inset 0 1px 0 #ffffff20,0 2px 5px #2817220c;
+}
+button.link,button.help-link{padding:10px 14px;min-height:44px;font-size:13px;text-decoration:none}
+button.btn:is([data-act^=delete],[data-act^=reject],[data-act^=archive],[data-act^=hideu],.danger),:root[data-theme=dark] button.btn.danger{
+  background:var(--action-danger);color:#fff;border:0;
+}
+button.btn:is([data-act^=approve],[data-act^=accept]){background:var(--action-success);color:#fff}
+button.btn[data-act=logout],button.btn[data-act=close]{background:var(--action-neutral);color:var(--action-neutral-ink)}
+button.btn.small,.header-tools button.btn{font-size:12px;min-height:42px;padding:10px 13px;border-radius:11px}
+button.btn[data-act=checkin],button.btn.checkout-due{min-height:52px;padding:14px 22px;border-radius:14px}
+.attendance-panel button.btn:not(.secondary),:root[data-theme=dark] .attendance-panel button.btn:not(.secondary),.school-overview button.btn:not(.secondary){background:#fff2f7;color:#54243a;border:0}
+.attendance-panel button.btn.secondary,.school-overview button.btn.secondary{background:#e7c7d6;color:#482036;border:0}
+.x-tabs{gap:8px;padding:8px}.x-tabs button{white-space:nowrap;min-height:44px}
+.x-tabs button[aria-current=page],.x-tabs button[aria-selected=true],.x-tabs button.active{background:linear-gradient(145deg,var(--action-primary),var(--action-primary-end));color:white;border:0}
+.login-card .form>.link{background:var(--action-secondary);color:var(--action-secondary-ink);padding:10px 14px;min-height:44px;border-radius:12px}
+.login-card .form>.btn[type=submit]{min-height:56px}.login-top .link,.login-install .btn{min-height:44px}
+.password-toggle{min-height:0;padding:5px 12px;right:6px;top:6px;bottom:6px}.rail-toggle{width:30px;height:34px}
+.carousel-controls button{background:var(--action-secondary);color:var(--action-secondary-ink);border:0;width:44px;height:44px;border-radius:14px}
+.story-carousel .carousel-controls button{background:#e9c7d8;color:#482036;border:0}
+.notice-close{width:32px;height:32px}.floating-notice{grid-template-columns:35px minmax(0,1fr) 32px;gap:13px;padding:16px}
+/* Navigation surfaces: active dock uses the existing moving filled glider. */
+.workspace-navigation{gap:16px;padding:24px 14px 18px}.nav{gap:6px}
+.nav button,.sidebar-theme{background:var(--control-fill);color:var(--rail-ink);border:0;min-height:44px;font-size:13px;line-height:1.35;transition:background .22s,color .22s,box-shadow .22s,transform .18s var(--ease-spring)}
+.nav button[aria-current=page],:root[data-theme=dark] .nav button[aria-current=page],.sidebar-theme[aria-current=page]{background:linear-gradient(145deg,var(--action-primary),var(--action-primary-end));color:#fff;box-shadow:0 5px 12px #6e314a25;font-weight:700}
+.nav button[aria-current=page]::after{background:#f1d3e1;width:3px;right:5px;height:18px}
+.nav button:hover:not([aria-current=page]),.sidebar-theme:hover:not([aria-current=page]){background:var(--action-secondary);color:var(--action-secondary-ink)}
+.bottom-nav button{background:var(--control-fill);color:var(--ink);transition:background .2s,color .2s,transform .16s var(--ease-spring);font-size:11px}
+.bottom-nav button.nav-lit,:root[data-theme=dark] .bottom-nav button.nav-lit{background:transparent;color:white}
+.bottom-nav .nav-glider,:root[data-theme=dark] .bottom-nav .nav-glider{background:linear-gradient(145deg,var(--action-primary),var(--action-primary-end));box-shadow:0 4px 12px #6e314a40;transition:transform .3s var(--ease-out),width .3s var(--ease-out),height .3s var(--ease-out)}
+.bottom-nav[data-dragging] .nav-glider{transition:none}.bottom-nav[data-dragging] button{transform:none!important}.bottom-nav[data-dragging=select] button{background:transparent}
+.layout .quick-deck .quick-card,.layout[data-role=admin] .quick-deck button:first-child,.layout[data-role=instruktur] .quick-deck button:first-child,:root[data-theme=dark] .layout .quick-deck button:first-child{background:var(--action-secondary);color:var(--action-secondary-ink);border:0;min-height:92px;padding:16px;gap:12px;box-shadow:0 3px 8px #54243a0e}
+.quick-symbol{background:var(--paper);color:var(--brand)}.quick-copy strong{font-size:14px}.quick-copy small{font-size:12px;color:var(--action-secondary-ink)}.quick-arrow{color:var(--action-secondary-ink)}
+/* Inputs are filled and show a clear focus ring. Keep native select and validation. */
+input:not([type=checkbox]):not([type=radio]),select,textarea{background-color:var(--control-fill);border:1px solid var(--control-line);border-radius:13px;min-height:50px;padding:13px 15px;line-height:1.45;font-size:15px}
+select{padding-right:40px}textarea{min-height:112px}input::file-selector-button{background:var(--action-secondary);color:var(--action-secondary-ink);padding:10px 12px;border-radius:10px}
+input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{background-color:var(--paper);box-shadow:0 0 0 4px var(--brand-light);border-color:var(--brand)}
+/* Motion: short feedback, not layout shifts. Native drag handlers retain ownership. */
+button:is(.btn,.link,.help-link,.sidebar-theme,.rail-toggle,.quick-card),.nav button,.bottom-nav button,.carousel-controls button,.x-tabs button,.bw-tools button,.notice-close{position:relative;overflow:hidden}
+.password-toggle{overflow:hidden}.cp-ink{position:absolute;pointer-events:none;border-radius:50%;background:currentColor;opacity:0;z-index:2;display:block}
+.card:not(.attendance-panel):not(.school-overview),.stat,.x-task,.account-row{background-image:radial-gradient(ellipse at var(--spot-x,50%) var(--spot-y,0%),var(--hover-glow),transparent 62%);background-repeat:no-repeat;transition:box-shadow .28s,border-color .25s}
+.card:not(.attendance-panel):not(.school-overview):not(:hover),.stat:not(:hover),.x-task:not(:hover),.account-row:not(:hover){background-image:none}
+.story-art::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at var(--spot-x,65%) var(--spot-y,40%),#e7a8ca36,transparent 55%);pointer-events:none;z-index:0}
+.quick-symbol,.quick-arrow,.nav .symbol,.bottom-nav .symbol,.carousel-controls button{transition:transform .24s var(--ease-out)}
+@media(hover:hover) and (pointer:fine){
+  button:is(.btn,.link,.help-link,.sidebar-theme,.rail-toggle,.quick-card,.notice-close):not(:disabled):hover,.x-tabs button:not(:disabled):hover,.carousel-controls button:not(:disabled):hover,.bw-tools button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.055);box-shadow:0 7px 16px #54243a24}
+  .nav button:not(:disabled):hover .symbol,.bottom-nav button:not(:disabled):hover .symbol{transform:translateY(-2px)}
+  .quick-card:hover .quick-symbol{transform:scale(1.06)}.quick-card:hover .quick-arrow{transform:translateX(3px)}
+  .card:not(.attendance-panel):not(.school-overview):hover,.stat:hover,.x-task:hover,.account-row:hover{box-shadow:0 12px 30px #34202c15;border-color:var(--control-line)}
+  tbody tr{transition:background-color .18s}tbody tr:hover{background:var(--control-fill)}
+}
+button:not(:disabled):active{transform:scale(.975)}button:disabled,button[aria-disabled=true]{opacity:.55;cursor:not-allowed;transform:none!important;filter:none!important;box-shadow:none!important}
+button:focus-visible{outline:3px solid var(--brand);outline-offset:3px}.story-carousel button:focus-visible{outline-color:#f6d5e5}
+.login-card{gap:19px;width:min(100%,470px)}.login-card h1{line-height:1.08;letter-spacing:-.05em}.login-card>.muted{font-size:15px;line-height:1.65;max-width:44ch}
+.login-card .form{gap:19px}.login-install{padding-top:18px;gap:15px}.login-install strong{font-size:13px}.login-install small{font-size:12px}
+.story-slide{gap:16px}.story-slide h2{line-height:1.08;letter-spacing:-.05em}.story-slide p:not(.eyebrow){font-size:15px;line-height:1.6}
+/* Large displays get more breathing room, not excessively long lines. */
+@media(min-width:1600px){:root{--rail-width:276px}.layout.rail-compact{--rail-width:92px}.masthead{padding-inline:36px}.nav button{font-size:14px}.login-main{padding-inline:clamp(48px,5vw,100px)}}
+@media(max-width:1200px){.header-tools{gap:6px}.header-tools button.btn{padding:9px 10px}.masthead{gap:12px}.card,.stat{padding:clamp(16px,2vw,23px)}}
+@media(max-width:900px){.content{padding:22px 18px calc(122px + env(safe-area-inset-bottom))}.page{gap:20px}.dashboard-grid{gap:15px}.bottom-nav{padding:8px;gap:6px}.bottom-nav button{min-height:62px;min-width:82px}.header-tools button.btn{min-height:44px}.login-main{gap:20px}.login-card{margin:14px auto}.story-slide h2{font-size:clamp(30px,5vw,44px)}}
+@media(max-width:480px){body{font-size:14px}.content{padding:18px 14px calc(122px + env(safe-area-inset-bottom))}.card,.stat,.x-task,.account-row,.x-row,.feedback-item,.school-group{padding:16px}.card-head{margin-bottom:15px}.stat{min-height:110px;gap:7px}.stat strong{font-size:31px}.stat .muted{font-size:12px}.heading p{font-size:13px}.dashboard-heading h1{font-size:clamp(28px,8vw,36px)}.module-heading{padding:17px!important}.actions{gap:8px}.actions>.btn{max-width:100%}.header-tools button.btn{font-size:11px;padding:9px 10px}.bottom-nav button{min-width:74px;font-size:10px}.bottom-nav{gap:4px;padding:7px}.form-grid{gap:14px}.filter{padding:13px;gap:12px}.filter-pair{min-width:min(125px,100%)}.field{font-size:13px}.login-card{gap:17px}.login-card h1{font-size:clamp(35px,10vw,46px)}.login-main{padding:12px 13px 20px}.login-install{flex-wrap:wrap}.login-install>div{flex:1 1 170px}.login-card .form{gap:17px}input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}.password-toggle{font-size:12px}.table-wrap th,.table-wrap td{padding:12px}.floating-notice{padding:12px;gap:10px}.calendar-day .pill{padding:2px;font-size:8px}.quick-copy small{font-size:11px}}
+@media(max-width:360px){.content{padding-inline:10px}.card,.stat{padding:13px}.header-tools{gap:5px}.header-tools button.btn{padding:8px}.login-main{padding-inline:9px}.login-top{flex-wrap:wrap}.calendar-day{padding:3px}.calendar-grid{gap:3px}.bottom-nav button{min-width:70px}.form-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.cp-ink{display:none!important}button:not(:disabled):active{transform:none!important}}
+@media print{.content{padding:0;max-width:none}.card,.stat,.x-task{background-image:none!important;box-shadow:none!important}.cp-ink{display:none!important}}
+
+/* Page reveal is owned by the local motion module, not duplicated CSS animations. */
+.view-enter{animation:none}
+/* One featured shortcut per role; other shortcuts retain the quieter filled family. */
+.layout .quick-deck .quick-card:first-child,:root[data-theme=dark] .layout .quick-deck .quick-card:first-child{background:linear-gradient(135deg,var(--action-primary),var(--action-primary-end));color:#fff;box-shadow:0 5px 12px #54243a24}
+.quick-card:first-child .quick-copy small,.quick-card:first-child .quick-arrow{color:#f8e7ef}
+.quick-card:first-child .quick-symbol{background:#f5e5ed;color:#642e45}
+button.btn[data-act^='x-review:'][data-act$=':approved']{background:var(--action-success);color:#fff}
+button.btn[data-act^='x-review:'][data-act$=':rejected']{background:var(--action-danger);color:#fff}
+.login-card [data-slot=auth]>.link{margin-top:10px}
+/* Carousel progress is tied to actual horizontal scroll, not a timer. */
+.story-carousel .carousel-controls{flex-wrap:wrap}
+.story-carousel .carousel-controls::after{content:'';display:block;flex:1 1 68px;height:4px;min-width:44px;max-width:110px;border-radius:99px;background:linear-gradient(to right,#f1c8dc 0 var(--carousel-progress,33.333%),#ffffff36 var(--carousel-progress,33.333%) 100%);margin-left:6px}

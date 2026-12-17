@@ -4,7 +4,7 @@ cd /d "%~dp0" || exit /b 1
 title CerePresence - Web Lokal
 where node >nul 2>&1 || (echo Instal Node.js 22 terlebih dahulu. & pause & exit /b 1)
 echo.
-echo CerePresence V7.1 - Web Lokal
+echo CerePresence V7.2 - Web Lokal
 echo [1] Demo aman - data simulasi, tanpa Firebase asli
 echo [2] Website lokal - login dan database Firebase asli
 echo [3] Keluar

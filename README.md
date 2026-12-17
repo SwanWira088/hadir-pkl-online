@@ -1,4 +1,4 @@
-# CerePresence V7.1 — satu folder project lengkap
+# CerePresence V7.2 — Motion & Visual Refinement
 
 Ekstrak ZIP langsung ke `C:\` sehingga folder akhirnya `C:\CerePresence`. Jika folder lama sudah ada, pindahkan/rename sebagai backup terlebih dahulu. Jangan menimpa folder yang masih memiliki perubahan lokal yang belum disimpan. Buka folder CerePresence di VS Code, bukan folder `public`.
 
@@ -21,16 +21,16 @@ Gunakan akun yang memang mempunyai akses ke project Firebase `hadir-pkl-wira` da
 
 ## Struktur dan batasan
 
-- `public/`: seluruh aplikasi V7.1 dan aset web, satu-satunya folder yang dipublikasikan Firebase Hosting.
+- `public/`: seluruh aplikasi V7.2 dan aset web, satu-satunya folder yang dipublikasikan Firebase Hosting.
 - `tests/`: unit test dan tes keamanan Firestore.
-- `.git/`: riwayat dan konfigurasi repository asli dari CerePresence.zip, branch main, remote origin. Perubahan V7.1 belum di-commit. Tidak termasuk konfigurasi GUI Git dan sample hooks yang tidak diperlukan.
+- `.git/`: riwayat dan konfigurasi repository asli dari CerePresence.zip, branch main, remote origin. Riwayat Git berasal dari snapshot V7.1 yang dikirim sebelumnya; perubahan V7.2 belum di-commit. Tidak termasuk konfigurasi GUI Git dan sample hooks yang tidak diperlukan.
 - `package.json`, `package-lock.json`, konfigurasi Firebase, Rules, server lokal, dan preview berada di root project.
 - `node_modules/`, cache Firebase, log dan backup tidak dibundel; dependensi dibuat ulang oleh npm ci. Tidak perlu folder project kedua atau installer overlay.
 - `HOSTING.cmd` dan `PREVIEW.cmd` digabungkan fungsinya ke tiga tombol utama.
 
 Hosting tetap `cerepresence.web.app` pada project `hadir-pkl-wira`. Deploy hanya Hosting, seperti script awal. Rules dan indexes tetap ada dan diuji lokal, tetapi tidak otomatis dipublikasikan. Tidak ada deploy atau push yang dilakukan saat membuat paket.
 
-Unit test 32/32 lulus saat pengemasan. Firestore Emulator, login Firebase produksi, eksekusi file CMD di Windows, serta push/deploy aktual belum diverifikasi dalam lingkungan ini. `QA-V7.1.txt` menyimpan catatan pengujian UI sebelumnya.
+Unit test 32/32 lulus saat pengemasan. UI demo diuji di Chromium pada lebar 320, 390, 768, 1024, 1440, 1920 px untuk empat role, termasuk navigasi semua menu. Pengujian UI memakai source inline dan konfigurasi demo/mock, bukan koneksi Firebase produksi. Firestore Emulator, login Firebase produksi, eksekusi CMD Windows, serta push/deploy aktual belum diverifikasi. Lihat `QA-V7.2.txt`.
 
 ## Kebijakan waktu WIB
 - Sampai 08:30:59: hadir (apabila hari kerja dan belum jam pulang). 08:31–09:59: terlambat, wajib alasan, status `lateReview: pending`. Hanya instruktur yang ditugaskan dapat menerima/menolak. Sementara tidak dihitung hadir; rekap menampilkan alfa sementara dan persentase memasukkannya pada penyebut. Persetujuan menjadi terlambat; penolakan menjadi alfa. Tidak ada pengubahan riwayat final lama.
@@ -43,3 +43,14 @@ Navy #000080, White #FFFFFF, Maroon #800000; turunan netral untuk keterbacaan, s
 
 Admin: menu Kelola akun > Lihat akun membuka halaman hanya baca, tanpa mengubah sesi pengguna. Presensi dan jurnal mengikuti periode yang dipilih, tugas mengikuti data tambahan yang dimuat, evaluasi sesuai data tersedia. Pengelolaan profil/konfigurasi lama tetap di menu terpisah. Tidak ada akses impersonasi. Fitur bisnis template 12 kolom dan modul lama dipertahankan.
 
+
+## Pembaruan dari V7.1 yang sudah terpasang
+Jika folder C:\CerePresence sudah digunakan (terutama jika sudah commit/push atau ada perubahan lokal), jangan mengganti `.git` dengan snapshot ZIP ini. Backup project terlebih dahulu. Untuk pembaruan visual saja, salin tiga file berikut dari folder `public` di ZIP ke `C:\CerePresence\public` setelah memastikan file lokal V7.1 tidak berisi modifikasi lain yang perlu dipertahankan:
+
+- `index.html`
+- `motion.js`
+- `refinement.css` (baru)
+
+`MULAI.cmd` hanya berubah label versi dan boleh disalin opsional. `TEST.cmd`, `DEPLOY.cmd`, Firebase config, Rules, indexes, app.js, store, dan semua tes tetap sama dengan V7.1. Setelah menyalin, jalankan MULAI.cmd (demo), TEST.cmd, lalu DEPLOY.cmd bila semua lulus.
+
+V7.2 memakai Web Animations API dan IntersectionObserver untuk reveal lokal, menggantikan pemuatan GSAP/Lenis dari CDN pada motion.js. Scroll tetap native; drag carousel dan bottom bar yang ada tetap bekerja. Efek ripple tidak membatalkan event. Preferensi reduced motion mematikan animasi tambahan.
