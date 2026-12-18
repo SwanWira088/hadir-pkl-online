@@ -134,7 +134,7 @@ export function demoStore() {
             save();
         }, async userSave(id, v, editing = false) {
             if (user.role !== 'admin' || id === user.id) throw Error('Tidak diizinkan');
-            const profile = validateProfile(id, v);
+            const profile = validateProfile(id, v, !editing && v.role === 'admin');
             const old = data.users.find(u => u.id === id);
             const restoring = old?.dihapus === true;
             if (editing ? (!old || restoring) : (old && !restoring)) throw Error(editing ? 'Profil tidak ditemukan atau sudah dihapus' : 'UID sudah terdaftar');
@@ -144,6 +144,10 @@ export function demoStore() {
             data.users = data.users.filter(u => u.id !== id).concat({ ...old, ...profile, ...(restoring ? { dihapus: false } : {}), id });
             expansion.auditProfile(id,restoring?'restored':editing?'edited':'created');
             save();
+        }, async userCreate(v) {
+            if (user?.role !== 'admin') throw Error('Hanya admin yang dapat membuat akun.');
+            const id = 'demo_' + crypto.randomUUID().replaceAll('-', '');
+            await this.userSave(id, v, false);
         }, async userArchive(id) {
             if (!user || user.role !== 'admin' || id === user.id) throw Error('Akun administrator dilindungi.');
             const target = data.users.find(u => u.id === id);

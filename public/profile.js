@@ -1,4 +1,4 @@
-// Profile registration is separate from Firebase Authentication.
+// Profiles mirror Firebase Authentication identities and enforce the app's role schema.
 export const validUid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 export const validMonth = value => typeof value === 'string' && /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
 const roles = ['siswa', 'pembimbing', 'instruktur'];
@@ -8,11 +8,12 @@ function text(value, max, required = false) {
     if (result.length > max || (required && !result)) throw Error('Periksa isian yang wajib dan panjang teks.');
     return result;
 }
-export function validateProfile(uid, input) {
+export function validateProfile(uid, input, allowAdmin = false) {
     if (!validUid(uid)) throw Error('Salin UID yang benar dari Firebase Authentication.');
-    if (!roles.includes(input.role) || typeof input.aktif !== 'boolean') throw Error('Peran atau status tidak valid.');
+    if (!(roles.includes(input.role) || (allowAdmin && input.role === 'admin')) || typeof input.aktif !== 'boolean') throw Error('Peran atau status tidak valid.');
     const email = text(input.email, 150, true);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Email tidak valid.');
+    if (input.role === 'admin') return { nama: text(input.nama, 100, true), email, role: 'admin', kelas: '', tempatPKL: '', angkatan: '', aktif: input.aktif, instrukturUid: '' };
     const instrukturUid = input.role === 'siswa' ? input.instrukturUid || '' : '';
     if (instrukturUid && (!validUid(instrukturUid) || instrukturUid === uid)) throw Error('Instruktur tidak valid.');
     return { nama: text(input.nama, 100, true), email, role: input.role,

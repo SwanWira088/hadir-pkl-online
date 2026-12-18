@@ -72,11 +72,11 @@
 
   <template id="account-template">
     <form id="user-form" class="form" autocomplete="off">
-      <p class="note">Buat akun di Firebase, lalu salin UID dan email.</p>
-      <label class="field">UID Firebase<input name="uid" required maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+      <p class="note">Buat akun langsung dari CerePresence. Kata sandi awal diberikan kepada pemilik akun dan tidak disimpan sebagai teks.</p>
+      <label class="field" data-create-only>Kata sandi awal<input name="password" type="password" minlength="10" autocomplete="new-password" required><small>Minimal 10 karakter.</small></label>
       <label class="field">Nama lengkap<input name="nama" required maxlength="100"></label>
       <label class="field">Email akun<input placeholder="nama@contoh.com" name="email" type="email" required maxlength="150"></label>
-      <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
+      <label class="field">Peran<select name="role" required><option value="" disabled selected>Pilih peran</option><option value="admin">Admin</option><option value="siswa">Siswa</option><option value="pembimbing">Pembimbing sekolah</option><option value="instruktur">Instruktur perusahaan</option></select></label>
       <p class="note role-hint" data-role-hint aria-live="polite">Pilih peran untuk menampilkan kolom yang sesuai.</p>
       <label class="field role-field" data-roles="siswa" hidden>Kelas<input name="kelas" maxlength="80" disabled></label>
       <label class="field role-field" data-roles="siswa pembimbing" hidden><span data-cohort-label>Angkatan</span><select name="angkatan" data-required-for="siswa" disabled><option value="">Pilih angkatan</option></select></label>

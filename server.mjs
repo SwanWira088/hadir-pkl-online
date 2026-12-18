@@ -15,4 +15,5 @@ const server = http.createServer((req, res) => {
     if (req.method === 'HEAD') res.end(); else fs.createReadStream(file).pipe(res);
   } catch { res.writeHead(404); res.end('Not found'); }
 });
-server.listen(5173, '127.0.0.1', () => console.log('CerePresence: http://localhost:5173'));
+const port = Number(process.env.PORT || 3000);
+server.listen(port, '0.0.0.0', () => console.log(`CerePresence siap pada port ${port}`));

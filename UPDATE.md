@@ -1,3 +1,0 @@
-# CerePresence V8.0 — Studio
-
-Basis: arsip CerePresence.rar, HEAD 8195fb4. Perombakan visual: `public/studio.css`, `grain.png`, `motion.js`, `index.html`, `theme.js`, `app.js`, `expansion-ui.js`. `refinement.css` V7.2 tidak lagi dimuat. Perubahan tema mempertahankan skema Firestore, identitas lokal perangkat. Jadwal kosong dijelaskan tanpa mengaktifkan presensi. Layout profil, presensi, timeline dan komponen umum ditata ulang. `MULAI.cmd` label versi; dua unit test ditambahkan. Rules, indexes, konfigurasi, data store, logika presensi, TEST.cmd, DEPLOY.cmd dan HOSTING.cmd tidak diubah. Gunakan README untuk instalasi aman.

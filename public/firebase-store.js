@@ -1,5 +1,5 @@
 import { firebaseExpansion } from './expansion-store.js?v=7.0.0';
-import { validateProfile, validateEvaluation, assignedTo } from './profile.js?v=7.0.0';
+import { validateProfile, validateEvaluation, assignedTo, validUid } from './profile.js?v=7.0.0';
 import { day, hm, monthRange, idFor, scheduleFor, attendancePhase, canCheckout, absenceDue, isWorkDate, validConfig, defaults } from './core.js?v=7.0.0';
 const base = 'https://www.gstatic.com/firebasejs/11.10.0/';
 export async function firebaseStore(config) {
@@ -286,6 +286,34 @@ export async function firebaseStore(config) {
                 else if (editing) tx.update(target, {...value,...audit});
                 else tx.set(target, {...value,...audit});
             });
+        }, async userCreate(v, password) {
+            online();
+            if (user?.role !== 'admin') throw Error('Hanya admin yang dapat membuat akun.');
+            const email = String(v.email || '').trim();
+            const value = validateProfile('account', v, true);
+            if (typeof password !== 'string' || password.length < 10 || password.length > 128) throw Error('Kata sandi awal harus berisi 10–128 karakter.');
+            const endpoint = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(config.apiKey)}`;
+            const created = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
+            const auth = await created.json().catch(() => ({}));
+            if (!created.ok) {
+                const code = auth?.error?.message || '';
+                const message = code.includes('EMAIL_EXISTS') ? 'Email sudah digunakan. Gunakan email lain.' : code.includes('WEAK_PASSWORD') ? 'Kata sandi belum memenuhi ketentuan.' : code.includes('OPERATION_NOT_ALLOWED') ? 'Pembuatan akun email belum aktif pada proyek autentikasi.' : 'Akun tidak dapat dibuat. Periksa email dan koneksi, lalu coba lagi.';
+                throw Error(message);
+            }
+            const uid = auth.localId;
+            if (!validUid(uid) || !auth.idToken) throw Error('Layanan autentikasi tidak mengembalikan akun yang valid.');
+            try {
+                await f.runTransaction(db, async tx => {
+                    const target = ref('users', uid), old = await tx.get(target);
+                    if (old.exists()) throw Error('Profil dengan ID akun ini sudah terdaftar.');
+                    const audit = auditProfile(tx, uid, 'created');
+                    tx.set(target, { ...value, ...audit });
+                });
+            } catch (error) {
+                // Roll back the newly created login if its database profile could not be committed.
+                try { await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(config.apiKey)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: auth.idToken }) }); } catch { }
+                throw error;
+            }
         }, async userArchive(id) {
             online();
             if (!user || user.role !== 'admin' || id === user.id) throw Error('Akun administrator dilindungi.');

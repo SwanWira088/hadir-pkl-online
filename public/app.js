@@ -438,8 +438,8 @@ function users() {
           <div>${pill(u.dihapus ? 'dihapus' : u.aktif ? 'aktif' : 'nonaktif')}${u.aktif&&!u.dihapus?`<div data-presence="${esc(u.id)}">${presenceBadge(u.id)}</div>`:''}</div>
           <div class="actions">${u.role === 'admin' || u.id === me.id ? '<span class="note">Admin dilindungi</span>' : u.dihapus ? btn('Pulihkan profil', 'restoreu:' + esc(u.id), 'secondary small')+btn('Hapus permanen','hideu:'+esc(u.id),'danger small') : btn('Lihat akun','viewu:'+esc(u.id),'secondary small')+btn('Edit profil', 'editu:' + esc(u.id), 'secondary small') + btn('Hapus', 'archiveu:' + esc(u.id), 'danger small')}</div>
         </article>`;
-    return heading('Administrasi / 01', 'Direktori akun', 'Daftar dan kelola profil UID.', btn('＋ Daftar profil', 'newu')) +
-        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Daftarkan UID dari Firebase Authentication.</p></div><a class="btn secondary" href="https://console.firebase.google.com/project/hadir-pkl-wira/authentication/users" target="_blank" rel="noopener noreferrer">Buka Firebase ↗</a></section>` +
+    return heading('Administrasi / 01', 'Direktori akun', 'Buat dan kelola akun seluruh peran dari satu tempat.', btn('＋ Buat akun', 'newu')) +
+        `<section class="card backend-status"><div><p class="eyebrow">PENGELOLAAN AKUN</p><p>Akun login dan profil tersambung otomatis. Jumlah akun tidak dibatasi oleh aplikasi.</p></div><span class="pill hadir">DATABASE AKTIF</span></section>` +
         `<div class="directory-intro"><strong>${active}</strong><span>akun aktif<br><small>${registered.length} profil terdaftar · ${archived.length} dihapus</small></span></div>
         <section class="card"><label class="field">Cari akun<input id="account-search" type="search" placeholder="Nama, kelas, angkatan, perusahaan"></label></section>
         <div class="account-list">${registered.map(accountRow).join('') || empty('Belum ada profil.')}</div>
@@ -525,7 +525,7 @@ function journalDialog(j) {
 function userDialog(u) {
     if (u?.role === 'admin') return;
     const restoring = u?.dihapus === true;
-    dialog(restoring ? 'Pulihkan profil' : u ? 'Edit profil' : 'Daftar profil', templateMarkup('account-template'));
+    dialog(restoring ? 'Pulihkan profil' : u ? 'Edit profil' : 'Buat akun baru', templateMarkup('account-template'));
     const form = $('#user-form');
     const cohort=form.elements.angkatan;
     const year=new Date().getFullYear();
@@ -535,9 +535,10 @@ function userDialog(u) {
     for (const key of ['nama','email','role','kelas','tempatPKL','angkatan']) {
         if (u?.[key] !== undefined) form.elements[key].value = u[key];
     }
-    form.elements.uid.value = u?.id || '';
+    form.elements.password.required = !u;
+    form.elements.password.closest('[data-create-only]').hidden = Boolean(u);
     form.dataset.editing = u && !restoring ? 'yes' : 'no';
-    form.elements.uid.readOnly = Boolean(u);
+    form.dataset.uid = u?.id || '';
     form.elements.role.disabled = Boolean(u);
     form.elements.aktif.checked = restoring || u?.aktif !== false;
     if (restoring) form.querySelector('button[type=submit]').textContent = 'Pulihkan profil';
@@ -850,7 +851,9 @@ document.addEventListener('submit', async e => {
             await store.review(modal.dataset.jid, get('status'), get('catatan'));
         }
         else if (formId === 'user-form' && me.role === 'admin') {
-            await store.userSave(get('uid'), { nama: get('nama'), email: get('email'), role: form.elements.role.value, kelas: get('kelas'), tempatPKL: get('tempatPKL'), angkatan: get('angkatan'), aktif: f.has('aktif'), instrukturUid: get('instrukturUid') }, form.dataset.editing === 'yes');
+            const account = { nama: get('nama'), email: get('email'), role: form.elements.role.value, kelas: get('kelas'), tempatPKL: get('tempatPKL'), angkatan: get('angkatan'), aktif: f.has('aktif'), instrukturUid: get('instrukturUid') };
+            if (form.dataset.uid) await store.userSave(form.dataset.uid, account, form.dataset.editing === 'yes');
+            else await store.userCreate(account, get('password'));
         }
         else if (formId === 'evaluation-form' && me.role === 'instruktur') {
             await store.evaluate({ uid: get('uid'), month, score: Number(get('score')), target: get('target'), feedback: get('feedback') });
